@@ -15,6 +15,8 @@
 
   const tier = $derived([...ORATORY_TIERS].reverse().find(([min]) => s.oratory >= min) ?? ORATORY_TIERS[0]);
   const lastSunday = $derived(
+    s.buzz >= 3 ? 'The room is electric. Three good Sundays running — people are bringing people.' :
+    s.buzz <= -3 ? 'A rough patch. Three bad Sundays — people are drifting, and they are saying so.' :
     s.lastQuality === 'hit' ? 'Last Sunday landed. People are still talking.' :
     s.lastQuality === 'flop' ? 'Last Sunday did not land. People are still talking about that, too.' :
     s.lastQuality === 'fine' ? 'Last Sunday was fine. Nobody is talking about it.' : 'No one has heard you preach yet.'

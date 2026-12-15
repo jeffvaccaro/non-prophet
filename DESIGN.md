@@ -110,6 +110,28 @@ sermon landed and its tone. The tab opens with "What they're saying": oratory
 tier, how last Sunday went, and the mood of the room (heat, temptation,
 faith). Filter chips per kind. Toasts for gossip are titled with the source.
 
+## Sunday as a gamble
+
+The sermon cards show only tone, title and scripture — no stat hints. The one
+soft read is a single italic line from the grapevine above the cards ("The room
+is electric." / "Half the back row is on their phones already." / "Someone in a
+very good suit is standing at the back."). After you choose, the room goes quiet
+for a beat and a stamp drops on the card: ✨ **halo** (hit), a plain seal
+(fine), or 🔱 **pitchfork** (flop). The scene below glows or empties for a few
+seconds.
+
+The roll: `oratory/100 + buzz×0.04 + mood(tone) ± 0.25`.
+- **Buzz** (−3..+3) is a rolling memory of recent Sundays: hits +1, flops −1,
+  fine decays it. At +3 the room is electric (growth +18%, revival chance ×3);
+  at −3 it's a rough patch (churn ×1.4). The gossip feed is its readout.
+- **Mood**: low faith favours Fire & Brimstone and From the Heart; heat punishes
+  The Show; Temptation rewards The Ask (that's the trap).
+- **The Adversary's whammy**: at Temptation ≥ 30 a hit can be *stolen* — the
+  halo stamps, then he slides in: −3% souls, +4 Temptation, and the ushers
+  report a man in a very good suit leaving early.
+- **Off the cuff**: ~5% of Sundays (10% at oratory ≥ 60) a face-down fourth card
+  appears. Random tone, ±0.4 variance, +0.1 for veterans, −0.06 for rookies.
+
 ## Sermons (Sunday screen)
 
 23 sermons in five tones, three offered each Sunday with no two of the same

@@ -46,7 +46,8 @@ export const MAX_CUT = 0.5;
 
 export type Modal =
   | { kind: 'welcome' }
-  | { kind: 'sermon'; ids: string[] }
+  | { kind: 'sermon'; ids: string[]; tell: string; offcuff: boolean }
+  | { kind: 'reveal'; title: string; text: string; sub: string; quality: Quality; stolen: boolean }
   | { kind: 'dilemma'; id: string }
   | { kind: 'result'; title: string; text: string; sub?: string }
   | { kind: 'news'; id: string; title: string; text: string; scandal: boolean; summary: string }
@@ -120,6 +121,9 @@ export interface State {
   /** Preaching skill, 0–100. Practice raises it; letting staff do the work lets it rust. */
   oratory: number;
   lastQuality: Quality | null;
+  /** Rolling memory of recent Sundays, −3 (rough patch) to +3 (electric). The gossip feed is its readout. */
+  buzz: number;
+  lastSundayAt: number;
   owned: Record<string, number>;
   unlocked: string[];
   taps: number;
@@ -226,6 +230,8 @@ function fresh(ngPlus = false, showLedger = false): State {
     temptation: 0,
     oratory: 20,
     lastQuality: null,
+    buzz: 0,
+    lastSundayAt: -100,
     owned: {},
     unlocked: [],
     taps: 0,
@@ -339,10 +345,11 @@ export function computeStats(s: State): Stats {
   st.ledgerPerSec -= s.cut * 0.08;
   const loyal = s.ageSeconds < s.loyaltyUntil;
   // Word of mouth: a bad preacher bleeds people even at high faith; a great one is a draw in itself.
-  st.churn = s.congregation * ((1 - f) * 0.003 + Math.max(0, 0.35 - s.oratory / 100) * 0.004) * (loyal ? 0.5 : 1);
+  // A rough patch (buzz ≤ −2) makes people drift; an electric room pulls them in.
+  st.churn = s.congregation * ((1 - f) * 0.003 + Math.max(0, 0.35 - s.oratory / 100) * 0.004) * (loyal ? 0.5 : 1) * (s.buzz <= -2 ? 1.4 : 1);
   const soulsBonus = 1 + Math.log10(1 + s.souls) * 0.15;
   st.growth =
-    s.congregation < st.capacity ? st.attraction * (0.5 + f) * soulsBonus * st.graceMult * st.oratoryMult : 0;
+    s.congregation < st.capacity ? st.attraction * (0.5 + f) * soulsBonus * st.graceMult * st.oratoryMult * (1 + s.buzz * 0.06) : 0;
 
   // Temptation: fed by greed, heat and a bad ledger; starved by faith and ministry. Units: points/s.
   const greed = st.pastoralCount * 0.01 + s.cut * 0.08 + (has(s, 'lowplaces') ? 0.01 : 0);
@@ -558,7 +565,9 @@ class Game {
         return this.startBoom(`${m.toLocaleString()} SOULS! ` + pick(BOOMS));
       }
     }
-    if (s.ageSeconds > SECONDS_PER_YEAR && Math.random() < (BOOM_CHANCE_PER_YEAR / SECONDS_PER_YEAR) * dt) {
+    // An electric room is where revivals start.
+    const boomChance = BOOM_CHANCE_PER_YEAR * (s.buzz >= 3 ? 3 : s.buzz >= 2 ? 1.6 : 1);
+    if (s.ageSeconds > SECONDS_PER_YEAR && Math.random() < (boomChance / SECONDS_PER_YEAR) * dt) {
       this.startBoom(pick(BOOMS));
     }
   }
@@ -581,7 +590,43 @@ class Game {
       if (picked.length === 3) break;
       if (!picked.some((p) => p.tone === sm.tone)) picked.push(sm);
     }
-    s.modal = { kind: 'sermon', ids: picked.map((x) => x.id) };
+    // Rarely, a face-down card: speak off the cuff. Veterans swing at it; rookies shouldn't.
+    const offcuff = Math.random() < (s.oratory >= 60 ? 0.1 : 0.05);
+    s.modal = { kind: 'sermon', ids: picked.map((x) => x.id), tell: this.tell(), offcuff };
+  }
+
+  /** The one soft read on the room, straight from the grapevine. Flavor, never a percent. */
+  private tell(): string {
+    const s = this.s;
+    const lines: string[] = [];
+    if (s.buzz >= 3) lines.push('The room is electric. People came in already smiling.', 'Strangers in the back row. Word has gotten around.');
+    else if (s.buzz >= 1) lines.push('The room is warm. Mrs. Alvarez brought a friend.', 'People are leaning forward before you start.');
+    else if (s.buzz <= -3) lines.push('A rough patch. Half the back row is on their phones already.', 'The room is thin and polite. Someone brought a crossword.');
+    else if (s.buzz <= -1) lines.push('The room is cool. Arms are folded.', 'A few people checked the clock on the way in.');
+    else lines.push('An ordinary Sunday. Coffee hour smells ready.', 'The usual faces, the usual seats.');
+    if (s.heat >= 40) lines.push('There is a reporter in the fourth row, taking notes.');
+    if (s.faith < 40) lines.push('People look like they need something today.');
+    if (s.temptation >= 30) lines.push('Someone in a very good suit is standing at the back. He nods at you.');
+    return pick(lines);
+  }
+
+  /** How the room's appetite meets the tone. Small nudges; the player feels them before they can name them. */
+  private moodBonus(tone: Sermon['tone']): number {
+    const s = this.s;
+    switch (tone) {
+      case 'fear': return s.faith < 50 ? 0.08 : -0.02;
+      case 'sincere': return s.faith < 50 ? 0.06 : 0.02;
+      case 'show': return s.heat > 30 ? -0.1 : 0.03;
+      case 'grift': return s.temptation > 20 ? 0.08 : -0.03;
+      default: return 0;
+    }
+  }
+
+  chooseOffCuff() {
+    const sermon = pick(SERMONS);
+    const s = this.s;
+    // High variance; skill decides whether that's a gift or a dare.
+    this.chooseSermon(sermon, 0.4, s.oratory >= 60 ? 0.1 : -0.06);
   }
 
   // ---------- actions ----------
@@ -628,11 +673,11 @@ class Game {
     if (item.onBuy) this.apply({ heat: (item.onBuy.heat ?? 0) * heatMult, ledger: item.onBuy.ledger });
   }
 
-  chooseSermon(sermon: Sermon) {
+  chooseSermon(sermon: Sermon, variance = 0.5, bonus = 0) {
     const s = this.s;
     const st = this.stats;
-    // How it lands: skill plus nerves. A flop costs you people; a hit is the best growth in the game.
-    const roll = s.oratory / 100 + (Math.random() - 0.5) * 0.5;
+    // How it lands: skill, momentum, the room's appetite, and nerves.
+    const roll = s.oratory / 100 + s.buzz * 0.04 + this.moodBonus(sermon.tone) + bonus + (Math.random() - 0.5) * variance;
     const quality: Quality = roll < 0.28 ? 'flop' : roll > 0.82 ? 'hit' : 'fine';
     const scale = quality === 'flop' ? 0.5 : quality === 'hit' ? 1.5 : 1;
 
@@ -646,7 +691,7 @@ class Game {
       (d as any)[k] = isCost ? j : j * scale;
     }
     if (quality === 'flop') {
-      d.congregationPct = (d.congregationPct ?? 0) - 0.02;
+      d.congregation = (d.congregation ?? 0) - Math.max(1, Math.round(s.congregation * 0.02));
       d.faith = (d.faith ?? 0) - 4;
     } else if (quality === 'hit') {
       d.congregation = (d.congregation ?? 0) + Math.max(2, Math.round(s.congregation * 0.03));
@@ -654,18 +699,28 @@ class Game {
     }
     const summary = this.apply(d, true);
 
+    // The Adversary's whammy: at high Temptation he can take a cut of a hit. You still got the room. He got a tithe.
+    let stolen = false;
+    if (quality === 'hit' && s.temptation >= 30 && Math.random() < s.temptation / 250) {
+      stolen = true;
+      this.apply({ soulsPct: -0.03, temptation: 4 });
+    }
+
     // Sundays are practice. Flops teach the most, if you survive them.
     s.oratory = clamp(s.oratory + (quality === 'flop' ? 1.5 : quality === 'hit' ? 0.5 : 1), 0, 100);
     s.lastQuality = quality;
+    s.lastSundayAt = s.ageSeconds;
+    s.buzz = clamp(quality === 'hit' ? s.buzz + 1 : quality === 'flop' ? s.buzz - 1 : s.buzz * 0.5, -3, 3);
 
     const reaction = quality === 'flop' ? pick(FLOPS) : pick(REACTIONS[sermon.tone]);
     const pool = GOSSIP.filter((g) => g.quality === quality && (!g.tone || g.tone === sermon.tone));
     const toned = pool.filter((g) => g.tone === sermon.tone);
     const g = pick(toned.length && Math.random() < 0.6 ? toned : pool);
     this.post(g.text, 'gossip', g.from);
+    if (stolen) this.post('A man in a very good suit left before the benediction. The back row went with him.', 'gossip', 'the ushers');
 
-    const label = quality === 'flop' ? 'It did not land.' : quality === 'hit' ? 'It landed.' : '';
-    s.modal = { kind: 'result', title: sermon.title, text: sermon.line, sub: `${label} ${reaction} ${summary}`.trim() };
+    const sting = stolen ? ' Someone at the back smiled and left early. The back row followed.' : '';
+    s.modal = { kind: 'reveal', title: sermon.title, text: sermon.line, sub: `${reaction} ${summary}${sting}`.trim(), quality, stolen };
   }
 
   setCut(cut: number) {
@@ -796,11 +851,11 @@ class Game {
 
     if (d.faith) {
       s.faith = clamp(s.faith + d.faith, 0, 100);
-      if (describe) out.push(`${d.faith > 0 ? '+' : ''}${Math.round(d.faith)} faith`);
+      if (describe && Math.round(Math.abs(d.faith)) >= 1) out.push(`${d.faith > 0 ? '+' : ''}${Math.round(d.faith)} faith`);
     }
     if (d.heat) {
       s.heat = clamp(s.heat + d.heat, 0, 100);
-      if (describe) out.push(`${d.heat > 0 ? '+' : ''}${Math.round(d.heat)} heat`);
+      if (describe && Math.round(Math.abs(d.heat)) >= 1) out.push(`${d.heat > 0 ? '+' : ''}${Math.round(d.heat)} heat`);
     }
     if (d.ledger) s.ledger += d.ledger;
     if (d.wallet) s.wallet = clamp(s.wallet + d.wallet, 0.1, 1.5);
@@ -808,14 +863,14 @@ class Game {
     const cong = (d.congregation ?? 0) + (d.congregationPct ?? 0) * s.congregation;
     if (cong) {
       s.congregation = Math.max(1, s.congregation + cong);
-      if (describe) out.push(`${cong > 0 ? '+' : '−'}${Math.round(Math.abs(cong))} members`);
+      if (describe && Math.round(Math.abs(cong)) >= 1) out.push(`${cong > 0 ? '+' : '−'}${Math.round(Math.abs(cong))} members`);
     }
 
     const souls = (d.souls ?? 0) + (d.soulsPct ?? 0) * s.souls;
     if (souls) {
       s.souls = Math.max(0, s.souls + souls);
       if (souls < 0) s.soulsLost += -souls;
-      if (describe) out.push(`${souls > 0 ? '+' : '−'}${Math.round(Math.abs(souls)).toLocaleString()} souls`);
+      if (describe && Math.round(Math.abs(souls)) >= 1) out.push(`${souls > 0 ? '+' : '−'}${Math.round(Math.abs(souls)).toLocaleString()} souls`);
     }
     if (d.loyaltyYears) s.loyaltyUntil = s.ageSeconds + d.loyaltyYears * SECONDS_PER_YEAR;
     if (d.temptation) s.temptation = clamp(s.temptation + d.temptation, 0, 100);

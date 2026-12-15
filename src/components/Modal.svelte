@@ -57,7 +57,7 @@
 
 {#if m}
   <div class="backdrop" class:unarmed={!armed}>
-    <div class="modal" class:reckoning={m.kind === 'reckoning'} class:sunday={m.kind === 'sermon'} class:scandal={m.kind === 'news' && m.scandal} class:blessing={m.kind === 'news' && !m.scandal}>
+    <div class="modal" class:reckoning={m.kind === 'reckoning'} class:sunday={m.kind === 'sermon' || m.kind === 'reveal'} class:scandal={m.kind === 'news' && m.scandal} class:blessing={m.kind === 'news' && !m.scandal}>
       {#if m.kind === 'welcome'}
         <div class="kicker">Non-Prophet</div>
         <h2>You have a calling.</h2>
@@ -77,11 +77,12 @@
         </div>
 
       {:else if m.kind === 'sermon'}
-        <div class="kicker">Sunday · {whole(game.s.congregation)} in the room · faith {Math.round(game.s.faith)}%</div>
+        <div class="kicker">Sunday · {whole(game.s.congregation)} in the room</div>
         <h2>What do you tell them?</h2>
         <div class="pews" aria-hidden="true">
           {#each Array(24) as _, i}<span style:animation-delay="{(i * 0.17) % 1.4}s"></span>{/each}
         </div>
+        <p class="tell">{m.tell}</p>
         <div class="choices sermons">
           {#each m.ids as id}
             {@const sm = sermonById(id)}
@@ -89,9 +90,55 @@
               <span class="tone">{toneLabel[sm.tone]}</span>
               <b>{sm.title}</b>
               <span class="verse">{sm.text}</span>
-              <i>{describeDelta(sm.delta)}</i>
             </button>
           {/each}
+          {#if m.offcuff}
+            <button class="sermon offcuff" onclick={() => game.chooseOffCuff()}>
+              <span class="tone">No notes</span>
+              <b>Off the cuff</b>
+              <span class="verse">You close the binder. You see what happens.</span>
+            </button>
+          {/if}
+        </div>
+
+      {:else if m.kind === 'reveal'}
+        <div class="reveal {m.quality}" class:stolen={m.stolen}>
+          <div class="kicker">{m.quality === 'hit' ? 'It landed' : m.quality === 'flop' ? 'It did not land' : 'Sunday'}</div>
+          <h2>{m.title}</h2>
+          <p>{m.text}</p>
+          <div class="stamp" aria-hidden="true">
+            {#if m.quality === 'hit'}
+              <svg viewBox="0 0 60 60" class="halo">
+                <ellipse cx="30" cy="12" rx="18" ry="5" fill="none" stroke="#f6d57a" stroke-width="3" />
+                <circle cx="30" cy="34" r="12" fill="#f1e9dc" />
+                <path d="M14 58 q16 -22 32 0 z" fill="#f1e9dc" />
+              </svg>
+            {:else if m.quality === 'flop'}
+              <svg viewBox="0 0 60 60" class="fork">
+                <path d="M30 58 V22 M18 8 V24 q12 10 24 0 V8 M30 6 V22" fill="none" stroke="#e0564b" stroke-width="4" stroke-linecap="round" />
+                <circle cx="30" cy="40" r="11" fill="#5a1d1d" />
+                <path d="M22 34 l5 4 M38 34 l-5 4" stroke="#ffb3a7" stroke-width="2" />
+              </svg>
+            {:else}
+              <svg viewBox="0 0 60 60" class="seal">
+                <circle cx="30" cy="30" r="22" fill="none" stroke="#8a6d1f" stroke-width="2" />
+                <circle cx="30" cy="30" r="16" fill="none" stroke="#8a6d1f" stroke-width="1" />
+                <path d="M30 20 v20 M22 27 h16" stroke="#8a6d1f" stroke-width="2.5" stroke-linecap="round" />
+              </svg>
+            {/if}
+            {#if m.stolen}
+              <svg viewBox="0 0 60 60" class="thief">
+                <path d="M22 12 l-3 -8 l5 4 M38 12 l3 -8 l-5 4" fill="#b3261e" />
+                <ellipse cx="30" cy="16" rx="7" ry="8" fill="#1a1410" />
+                <circle cx="27" cy="15" r="1.2" fill="#ffd54a" /><circle cx="33" cy="15" r="1.2" fill="#ffd54a" />
+                <path d="M22 24 h16 l3 30 h-22 Z" fill="#1a1410" />
+              </svg>
+            {/if}
+          </div>
+          <p class="sub">{m.sub}</p>
+          <div class="actions">
+            <button class="primary" onclick={() => game.closeModal()}>Amen</button>
+          </div>
         </div>
 
       {:else if m.kind === 'dilemma'}
@@ -309,6 +356,57 @@
   .sermon.show { border-left-color: #5fb0ff; }
   .sermon.sincere { border-left-color: var(--green); }
   .sermon.wild { border-left-color: var(--purple); }
+  .sermon.offcuff {
+    border-left-color: var(--muted);
+    background: repeating-linear-gradient(135deg, var(--panel-2) 0 8px, #241e19 8px 16px);
+  }
+  .sermon.offcuff b { color: var(--muted); }
+  .tell {
+    font-size: 0.85rem;
+    font-style: italic;
+    color: var(--muted);
+    margin: -4px 0 10px;
+  }
+  /* ---- the reveal ---- */
+  .reveal { position: relative; }
+  .reveal h2, .reveal > p:first-of-type { padding-right: 90px; }
+  .reveal .stamp {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 84px;
+    height: 84px;
+    pointer-events: none;
+  }
+  .reveal .stamp svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    animation: stampDrop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.8s forwards;
+  }
+  .reveal .stamp .thief {
+    animation: thiefIn 0.5s ease-out 1.9s forwards;
+    transform: translateX(40px);
+  }
+  .reveal .halo { filter: drop-shadow(0 0 10px rgba(246, 213, 122, 0.8)); }
+  .reveal .fork { filter: drop-shadow(0 0 8px rgba(224, 86, 75, 0.7)); }
+  .reveal .seal { opacity: 0.8; }
+  .reveal .sub { opacity: 0; animation: fadeIn 0.4s ease-out 1.3s forwards; }
+  .reveal .actions { opacity: 0; animation: fadeIn 0.3s ease-out 1.5s forwards; }
+  .reveal.hit h2 { color: var(--gold); text-shadow: 0 0 18px rgba(227, 179, 65, 0.5); }
+  .reveal.flop h2 { color: var(--red); }
+  .modal:has(.reveal.hit) { box-shadow: 0 0 60px rgba(227, 179, 65, 0.35); }
+  .modal:has(.reveal.flop) { box-shadow: 0 0 60px rgba(224, 86, 75, 0.3); animation: settle 0.35s ease-out, flinch 0.4s ease-in-out 0.8s; }
+  @keyframes stampDrop {
+    from { opacity: 0; transform: scale(2.2) rotate(-12deg); }
+    60% { opacity: 1; transform: scale(0.95) rotate(-8deg); }
+    to { opacity: 1; transform: scale(1) rotate(-8deg); }
+  }
+  @keyframes thiefIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(10px); } }
+  @keyframes fadeIn { to { opacity: 1; } }
+  @keyframes flinch { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
   .scandal {
     border-color: var(--heat);
     box-shadow: 0 0 40px rgba(255, 106, 61, 0.25);

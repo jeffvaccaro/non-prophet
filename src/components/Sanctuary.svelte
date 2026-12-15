@@ -84,6 +84,9 @@
   const key = (fn: () => void) => (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
   const plateOn = $derived(st.plateLeft > 0);
   const greetReady = $derived(game.cooldownLeft('greet') === 0);
+  // The room reacts to Sunday for a few seconds after the verdict.
+  const sinceSunday = $derived(s.ageSeconds - s.lastSundayAt);
+  const afterglow = $derived(sinceSunday >= 0 && sinceSunday < 6 ? s.lastQuality : null);
 
   // Palette: ink, sepia, cream, gold, plum. Nothing saturated.
   const INK = '#1a1410';
@@ -97,7 +100,7 @@
   const clothAt = (i: number) => CLOTH[i % CLOTH.length];
 </script>
 
-<div class="scene" class:panic class:boom={st.booming}>
+<div class="scene" class:panic class:boom={st.booming} class:hit={afterglow === 'hit'} class:flop={afterglow === 'flop'}>
   <svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Your church">
     <defs>
       <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1">
@@ -442,6 +445,10 @@
 <style>
   .scene { position: relative; border-bottom: 1px solid var(--line); background: #1a1410; overflow: hidden; }
   .scene.panic { animation: shake 0.5s infinite; }
+  .scene.hit { box-shadow: inset 0 0 60px rgba(217, 169, 60, 0.35); }
+  .scene.hit :global(.head) { animation-duration: 0.5s !important; }
+  .scene.flop :global(.head) { opacity: 0.35; animation: none; transition: opacity 1.5s; }
+  .scene.flop :global(.walker) { animation-direction: reverse; }
   .scene.boom { box-shadow: inset 0 0 80px rgba(217, 169, 60, 0.45); animation: boomGlow 0.6s ease-in-out infinite alternate; }
   svg { display: block; width: 100%; height: 200px; }
   .caption { position: absolute; left: 12px; right: 12px; bottom: 6px; display: flex; justify-content: space-between; font-size: 0.62rem; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(239, 228, 207, 0.7); text-shadow: 0 1px 2px #000; pointer-events: none; }
