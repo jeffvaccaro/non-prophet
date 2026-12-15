@@ -164,6 +164,7 @@ button.primary {
 /* ---------- pulpit ---------- */
 .pulpit {
   position: relative;
+  overflow: hidden;
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -316,10 +317,10 @@ button.primary {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.item.pastoral .buy:not(:disabled) {
+.item.cat-pastoral .buy:not(:disabled) {
   border-color: var(--heat);
 }
-.item.ministry .buy:not(:disabled) {
+.item.cat-ministry .buy:not(:disabled) {
   border-color: var(--green);
 }
 
@@ -458,4 +459,27 @@ button.primary {
 .footer button {
   padding: 4px 10px;
   font-size: 0.7rem;
+}
+
+/* ---------- narrow panels (side-docked browser, small phones) ---------- */
+@media (max-width: 340px) {
+  .header { padding: 8px 10px 6px; }
+  .souls .n { font-size: 2rem; }
+  .row, .bars { gap: 6px; }
+  .stat { padding: 4px 8px; }
+  .stat .v { font-size: 0.95rem; }
+  .preach { width: 140px; height: 140px; font-size: 1.2rem; }
+  .tabs button { font-size: 0.7rem; padding: 8px 2px; letter-spacing: 0.04em; }
+  .panel { padding: 8px 8px 20px; }
+  .subtabs button { font-size: 0.7rem; padding: 6px 2px; }
+  .item { padding: 8px; gap: 6px; }
+  .item .name { font-size: 0.9rem; }
+  .item .name span { font-size: 0.7rem; margin-left: 4px; }
+  .item .blurb { font-size: 0.75rem; }
+  .item .truth { font-size: 0.7rem; }
+  .item .fx { font-size: 0.65rem; }
+  .item .buy { min-width: 60px; padding: 8px 6px; font-size: 0.85rem; }
+  .wallet { padding: 5px 10px; gap: 8px; }
+  .wallet .cash { font-size: 1rem; }
+  .wallet .staff { display: none; }
 }

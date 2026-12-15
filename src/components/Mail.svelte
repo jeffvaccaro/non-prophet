@@ -1,8 +1,8 @@
 <script lang="ts">
   import { game } from '../game/state.svelte';
-  import { SECONDS_PER_YEAR, START_AGE } from '../game/content';
+  import { SECONDS_PER_YEAR } from '../game/content';
 
-  const age = (t: number) => `Age ${Math.floor(START_AGE + t / SECONDS_PER_YEAR)}`;
+  const age = (t: number) => `Year ${Math.floor(1 + t / SECONDS_PER_YEAR)}`;
 </script>
 
 {#if game.s.mail.length === 0}

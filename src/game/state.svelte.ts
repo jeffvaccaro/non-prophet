@@ -1,20 +1,29 @@
 import {
+  AGING,
   APOLOGIES,
+  BOOM_MULT,
+  BOOM_SECONDS,
+  BOOMS,
   CHURCH_NAMES,
+  COMEBACKS,
   DILEMMAS,
   ENDINGS,
+  EVENTS,
   ITEMS,
   LEAKS,
+  PERKS,
+  REACTIONS,
+  RETIRE_YEAR,
   SECONDS_PER_YEAR,
   SERMON_IDLE_SECONDS,
   SERMONS,
-  START_AGE,
+  SOUL_MILESTONES,
   TAPS_PER_SERMON,
 } from './content';
-import type { Delta, Dilemma, Ending, EndingId, Item, Sermon } from './types';
+import type { Comeback, Delta, Dilemma, Ending, EndingId, Item, Perk, RandomEvent, Sermon } from './types';
 
 export const SAVE_KEY = 'non-prophet-save';
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 4;
 const RICH_THRESHOLD = 2_000_000;
 const LEDGER_GOOD = 500;
 const LEDGER_BAD = -200;
@@ -25,14 +34,23 @@ const HEAT_DECAY = 0.05;
 const TITHE_PER_MEMBER = 0.12;
 export const GRACE_BONUS = 0.25;
 const REMNANT_PER_GRACE = 10;
+/** Below this faith, people quietly stop believing you. */
+const BACKSLIDE_FAITH = 30;
+const BOOM_CHANCE_PER_YEAR = 0.08;
+/** How long the collection plate is catchable. */
+export const PLATE_SECONDS = 9;
+/** Max share of net income the pastor can quietly route to a personal account. */
+export const MAX_CUT = 0.5;
 
 export type Modal =
   | { kind: 'welcome' }
   | { kind: 'sermon'; ids: string[] }
   | { kind: 'dilemma'; id: string }
-  | { kind: 'result'; title: string; text: string }
+  | { kind: 'result'; title: string; text: string; sub?: string }
+  | { kind: 'news'; id: string; title: string; text: string; scandal: boolean; summary: string }
   | { kind: 'forgive'; forced: boolean }
   | { kind: 'apology'; text: string; grace: number; oldName: string; newName: string }
+  | { kind: 'comeback' }
   | { kind: 'reckoning' }
   | { kind: 'offline'; cash: number; seconds: number };
 
@@ -41,14 +59,43 @@ export interface Mail {
   text: string;
 }
 
+export interface HallEntry {
+  name: string;
+  church: string;
+  ending: EndingId;
+  souls: number;
+  soulsLost: number;
+  lives: number;
+  harmed: number;
+  personal: number;
+  years: number;
+  scandals: number;
+  at: number;
+}
+
+export const HALL_KEY = 'non-prophet-hall';
+
+export function loadHall(): HallEntry[] {
+  try {
+    return JSON.parse(localStorage.getItem(HALL_KEY) ?? '[]');
+  } catch {
+    return [];
+  }
+}
+
 export interface State {
   version: number;
+  title: string;
   pastorName: string;
   churchName: string;
   pastNames: string[];
   ageSeconds: number;
-  reckoningAge: number;
+  reckoningYear: number;
   souls: number;
+  soulsLost: number;
+  /** The honest numbers. Real people. Not on the Jumbotron. */
+  lives: number;
+  harmed: number;
   cash: number;
   lifetimeCash: number;
   congregation: number;
@@ -57,16 +104,38 @@ export interface State {
   wallet: number;
   heat: number;
   grace: number;
+  /** Spiritual Gifts bought with Grace. Survive every church and every life. */
+  perks: string[];
   ledger: number;
   scandals: number;
+  /** Pastor's personal account: the cut, plus the resale value of the toys. */
+  personal: number;
+  cut: number;
+  /** The Adversary's foothold, 0–100. Drains souls. */
+  temptation: number;
   owned: Record<string, number>;
+  unlocked: string[];
   taps: number;
+  autoPreaches: number;
   tapsSinceSermon: number;
   lastSermonAt: number;
   nextDilemmaAt: number;
   usedDilemmas: string[];
+  nextEventAt: number;
+  recentEvents: string[];
+  boomUntil: number;
+  boomText: string;
+  boomsHit: number[];
   loyaltyUntil: number;
+  agingSent: number[];
+  cooldowns: Record<string, number>;
+  plateUntil: number;
+  nextPlateAt: number;
+  platesCaught: number;
   mail: Mail[];
+  /** Monotonic counters for the unread badge. */
+  mailTotal: number;
+  mailSeen: number;
   nextLeakAt: number;
   modal: Modal | null;
   ended: boolean;
@@ -88,28 +157,49 @@ export interface Stats {
   ledgerPerSec: number;
   walletDrain: number;
   upkeep: number;
+  autoTaps: number;
   tithes: number;
   gross: number;
   net: number;
   churn: number;
   growth: number;
-  age: number;
+  year: number;
   graceMult: number;
+  pastoralCount: number;
+  ministryCount: number;
+  booming: boolean;
+  boomLeft: number;
+  plateLeft: number;
+  /** Where Temptation is heading: positive = the Adversary is gaining. */
+  temptationDrift: number;
+  /** Souls/s the Adversary is currently claiming. */
+  soulDrain: number;
+  /** Cash/s routed to the pastor's own account. */
+  cutPerSec: number;
+  livesPerSec: number;
+  harmPerSec: number;
+  heatDecay: number;
 }
 
 const rand = (n: number) => Math.floor(Math.random() * n);
 const pick = <T>(arr: T[]): T => arr[rand(arr.length)];
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+const jitter = (n: number) => n * (0.65 + Math.random() * 0.7);
+const has = (s: State, perk: string) => s.perks.includes(perk);
 
 function fresh(ngPlus = false, showLedger = false): State {
   return {
     version: SAVE_VERSION,
+    title: 'Pastor',
     pastorName: '',
     churchName: pick(CHURCH_NAMES),
     pastNames: [],
     ageSeconds: 0,
-    reckoningAge: 75 + rand(11),
+    reckoningYear: 50 + rand(16),
     souls: 0,
+    soulsLost: 0,
+    lives: 0,
+    harmed: 0,
     cash: 0,
     lifetimeCash: 0,
     congregation: BASE_CAPACITY,
@@ -118,16 +208,34 @@ function fresh(ngPlus = false, showLedger = false): State {
     wallet: 1,
     heat: 0,
     grace: 0,
+    perks: [],
     ledger: 0,
     scandals: 0,
+    personal: 0,
+    cut: 0,
+    temptation: 0,
     owned: {},
+    unlocked: [],
     taps: 0,
+    autoPreaches: 0,
     tapsSinceSermon: 0,
     lastSermonAt: 0,
     nextDilemmaAt: 2 * SECONDS_PER_YEAR,
     usedDilemmas: [],
+    nextEventAt: 3.5 * SECONDS_PER_YEAR,
+    recentEvents: [],
+    boomUntil: 0,
+    boomText: '',
+    boomsHit: [],
     loyaltyUntil: 0,
+    agingSent: [],
+    cooldowns: {},
+    plateUntil: 0,
+    nextPlateAt: 40,
+    platesCaught: 0,
     mail: [],
+    mailTotal: 0,
+    mailSeen: 0,
     nextLeakAt: 60,
     modal: { kind: 'welcome' },
     ended: false,
@@ -157,14 +265,27 @@ export function computeStats(s: State): Stats {
     ledgerPerSec: 0,
     walletDrain: 0,
     upkeep: 0,
+    autoTaps: 0,
     tithes: 0,
     gross: 0,
     net: 0,
     churn: 0,
     growth: 0,
-    age: START_AGE + s.ageSeconds / SECONDS_PER_YEAR,
+    year: 1 + s.ageSeconds / SECONDS_PER_YEAR,
     graceMult: 1 + s.grace * GRACE_BONUS,
+    pastoralCount: 0,
+    ministryCount: 0,
+    booming: s.ageSeconds < s.boomUntil,
+    boomLeft: Math.max(0, s.boomUntil - s.ageSeconds),
+    plateLeft: Math.max(0, s.plateUntil - s.ageSeconds),
+    temptationDrift: 0,
+    soulDrain: 0,
+    cutPerSec: 0,
+    livesPerSec: 0,
+    harmPerSec: 0,
+    heatDecay: HEAT_DECAY * (has(s, 'teflon') ? 2 : 1),
   };
+  const upkeepMult = has(s, 'calling') ? 0.75 : 1;
   for (const item of ITEMS) {
     const n = s.owned[item.id] ?? 0;
     if (!n) continue;
@@ -177,27 +298,62 @@ export function computeStats(s: State): Stats {
     st.soulsPerTap += (e.soulsPerTap ?? 0) * b;
     st.soulsPerSec += (e.soulsPerSec ?? 0) * b;
     st.flatCash += (e.cashPerSec ?? 0) * b;
+    st.autoTaps += (e.autoTaps ?? 0) * b;
     st.heatPerSec += (e.heatPerSec ?? 0) * n;
     st.ledgerPerSec += (e.ledgerPerSec ?? 0) * n;
     st.walletDrain += (e.walletDrain ?? 0) * n;
-    st.upkeep += (e.upkeep ?? 0) * n;
+    st.upkeep += (e.upkeep ?? 0) * n * (item.category === 'ministry' ? upkeepMult : 1);
+    st.livesPerSec += (e.livesPerSec ?? 0) * n;
+    st.harmPerSec += (e.harmPerSec ?? 0) * n;
     if (e.incomeMult) st.incomeMult *= Math.pow(e.incomeMult, n);
+    if (item.category === 'pastoral') st.pastoralCount += n;
+    if (item.category === 'ministry') st.ministryCount += n;
+  }
+  if (has(s, 'claimit')) {
+    st.incomeMult *= 1.5;
+    st.ledgerPerSec -= 0.02;
   }
   const f = s.faith / 100;
   const mult = st.incomeMult * st.graceMult;
   st.tithes = s.congregation * f * s.wallet * TITHE_PER_MEMBER * mult;
   st.gross = st.tithes + st.flatCash * mult;
-  st.net = st.gross - st.upkeep;
+  st.cutPerSec = Math.max(0, st.gross - st.upkeep) * s.cut;
+  st.net = st.gross - st.upkeep - st.cutPerSec;
+  // The pastor's cut is the quietest sin in the game: slow heat, slow ledger.
+  st.heatPerSec += s.cut * 0.06;
+  st.ledgerPerSec -= s.cut * 0.08;
   const loyal = s.ageSeconds < s.loyaltyUntil;
   st.churn = s.congregation * (1 - f) * 0.003 * (loyal ? 0.5 : 1);
   const soulsBonus = 1 + Math.log10(1 + s.souls) * 0.15;
   st.growth =
     s.congregation < st.capacity ? st.attraction * (0.5 + f) * soulsBonus * st.graceMult : 0;
+
+  // Temptation: fed by greed, heat and a bad ledger; starved by faith and ministry. Units: points/s.
+  const greed = st.pastoralCount * 0.01 + s.cut * 0.08 + (has(s, 'lowplaces') ? 0.01 : 0);
+  const sin = Math.max(0, -s.ledger) / 4000 + s.heat / 2000;
+  const virtue = f * 0.03 + Math.min(st.ministryCount, 30) * 0.003 + Math.max(0, s.ledger) / 8000;
+  st.temptationDrift = 0.012 + greed + sin - virtue;
+  if (has(s, 'shepherd') && st.temptationDrift > 0) st.temptationDrift *= 0.5;
+  // Passive drain is a trickle; the real losses arrive as exodus events with a story attached.
+  st.soulDrain = s.souls * (s.temptation / 100) * 0.0004;
   return st;
 }
 
 export function itemCost(item: Item, owned: number): number {
   return Math.ceil(item.baseCost * Math.pow(item.growth, owned));
+}
+
+export function unlockHint(item: Item): string {
+  const u = item.unlock;
+  if (!u) return '';
+  if (u.congregation) return `Reach a congregation of ${u.congregation}`;
+  if (u.souls) return `Save ${u.souls.toLocaleString()} souls`;
+  if (u.lifetimeCash) return `Raise $${u.lifetimeCash.toLocaleString()} lifetime`;
+  if (u.owned) {
+    const dep = ITEMS.find((i) => i.id === u.owned![0]);
+    return `Own ${u.owned[1]} × ${dep?.name ?? u.owned[0]}`;
+  }
+  return '';
 }
 
 class Game {
@@ -208,12 +364,14 @@ class Game {
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastTick = 0;
   private sinceSave = 0;
+  private tapAccum = 0;
 
   // ---------- lifecycle ----------
 
   start() {
     const params = new URLSearchParams(location.search);
-    if (params.has('reset')) localStorage.removeItem(SAVE_KEY);
+    // No URL-based reset: a stale `?reset` in a reloaded tab once wiped a 35-year run.
+    // The footer's Reset button (with confirmation) is the only way to erase a save.
     this.speed = Number(params.get('speed')) || 1;
     this.load();
     this.lastTick = performance.now();
@@ -230,9 +388,8 @@ class Game {
       this.offline(real);
       return;
     }
-    const dt = real * this.speed;
-    this.tick(dt);
-    this.sinceSave += dt;
+    this.tick(real * this.speed);
+    this.sinceSave += real;
     if (this.sinceSave > 5) {
       this.sinceSave = 0;
       this.save();
@@ -249,8 +406,8 @@ class Game {
     if (!raw) return;
     try {
       const data = JSON.parse(raw) as Partial<State>;
-      if (data.version !== SAVE_VERSION) return;
-      Object.assign(this.s, data);
+      if (!data.version || data.version > SAVE_VERSION) return;
+      Object.assign(this.s, { ...fresh(), ...data, version: SAVE_VERSION });
       const away = (Date.now() - this.s.lastSaved) / 1000;
       if (away > 30) this.offline(away);
     } catch {
@@ -260,7 +417,7 @@ class Game {
 
   private offline(seconds: number) {
     const s = this.s;
-    if (s.ended) return;
+    if (s.ended || s.modal) return;
     const capped = Math.min(seconds, 2 * 3600);
     const earned = Math.max(0, this.stats.net) * capped * 0.5;
     s.cash += earned;
@@ -277,7 +434,8 @@ class Game {
 
   private tick(dt: number) {
     const s = this.s;
-    if (s.ended || s.modal?.kind === 'welcome') return;
+    // The world waits while you decide. Otherwise a sermon left open overnight ages you a century.
+    if (s.ended || s.modal) return;
     const st = this.stats;
 
     s.ageSeconds += dt;
@@ -285,12 +443,15 @@ class Game {
     const income = st.net * dt;
     s.cash = Math.max(0, s.cash + income);
     if (income > 0) s.lifetimeCash += income;
+    s.personal += st.cutPerSec * dt;
 
     // Quadratic decay: each extra point of faith costs more to hold, so regen has diminishing returns.
     const f01 = s.faith / 100;
     s.faith = clamp(s.faith + (st.faithRegen - f01 * f01 * 4) * dt, 0, 100);
     s.wallet = clamp(s.wallet + ((1 - s.wallet) * 0.01 - st.walletDrain) * dt, 0.1, 1.5);
-    s.heat = clamp(s.heat + (st.heatPerSec - HEAT_DECAY) * dt, 0, 100);
+    s.heat = clamp(s.heat + (st.heatPerSec - st.heatDecay) * dt, 0, 100);
+    s.lives += st.livesPerSec * dt;
+    s.harmed += st.harmPerSec * dt;
     s.ledger += st.ledgerPerSec * dt;
 
     const grown = s.congregation + st.growth * dt;
@@ -298,26 +459,111 @@ class Game {
     s.congregation = Math.max(1, next);
     s.peakCongregation = Math.max(s.peakCongregation, s.congregation);
 
-    s.souls += (s.congregation * (s.faith / 100) * 0.05 + st.soulsPerSec) * dt;
+    s.souls += (s.congregation * f01 * 0.05 + st.soulsPerSec) * dt;
+    if (s.faith < BACKSLIDE_FAITH) {
+      const lost = s.souls * ((BACKSLIDE_FAITH - s.faith) / 100) * 0.004 * dt;
+      s.souls -= lost;
+      s.soulsLost += lost;
+    }
 
-    if (s.modal) return;
+    s.temptation = clamp(s.temptation + st.temptationDrift * dt, 0, 100);
+    if (st.soulDrain > 0) {
+      const taken = Math.min(s.souls, st.soulDrain * dt);
+      s.souls -= taken;
+      s.soulsLost += taken;
+    }
 
-    if (st.age >= s.reckoningAge) return this.reckon();
+    if (st.autoTaps > 0) {
+      // Staff preach on a fixed cadence; the accumulator carries fractional preaches across frames.
+      this.tapAccum = Math.min(this.tapAccum + st.autoTaps * dt, 50);
+      let n = 0;
+      while (this.tapAccum >= 1 && n < 50) {
+        this.tapAccum -= 1;
+        this.tapEffect(false);
+        n++;
+      }
+      if (n) s.autoPreaches += n;
+    }
+
+    this.checkUnlocks();
+    this.checkBoom(dt);
+    if (s.ageSeconds >= s.nextPlateAt && s.ageSeconds >= s.plateUntil) this.spawnPlate();
+
+    if (st.year >= s.reckoningYear) return this.reckon();
     if (s.heat >= 100) {
       s.modal = { kind: 'forgive', forced: true };
       return;
     }
+    for (const [yr, text] of AGING) {
+      if (st.year >= yr && !s.agingSent.includes(yr)) {
+        s.agingSent.push(yr);
+        this.post(text);
+      }
+    }
     if (s.ageSeconds >= s.nextDilemmaAt) return this.openDilemma();
-    if (s.ageSeconds - s.lastSermonAt >= SERMON_IDLE_SECONDS) return this.openSermon();
+    if (s.ageSeconds >= s.nextEventAt && !st.booming) return this.fireEvent();
+    if (s.ageSeconds - s.lastSermonAt >= SERMON_IDLE_SECONDS && !st.booming) return this.openSermon();
     if (s.ageSeconds >= s.nextLeakAt) this.leak();
+  }
+
+  private checkUnlocks() {
+    const s = this.s;
+    for (const item of ITEMS) {
+      if (!item.unlock || s.unlocked.includes(item.id)) continue;
+      const u = item.unlock;
+      const ok =
+        (u.congregation === undefined || s.peakCongregation >= u.congregation) &&
+        (u.souls === undefined || s.souls >= u.souls) &&
+        (u.lifetimeCash === undefined || s.lifetimeCash >= u.lifetimeCash) &&
+        (u.owned === undefined || (s.owned[u.owned[0]] ?? 0) >= u.owned[1]);
+      if (ok) {
+        s.unlocked.push(item.id);
+        this.post(`Unlocked: ${item.icon} ${item.name}. ${item.truth}`);
+      }
+    }
+  }
+
+  isUnlocked(item: Item): boolean {
+    return !item.unlock || this.s.unlocked.includes(item.id);
+  }
+
+  get staffUnlocked(): boolean {
+    return this.s.unlocked.includes('associate');
+  }
+
+  private checkBoom(dt: number) {
+    const s = this.s;
+    if (this.stats.booming) return;
+    for (const m of SOUL_MILESTONES) {
+      if (s.souls >= m && !s.boomsHit.includes(m)) {
+        s.boomsHit.push(m);
+        return this.startBoom(`${m.toLocaleString()} SOULS! ` + pick(BOOMS));
+      }
+    }
+    if (s.ageSeconds > SECONDS_PER_YEAR && Math.random() < (BOOM_CHANCE_PER_YEAR / SECONDS_PER_YEAR) * dt) {
+      this.startBoom(pick(BOOMS));
+    }
+  }
+
+  private startBoom(text: string) {
+    const s = this.s;
+    s.boomUntil = s.ageSeconds + BOOM_SECONDS;
+    s.boomText = text;
+    this.post(text + ` Every preach counts ${BOOM_MULT}× for the next ${BOOM_SECONDS} seconds.`);
   }
 
   private openSermon() {
     const s = this.s;
     s.tapsSinceSermon = 0;
     s.lastSermonAt = s.ageSeconds;
-    const pool = [...SERMONS].sort(() => Math.random() - 0.5).slice(0, 3);
-    s.modal = { kind: 'sermon', ids: pool.map((x) => x.id) };
+    // Three options, no two of the same tone, so every Sunday is a real choice.
+    const shuffled = [...SERMONS].sort(() => Math.random() - 0.5);
+    const picked: Sermon[] = [];
+    for (const sm of shuffled) {
+      if (picked.length === 3) break;
+      if (!picked.some((p) => p.tone === sm.tone)) picked.push(sm);
+    }
+    s.modal = { kind: 'sermon', ids: picked.map((x) => x.id) };
   }
 
   // ---------- actions ----------
@@ -325,22 +571,32 @@ class Game {
   preach() {
     const s = this.s;
     if (s.ended || s.modal) return;
-    const st = this.stats;
     s.taps++;
     s.tapsSinceSermon++;
-    const souls = st.soulsPerTap * (1 + s.congregation * 0.02);
+    const r = this.tapEffect(true);
+    if (s.tapsSinceSermon >= TAPS_PER_SERMON && !this.stats.booming) this.openSermon();
+    return r;
+  }
+
+  /** One preach. The congregation came to hear *you*; staff get a quarter of the effect. */
+  private tapEffect(manual: boolean) {
+    const s = this.s;
+    const st = this.stats;
+    let k = manual ? (has(s, 'tongue') ? 2 : 1) : 0.25;
+    if (st.booming) k *= manual ? BOOM_MULT : 2;
+    const souls = st.soulsPerTap * (1 + s.congregation * 0.02) * k;
     s.souls += souls;
-    const cash = st.gross * 0.5 + 1;
+    const cash = (st.gross * 0.5 + 1) * k;
     s.cash += cash;
     s.lifetimeCash += cash;
-    s.faith = clamp(s.faith + 1.5, 0, 100);
-    if (s.tapsSinceSermon >= TAPS_PER_SERMON) this.openSermon();
+    s.faith = clamp(s.faith + (manual ? 1.5 : 0.08), 0, 100);
     return { souls, cash };
   }
 
   canBuy(item: Item): boolean {
     const n = this.s.owned[item.id] ?? 0;
     if (item.max && n >= item.max) return false;
+    if (!this.isUnlocked(item)) return false;
     return this.s.cash >= itemCost(item, n);
   }
 
@@ -349,58 +605,189 @@ class Game {
     const n = this.s.owned[item.id] ?? 0;
     this.s.cash -= itemCost(item, n);
     this.s.owned[item.id] = n + 1;
-    if (item.onBuy) this.apply({ heat: item.onBuy.heat, ledger: item.onBuy.ledger });
+    const heatMult = item.category === 'pastoral' && has(this.s, 'lowplaces') ? 0.5 : 1;
+    if (item.onBuy) this.apply({ heat: (item.onBuy.heat ?? 0) * heatMult, ledger: item.onBuy.ledger });
   }
 
   chooseSermon(sermon: Sermon) {
-    this.apply(sermon.delta);
-    this.s.modal = { kind: 'result', title: sermon.title, text: sermon.line };
+    // Same sermon, different Sunday: outcomes wobble ±35%.
+    const d: Delta = {};
+    for (const [k, v] of Object.entries(sermon.delta)) (d as any)[k] = typeof v === 'number' ? jitter(v) : v;
+    const summary = this.apply(d, true);
+    const reaction = pick(REACTIONS[sermon.tone]);
+    this.s.modal = { kind: 'result', title: sermon.title, text: sermon.line, sub: `${reaction} ${summary}` };
+  }
+
+  setCut(cut: number) {
+    this.s.cut = clamp(cut, 0, MAX_CUT);
+  }
+
+  get canRename(): boolean {
+    return this.s.peakCongregation >= 100;
+  }
+
+  renameChurch(name: string) {
+    const n = name.trim().slice(0, 40);
+    if (!this.canRename || !n) return;
+    this.post(`${this.s.churchName} is now ${n}. New sign. Same parking lot.`);
+    this.s.churchName = n;
   }
 
   private openDilemma() {
     const s = this.s;
-    let pool = DILEMMAS.filter((d) => !s.usedDilemmas.includes(d.id));
+    const year = this.stats.year;
+    const eligible = DILEMMAS.filter((d) => !d.minYear || year >= d.minYear);
+    let pool = eligible.filter((d) => !s.usedDilemmas.includes(d.id));
     if (!pool.length) {
       s.usedDilemmas = [];
-      pool = DILEMMAS;
+      pool = eligible;
     }
-    const d = pick(pool);
+    // Late-life dilemmas jump the queue the first time they become available.
+    const fresh = pool.filter((d) => d.minYear && year >= d.minYear);
+    const d = pick(fresh.length ? fresh : pool);
     s.usedDilemmas.push(d.id);
-    s.nextDilemmaAt = s.ageSeconds + (3 + Math.random() * 3) * SECONDS_PER_YEAR;
+    const late = year >= 20;
+    s.nextDilemmaAt = s.ageSeconds + (late ? 1.5 + Math.random() * 2 : 3 + Math.random() * 3) * SECONDS_PER_YEAR;
     s.modal = { kind: 'dilemma', id: d.id };
   }
 
   chooseDilemma(d: Dilemma, idx: number) {
     const opt = d.options[idx];
-    this.apply(opt.delta);
-    this.post(`${d.title}: ${opt.result}`);
-    this.s.modal = { kind: 'result', title: d.title, text: opt.result };
+    const note = this.apply(opt.delta);
+    const text = opt.result + (note ? ` ${note}` : '');
+    this.post(`${d.title}: ${text}`);
+    this.s.modal = { kind: 'result', title: d.title, text };
   }
 
-  private apply(d: Delta) {
+  // ---------- random events ----------
+
+  private eligible(e: RandomEvent): boolean {
+    const s = this.s;
+    const r = e.requires;
+    if (s.recentEvents.includes(e.id)) return false;
+    if (!r) return true;
+    if (r.owned && !(s.owned[r.owned] > 0)) return false;
+    if (r.notOwned && s.owned[r.notOwned] > 0) return false;
+    if (r.heatMin !== undefined && s.heat < r.heatMin) return false;
+    if (r.ledgerMin !== undefined && s.ledger < r.ledgerMin) return false;
+    if (r.ledgerMax !== undefined && s.ledger > r.ledgerMax) return false;
+    if (r.congregationMin !== undefined && s.congregation < r.congregationMin) return false;
+    if (r.temptationMin !== undefined && s.temptation < r.temptationMin) return false;
+    return true;
+  }
+
+  private fireEvent() {
     const s = this.s;
     const st = this.stats;
-    let cash = (d.cash ?? 0) + (d.cashSeconds ?? 0) * Math.max(st.gross, 1);
+    const lateGame = this.stats.year >= 20;
+    s.nextEventAt = s.ageSeconds + (lateGame ? 0.8 + Math.random() * 1.6 : 1.5 + Math.random() * 2.5) * SECONDS_PER_YEAR;
+
+    // The Adversary moves first if He has a foothold. Otherwise scandal vs blessing:
+    // base 30%, +heat, +pastoral toys, âˆ’ledger goodwill. Clamped so neither side is certain.
+    let kind: RandomEvent['kind'];
+    if (s.temptation >= 20 && Math.random() < s.temptation / 140) kind = 'exodus';
+    else {
+      const pScandal = clamp(0.3 + s.heat / 200 + st.pastoralCount * 0.05 - clamp(s.ledger, 0, 400) / 1600, 0.1, 0.85);
+      kind = Math.random() < pScandal ? 'scandal' : 'blessing';
+    }
+    let pool = EVENTS.filter((e) => e.kind === kind && this.eligible(e));
+    if (!pool.length) {
+      kind = kind === 'blessing' ? 'scandal' : 'blessing';
+      pool = EVENTS.filter((e) => e.kind === kind && this.eligible(e));
+    }
+    if (!pool.length) return;
+
+    const total = pool.reduce((a, e) => a + (e.weight ?? 1), 0);
+    let r = Math.random() * total;
+    let ev = pool[0];
+    for (const e of pool) {
+      r -= e.weight ?? 1;
+      if (r <= 0) {
+        ev = e;
+        break;
+      }
+    }
+
+    const d: Delta = {};
+    for (const [k, v] of Object.entries(ev.delta)) (d as any)[k] = typeof v === 'number' ? jitter(v) : v;
+    // The stronger the Adversary's grip, the more He takes.
+    if (ev.kind === 'exodus' && d.soulsPct) d.soulsPct *= 0.6 + s.temptation / 100;
+    const summary = this.apply(d, true);
+
+    s.recentEvents.push(ev.id);
+    if (s.recentEvents.length > 6) s.recentEvents.shift();
+    const glyph = { scandal: '\u{1F525}', blessing: '\u{2728}', exodus: '\u{1F531}' }[ev.kind];
+    this.post(`${glyph} ${ev.title}. ${summary}`);
+    s.modal = { kind: 'news', id: ev.id, title: ev.title, text: ev.text, scandal: ev.kind !== 'blessing', summary };
+  }
+
+  /** Applies a delta. Returns a human-readable summary of what actually moved. */
+  private apply(d: Delta, describe = false): string {
+    const s = this.s;
+    const st = this.stats;
+    const out: string[] = [];
+
+    let cash = (d.cash ?? 0) + (d.cashSeconds ?? 0) * Math.max(st.gross, 1) + (d.cashPct ?? 0) * s.cash;
     if (cash < 0) cash = -Math.min(-cash, s.cash);
+    if (d.gamble !== undefined && cash < 0) {
+      const staked = -cash;
+      if (Math.random() < d.gamble) {
+        const win = staked * (d.gambleWin ?? 1);
+        cash += win;
+        out.push(`It tripled. Dale is insufferable. +$${Math.round(win).toLocaleString()}.`);
+      } else {
+        out.push(`It vanished. Dale is in Belize. âˆ’$${Math.round(staked).toLocaleString()}.`);
+      }
+    } else if (describe && Math.abs(cash) >= 1) {
+      out.push(`${cash > 0 ? '+' : 'âˆ’'}$${Math.round(Math.abs(cash)).toLocaleString()}`);
+    }
     s.cash += cash;
     if (cash > 0) s.lifetimeCash += cash;
-    if (d.faith) s.faith = clamp(s.faith + d.faith, 0, 100);
-    if (d.heat) s.heat = clamp(s.heat + d.heat, 0, 100);
+
+    if (d.faith) {
+      s.faith = clamp(s.faith + d.faith, 0, 100);
+      if (describe) out.push(`${d.faith > 0 ? '+' : ''}${Math.round(d.faith)} faith`);
+    }
+    if (d.heat) {
+      s.heat = clamp(s.heat + d.heat, 0, 100);
+      if (describe) out.push(`${d.heat > 0 ? '+' : ''}${Math.round(d.heat)} heat`);
+    }
     if (d.ledger) s.ledger += d.ledger;
     if (d.wallet) s.wallet = clamp(s.wallet + d.wallet, 0.1, 1.5);
-    if (d.congregation) s.congregation = Math.max(1, s.congregation + d.congregation);
-    if (d.souls) s.souls += d.souls;
+
+    const cong = (d.congregation ?? 0) + (d.congregationPct ?? 0) * s.congregation;
+    if (cong) {
+      s.congregation = Math.max(1, s.congregation + cong);
+      if (describe) out.push(`${cong > 0 ? '+' : 'âˆ’'}${Math.round(Math.abs(cong))} members`);
+    }
+
+    const souls = (d.souls ?? 0) + (d.soulsPct ?? 0) * s.souls;
+    if (souls) {
+      s.souls = Math.max(0, s.souls + souls);
+      if (souls < 0) s.soulsLost += -souls;
+      if (describe) out.push(`${souls > 0 ? '+' : 'âˆ’'}${Math.round(Math.abs(souls)).toLocaleString()} souls`);
+    }
     if (d.loyaltyYears) s.loyaltyUntil = s.ageSeconds + d.loyaltyYears * SECONDS_PER_YEAR;
+    if (d.temptation) s.temptation = clamp(s.temptation + d.temptation, 0, 100);
+    if (d.lives) s.lives += d.lives;
+    const harmed = (d.harmed ?? 0) + (d.harmedPct ?? 0) * s.congregation;
+    if (harmed) s.harmed += harmed;
+    return out.join(' · ');
   }
 
   closeModal() {
     this.s.modal = null;
   }
 
-  setName(name: string) {
-    this.s.pastorName = name.trim() || 'Pastor';
+  setName(title: string, name: string) {
+    this.s.title = title;
+    this.s.pastorName = name.trim() || 'Nobody';
     this.s.modal = null;
     this.post(`${this.s.churchName} opens its doors. Twelve folding chairs. One calling.`);
+  }
+
+  get displayName(): string {
+    return `${this.s.title} ${this.s.pastorName}`.trim();
   }
 
   // ---------- prestige ----------
@@ -410,7 +797,7 @@ class Game {
   }
 
   graceOnRepent(): number {
-    return Math.floor(Math.sqrt(this.s.peakCongregation / 50));
+    return Math.floor(Math.sqrt(this.s.peakCongregation / 50) + Math.log10(1 + this.s.souls) / 3);
   }
 
   requestForgiveness() {
@@ -423,7 +810,8 @@ class Game {
     const grace = Math.max(1, this.graceOnRepent());
     if (s.heat >= 60) s.scandals++;
     const oldName = s.churchName;
-    const newName = pick(CHURCH_NAMES.filter((n) => n !== oldName && !s.pastNames.includes(n))) ?? pick(CHURCH_NAMES);
+    const newName =
+      pick(CHURCH_NAMES.filter((n) => n !== oldName && !s.pastNames.includes(n))) ?? pick(CHURCH_NAMES);
     s.pastNames.push(oldName);
     s.grace += grace;
     s.cash = 0;
@@ -431,31 +819,150 @@ class Game {
     s.heat = 0;
     s.faith = 50;
     s.wallet = 1;
-    s.congregation = BASE_CAPACITY + s.grace * REMNANT_PER_GRACE;
+    s.congregation = BASE_CAPACITY + s.grace * REMNANT_PER_GRACE * (has(s, 'remnant') ? 2 : 1);
+    if (has(s, 'seedmoney')) s.cash = 500 * s.grace;
     s.peakCongregation = s.congregation;
     s.tapsSinceSermon = 0;
     s.loyaltyUntil = 0;
+    s.boomUntil = 0;
     s.churchName = newName;
     this.post(`${oldName} closes. ${newName} opens two weeks later. Same parking lot.`);
     s.modal = { kind: 'apology', text: pick(APOLOGIES), grace, oldName, newName };
   }
 
+  /** After the apology: how do you come back? */
+  openComeback() {
+    this.s.modal = { kind: 'comeback' };
+  }
+
+  chooseComeback(cb: Comeback) {
+    const note = this.apply(cb.delta, true);
+    this.post(`${cb.name}. ${cb.line}`);
+    this.s.modal = { kind: 'result', title: cb.name, text: cb.line, sub: note };
+  }
+
+  // ---------- spiritual gifts ----------
+
+  canBuyPerk(p: Perk): boolean {
+    return !this.s.perks.includes(p.id) && this.s.grace >= p.cost;
+  }
+
+  buyPerk(p: Perk) {
+    if (!this.canBuyPerk(p)) return;
+    this.s.grace -= p.cost;
+    this.s.perks.push(p.id);
+    this.post(`Spiritual gift received: ${p.icon} ${p.name}. ${p.truth}`);
+  }
+
+  // ---------- scene interactions ----------
+
+  /** Cooldowns keyed by hotspot, in game-seconds. */
+  private cooldownOk(key: string, secs: number): boolean {
+    const until = this.s.cooldowns[key] ?? 0;
+    if (this.s.ageSeconds < until) return false;
+    this.s.cooldowns[key] = this.s.ageSeconds + secs;
+    return true;
+  }
+
+  cooldownLeft(key: string): number {
+    return Math.max(0, (this.s.cooldowns[key] ?? 0) - this.s.ageSeconds);
+  }
+
+  /** Work the room. */
+  greet(): string | null {
+    if (this.s.ended || this.s.modal || !this.cooldownOk('greet', 12)) return null;
+    this.apply({ faith: 3, congregation: 1 + Math.round(this.s.congregation * 0.002) });
+    return pick(['+faith', 'a hug', 'a handshake', '"good sermon"', 'a casserole', '+faith']);
+  }
+
+  /** Tell the Adversary where to go. Costs a little faith; He doesn't leave quietly. */
+  rebuke(): string | null {
+    if (this.s.ended || this.s.modal || this.s.temptation < 1 || !this.cooldownOk('rebuke', 30)) return null;
+    this.apply({ temptation: -10, faith: -2, ledger: 2 });
+    return pick(['"Get thee behind me."', 'He smiles. He steps back.', '"Not today."', 'He tips his hat.']);
+  }
+
+  /** Talk to the reporter. Lowers heat; costs a chunk of the plate in "hospitality." */
+  pressConference(): string | null {
+    const s = this.s;
+    if (s.ended || s.modal || s.heat < 10 || !this.cooldownOk('press', 60)) return null;
+    this.apply({ heat: -12, cashSeconds: -45 });
+    return pick(['"No further questions."', 'You buy lunch. It helps.', '"Off the record—"', 'She writes something down.']);
+  }
+
+  /** The plate passes. Catch it or it leaves half-full. */
+  private spawnPlate() {
+    const s = this.s;
+    s.plateUntil = s.ageSeconds + PLATE_SECONDS;
+    s.nextPlateAt = s.ageSeconds + (50 + Math.random() * 70) * (has(s, 'secondplate') ? 0.5 : 1);
+  }
+
+  collectPlate(): { cash: number; souls: number } | null {
+    const s = this.s;
+    if (s.ended || s.modal || s.ageSeconds >= s.plateUntil) return null;
+    s.plateUntil = 0;
+    const cash = Math.max(this.stats.gross, 1) * 40;
+    const souls = this.stats.soulsPerTap * (1 + s.congregation * 0.02) * 10;
+    s.cash += cash;
+    s.lifetimeCash += cash;
+    s.souls += souls;
+    s.platesCaught++;
+    return { cash, souls };
+  }
+
   // ---------- ending ----------
+
+  get canRetire(): boolean {
+    return !this.s.ended && this.stats.year >= RETIRE_YEAR;
+  }
+
+  retire() {
+    if (!this.canRetire) return;
+    this.post('You announce your retirement from the pulpit. The last sermon runs long. Nobody minds.');
+    this.reckon();
+  }
 
   private reckon() {
     const s = this.s;
     s.ended = true;
     s.ending = this.pickEnding();
     s.modal = { kind: 'reckoning' };
+    const hall = loadHall();
+    hall.unshift({
+      name: this.displayName,
+      church: s.churchName,
+      ending: s.ending,
+      souls: Math.round(s.souls),
+      soulsLost: Math.round(s.soulsLost),
+      lives: Math.round(s.lives),
+      harmed: Math.round(s.harmed),
+      personal: Math.round(this.netWorth),
+      years: Math.floor(this.stats.year),
+      scandals: s.scandals,
+      at: Date.now(),
+    });
+    localStorage.setItem(HALL_KEY, JSON.stringify(hall.slice(0, 20)));
     this.save();
+  }
+
+  /** Personal account plus what the toys would fetch. */
+  get netWorth(): number {
+    let assets = 0;
+    for (const item of ITEMS) {
+      if (item.category !== 'pastoral') continue;
+      const n = this.s.owned[item.id] ?? 0;
+      for (let i = 0; i < n; i++) assets += itemCost(item, i) * 0.6;
+    }
+    return this.s.personal + assets;
   }
 
   private pickEnding(): EndingId {
     const s = this.s;
     const rich = s.lifetimeCash >= RICH_THRESHOLD;
+    const skimmed = this.netWorth >= RICH_THRESHOLD / 4;
     if (s.scandals >= 3 || (s.scandals >= 2 && s.ledger <= LEDGER_BAD * 2)) return 'fraud';
-    if (s.ledger >= LEDGER_GOOD) return rich ? 'realdeal' : 'saint';
-    if (s.ledger <= LEDGER_BAD) return 'televangelist';
+    if (s.ledger >= LEDGER_GOOD && !skimmed) return rich ? 'realdeal' : 'saint';
+    if (s.ledger <= LEDGER_BAD || skimmed) return 'televangelist';
     return 'mediocrity';
   }
 
@@ -464,11 +971,13 @@ class Game {
   }
 
   bornAgain(showLedger: boolean) {
-    const name = this.s.pastorName;
+    const { title, pastorName, perks } = this.s;
     Object.assign(this.s, fresh(true, showLedger));
-    this.s.pastorName = name;
+    this.s.title = title;
+    this.s.pastorName = pastorName;
+    this.s.perks = perks;
     this.s.modal = null;
-    this.post(`You wake up. You are thirty again. You remember everything. ${this.s.churchName} opens its doors.`);
+    this.post(`You wake up. You are young again. You remember everything. ${this.s.churchName} opens its doors.`);
     this.save();
   }
 
@@ -489,7 +998,16 @@ class Game {
 
   private post(text: string) {
     this.s.mail.unshift({ t: this.s.ageSeconds, text });
+    this.s.mailTotal++;
     if (this.s.mail.length > 40) this.s.mail.length = 40;
+  }
+
+  get unread(): number {
+    return Math.max(0, this.s.mailTotal - this.s.mailSeen);
+  }
+
+  markMailRead() {
+    this.s.mailSeen = this.s.mailTotal;
   }
 }
 

@@ -1,4 +1,4 @@
-# Non-Prophet — Design
+﻿# Non-Prophet — Design
 
 An idle/clicker game about building a church to "save souls." The Souls Saved
 counter is huge and front-and-center. It does almost nothing. The money is real.
@@ -6,7 +6,8 @@ And there's a third number the player never sees.
 
 Tone: cheeky, not mean. The satire targets the *business model* of American
 televangelism, not believers. Congregation members are sympathetic — which is
-what makes exploiting them feel appropriately gross.
+what makes exploiting them feel appropriately gross. The pastor's gender is the
+player's; the writing never assumes it.
 
 ## Thesis
 
@@ -15,109 +16,221 @@ The good/evil component is not a morality bar the player optimizes. It is a
 lets you play it straight as a tycoon and bask in the Souls Saved number; the
 reckoning at the end tells you what you actually did.
 
+## Screen layout (mobile-first)
+
+1. **Header** — church name, Year N, Souls Saved with an animated **halo**,
+   and (once you've lost any) Souls Lost with a **pitchfork** and the
+   Temptation %. Collection, congregation, Faith and Heat bars.
+2. **Sanctuary scene** — an SVG church that *grows with what you own*: strip
+   mall → chapel → church → megachurch → campus. Steeple with pews, purple
+   stage lights, jumbotron on the facade, broadcast tower, parking lot that
+   fills with cars, soup-kitchen tent, shelter, mansion, jet flying over,
+   yacht on a trailer. A bobbing congregation whose liveliness tracks Faith.
+   Staff at the door. A **news van** at Heat ≥ 50; the scene shakes at 85.
+   The **Adversary** leans on the fence once Temptation ≥ 10 and grows with it.
+   Every preach (yours or staff's) pulses a ring from the steeple.
+3. **Pulpit** — the tap button. Shows the **Soul Boom** banner when active.
+4. **Tabs** — Build (Grow / Staff), Spend (Ministry / Church / Pastoral),
+   Pastor, Mail.
+
 ## Core loop
 
-1. **Preach** (tap) → +Souls Saved, a burst of collection-plate cash, +faith.
+1. **Preach** (tap) → +Souls, collection-plate cash, +faith. Every 50 taps (or
+   90 s idle) a **Sunday** screen offers three sermons.
 2. **Tithes** flow passively: `congregation × faith × wallet × 0.12 × multipliers`.
-3. **Build** generators (Folding Chairs → Praise Band → Jumbotron → Prayer
-   Hotline → Book Deal → TV Broadcast). Each has a public name and a one-line
-   "truth." Benefits double at 10/25/50/100/200 owned.
-4. **Spend** on one of three columns, always visible side by side:
-   - **Ministry** — soup kitchen, shelter, counseling. Costs upkeep forever.
-     Grows the hidden Ledger. Slight heat *reduction* (good PR, ironically).
-   - **Church** — pews, lights, parking, sanctuary. The "correct" tycoon move.
-     Morally inert.
-   - **Pastoral** — watch, parsonage, jet, yacht. Big income multipliers
-     (donors give more to a pastor who looks blessed — true, and awful).
-     Big Heat. Negative Ledger.
-5. **Survive** Heat. At 100 the story breaks and you must Ask Forgiveness.
+3. **Build** generators and, once unlocked, **Staff** who preach for you.
+4. **Spend** on Ministry (does good, costs forever), Church (neutral), or
+   Pastoral (big multipliers, heat, upkeep, and the Adversary notices).
+5. **Survive** Heat, scandals, and Temptation. Ask Forgiveness when it breaks.
+
+## Unlocks
+
+Everything past Folding Chairs and the Soup Kitchen is gated. Hints are shown on
+locked rows. Unlock triggers: congregation milestones, souls saved, lifetime
+cash raised, or owning N of a prerequisite. Staff unlock at 50 congregants
+("You can't be everywhere"). Renaming the church unlocks at 100.
+
+## Staff (the "manager" layer)
+
+| Staff | Auto-preaches/s | Unlock |
+|---|---|---|
+| Associate Pastor | 0.5 | 50 congregants |
+| Youth Pastor | 1.5 (+draw) | 3 associates |
+| Sermon Reruns | 5 | 5 jumbotrons |
+| Guest Evangelists | 15 (+heat) | $200K lifetime |
+
+A staff preach is worth 25% of a manual tap and does **not** count toward the
+sermon trigger. Rates double at 10/25/50/100/200 owned like everything else.
+Each owned item shows an activity bar whose cycle speeds up as you buy more.
 
 ## Resources
 
 | Resource | Visible | Role |
 |---|---|---|
-| Souls Saved | Huge | Vanity. Small growth bonus (`1 + log10(souls) × 0.15`). Persists across prestige — souls don't un-save. |
-| Collection (cash) | Yes | Real currency |
-| Congregation / Capacity | Yes | Tithe base. Growth = attraction × (0.5 + faith) × soulsBonus × grace, blocked at capacity. Churn = cong × (1 − faith) × 0.003. |
-| Faith (0–100) | Yes | Income and retention multiplier. Regen from items; quadratic decay (`4 × f²`) so regen has diminishing returns. Taps +1.5. |
-| Wallet (0.1–1.5) | No (felt) | Avg giving capacity. Drained by Prosperity/Seed Faith sermons and hotlines; recovers 1%/s toward 1.0. |
-| Heat (0–100) | Yes | Scandal pressure. Decays 0.05/s. |
-| Grace | After first prestige | +25% income and growth each, permanent. |
-| **The Ledger** | **Never** | Every moral choice nudges it. Only St. Peter reads it. Leaks through Mail flavor text — no numbers. |
+| Souls Saved | Huge, halo | Vanity + small growth bonus. Persists across prestige. |
+| Souls Lost | Pitchfork | Souls the Adversary claimed. Appears once > 0. |
+| Temptation (0–100) | Under the pitchfork | The Adversary's foothold. Fed by pastoral toys, the pastor's cut, heat, a negative Ledger. Starved by faith, ministry, a positive Ledger. Drives **exodus** events and a trickle drain. |
+| Collection | Yes | Church cash |
+| Personal net worth | Pastor tab | The pastor's cut + 60% resale of toys |
+| Congregation / Capacity | Yes | Tithe base |
+| Faith (0–100) | Yes | Income/retention multiplier; quadratic decay. Below 30, souls **backslide**. |
+| Wallet | Felt | Avg giving capacity; drained by grift sermons/hotlines |
+| Heat (0–100) | Yes | Scandal pressure |
+| Grace | After prestige | +25% income and growth each |
+| **The Ledger** | **Never** | Only St. Peter reads it. Leaks via Mail flavor, no numbers. |
 
 ## Time
 
-1 game-year = 60 real seconds. Pastor starts at 30. The Reckoning comes at a
-random age 75–85 (so you can't plan around it). ~45–55 minutes per life.
+1 year = 60 real seconds. The game never states an age; the Reckoning comes in
+year 50–65. ~50–65 minutes per life. Prestige resets the church, not the clock.
 
-**Age is the one thing you can't buy back.** Prestige resets your church, not
-your age.
+## Sermons (Sunday screen)
 
-## Sermons
+23 sermons in five tones, three offered each Sunday with no two of the same
+tone. Outcomes are jittered ±35% and the result shows a random "room reaction."
 
-Every 50 taps, or every 90 seconds idle, pick one of three (random from five):
-
-| Sermon | Effect |
-|---|---|
-| Prosperity Gospel | +40s income, −wallet, −Ledger |
-| Hellfire | +25 faith, +3 heat, −Ledger (tiny) |
-| Love Thy Neighbor | +15 faith, −15s income, +Ledger |
-| Seed Faith | +120s income, −−wallet, +12 heat, −−Ledger |
-| Honest Doubt | −10 faith, +Ledger, 2 years of halved churn |
+- **The Ask** (grift): Prosperity, Seed Faith, First Fruits, The Vow, The Enemy Is Among Us
+- **Fire & Brimstone**: Hellfire, The End Is Near, They Hate Us, Purity
+- **The Show**: Expect a Miracle, A Testimony, The Vision, Altar Call
+- **From the Heart**: Love Thy Neighbor, Sit With Them, Honest Doubt, Seventy Times Seven, The Widow's Mite, Rest, The Camel and the Needle
+- **Wildcard**: The One About the Boat, Hand It Off, The Election Sermon
 
 ## Dilemmas
 
-Every 3–6 game-years, a knock at the office door. Eight in the pool; no repeats
-until exhausted. Three options each, roughly good / compromised / monstrous,
-but not always in that order. The Hurricane, The Widow, The Sick Child, The
-Letter (IRS), The Podcast, The Youth Pastor, The Developer, The Rival.
+Every 3–6 years (1.5–3.5 after year 20), a knock at the office door; three
+options each. Twenty-one, including the cheeky set (The Parking Lot Prophet,
+The Lottery, The App, Naming Rights, The Dog, The Baptistry) and four late-life
+ones (The Network, The Candidate, The Appointment, Succession). The originals: The
+Hurricane, The Widow, The Sick Child, The Letter (IRS), The Podcast, The Youth
+Pastor, The Developer, The Rival, The Deacon's Daughter, The Opportunity (a
+real gamble — 40% to triple, else gone), The Visitor (a man in a very good
+suit with a pen; raises Temptation).
+
+## Random events
+
+Every 1.5–4 years, one fires. Pick, timing and magnitudes are all randomized;
+no repeats within the last six. Eligibility depends on what you own and where
+your numbers are.
+
+- **Scandals (13)** cost cash, souls, faith, heat. Odds rise with Heat and
+  pastoral holdings, fall with a good Ledger. Examples: the leaked expense
+  report (needs the jet), the associate pastor and the offering plate, hotline
+  call logs, the tax assessor's helicopter, class action, the treasurer in Belize.
+- **Blessings (12)** bring cash, souls, members, heat relief. Odds rise with
+  the Ledger. Examples: a bequest, the shelter's first graduate returns, the
+  clinic caught it early, the five-year chip, a profile in the Sunday paper.
+- **Exodus (6)** — the Adversary's moves, only when Temptation ≥ 20. Your
+  flock walks and you know where: the casino across the highway, the bigger
+  church with better teeth, Brother Sky's barn, the yoga "gathering," episode
+  12 of the podcast, or just… nobody announces it. Souls lost scale with
+  Temptation.
+
+## Soul Booms
+
+Rare, random (~8%/year) **or** triggered the first time you cross 1K / 10K /
+100K / 1M / 10M / 100M souls. Each is announced by a **Miracle** (the weeping
+statue, the woman out of the wheelchair, the face in the drywall, lightning
+spares the cross, every clock stops at 3:16…). For 20 seconds manual preaches
+pay **8×** and staff 2×; the scene glows, the halo spins, the button pulses.
+Sermons and events hold off during a boom so you can tap.
+
+## The Pastor tab
+
+A picture of the pastor's residence that upgrades with personal net worth
+(studio over the laundromat → starter home → colonial → gated estate → the
+Compound → undisclosed location). Net worth, possessions, and **The Pastor's
+Cut** — a slider (0–50%) routing net income to a "housing allowance." It is the
+quietest sin in the game: slow heat, slow ledger, steady Temptation. Also the
+church-rename box (unlocks at 100 congregants) and the **Hall of Pastors**:
+your past lives, their endings, what they saved, lost, and kept.
+
+## The real count
+
+Souls Saved is what the pastor claims. Underneath it the game keeps two honest
+integers: **lives actually changed** (ministry items per second, good dilemma
+choices, a few sermons) and **people actually harmed** (hotlines per second,
+grift sermons as a slice of the room, bad dilemma choices). They live on the
+Pastor tab ("These numbers do not appear on the Jumbotron"), in the Hall of
+Pastors, and St. Peter reads them twice at the Reckoning.
 
 ## Prestige: Ask Forgiveness
 
-Forced at Heat 100; voluntary any time once peak congregation ≥ 50 ("get ahead
-of it"). You deliver a tearful apology (random from four), the church closes,
-and it reopens under a new name two weeks later. Same parking lot.
+Forced at Heat 100; voluntary once peak congregation ≥ 50. Tearful apology,
+new name, loyal remnant of `12 + 10 × grace`. Counts as a scandal if Heat ≥ 60
+at the time. Always forgiven. Always come back stronger.
 
-- Grace earned = `floor(sqrt(peakCongregation / 50))`, min 1.
-- A loyal remnant of `12 + 10 × grace` follows you.
-- Counts as a **scandal** if Heat was ≥ 60 when you apologized.
-- You are *always* forgiven. You *always* come back stronger. That's the joke.
+- **Grace earned** = `floor(sqrt(peak / 50) + log10(souls) / 3)`, min 1.
+- **The Comeback**: after the apology you pick the sequel — *The Humble Return*
+  (+Ledger, +faith), *The Rebrand* (+members, +souls), *The Comeback Tour*
+  (+cash, +heat, the Adversary notices).
+- **Spiritual Gifts**: a Grace shop on the Pastor tab. Permanent; they follow
+  you to every church *and every life*. Neutral: Golden Tongue, Faithful
+  Remnant, Seed Money, Second Collection. Good: True Calling (ministry upkeep
+  −25%), Examined Conscience (a compass showing which way the Ledger is moving,
+  never how far), Shepherd's Shadow (Temptation gains halved). Evil: Teflon
+  Anointing (heat fades 2×), Thick Skin, Name It and Claim It (×1.5 income,
+  Ledger bleeds forever), Friends in Low Places.
+
+## Notifications
+
+Every Mail post also surfaces as a transient toast (colour-coded: good /
+scandal / miracle), the Mail tab carries an unread badge, and the passing
+Collection Plate announces itself. Native push for mobile is a Capacitor-phase
+item.
 
 ## The Reckoning
 
-St. Peter holds two books. The Book of Souls Saved is a sticky note. The Ledger
-takes both hands. The Ledger number is revealed here for the first time.
-
 | Ending | Condition |
 |---|---|
-| **The Fraud** | 3+ scandals, or 2+ scandals with Ledger ≤ −400 |
-| **The Real Deal** | Ledger ≥ +500 **and** lifetime cash ≥ $2M. Hardest, on purpose. |
-| **The Saint** | Ledger ≥ +500, not rich |
-| **The Televangelist** | Ledger ≤ −200 |
-| **The Mediocrity** | Everything else. Peter checks his watch. |
+| **The Fraud** | 3+ scandals, or 2+ with Ledger ≤ −400 |
+| **The Real Deal** | Ledger ≥ +500, lifetime cash ≥ $2M, and you didn't skim (net worth < $500K) |
+| **The Saint** | Ledger ≥ +500, not rich, didn't skim |
+| **The Televangelist** | Ledger ≤ −200, **or** personal net worth ≥ $500K regardless of Ledger |
+| **The Mediocrity** | Everything else |
 
-Then **Be Born Again** → New Game+ with an optional toggle to make the Ledger
-visible, for players who want to chase a specific ending.
+Then **Be Born Again** → New Game+ with an optional visible Ledger.
 
-## Balance notes (from bot sims, 1.5 taps/s)
+## Who is this for
 
-| Strategy | Ending | Ledger | Lifetime $ | Peak cong |
-|---|---|---|---|---|
-| Tycoon (generators + church, Hellfire) | Televangelist | −516 | $1.75M | 8.6K |
-| Villain (pastoral whenever heat < 70) | Fraud, 7 scandals | −1353 | $3.95M | — |
-| Saint (ministry ≤ 60% of gross) | Saint | +1783 | $575K | 5.9K |
+- **Non-religious players** get the satire straight: the grift column, the
+  truth lines, the reckoning.
+- **Religious players** get the same game read differently: the sincere
+  sermons work, ministry is the strongest long-term play against the
+  Adversary, and the Saint / Real Deal endings reward exactly what a good
+  church does. The target is the hustle, never the faith.
+- **Across genders**: player picks a title (Pastor, Reverend, Bishop, Prophet,
+  Apostle, Mother, Brother, Sister, Dr.); the writing is pronoun-neutral; the
+  dilemmas feature women as agents (Mrs. Alvarez, Ruth, the nurse, the
+  reporter) not just victims; The Deacon's Daughter is about the pulpit itself.
 
-The Real Deal has not been reached by a bot. That is intended; a human who
-grows big *and* funds ministry late should be able to get there.
+## Proposals (not built — green-light individually)
 
-Dev helpers: `?speed=N` time multiplier, `?reset` wipes the save, `window.np`
-is the game object in the console.
+- **Satellite Campus** (Church tab, unlocks with TV): each one is a rented gym
+  in another town with you on a screen. ×1.2 income, +600 capacity. The
+  pastor literally becomes a broadcast.
+- **The Other Side** (late-game mode): after The Fraud, you're offered the
+  pitchfork. Play the rival — a cult or a shinier church across the highway —
+  and the exodus events become *your* moves against an AI pastor. Same
+  engine, inverted ledger.
+- **Shared leaderboard**: needs a backend. Smallest viable: Supabase/Cloudflare
+  Worker with one table (name, church, ending, souls, lost, kept, timestamp),
+  anonymous device id, weekly boards for Most Saved / Most Lost / Most Kept /
+  Real Deals. The local Hall of Pastors already captures the row shape.
+- **Monetization** (free to play, then $1 after a few years):
+  - *The honest version of the joke*: play free through year ~10 of the first
+    life; then "The Collection Plate" comes around once — a single $0.99
+    unlock for the rest of the game, forever. Framed exactly like the
+    prosperity gospel ("plant a seed of $0.99"). One-time; no energy, no
+    timers.
+  - *Optional cosmetics with a wink*: **Blessings Store** ($0.99–$2.99):
+    premium church names, a steeple skin, a different halo, a gold pitchfork.
+    Buying a "Blessing" also gives you… a thank-you note.
+  - *What not to do*: never sell Grace, souls, or cash. The game's whole point
+    is that buying your way to heaven doesn't work; the store must not
+    contradict the thesis.
+  - Extension IAP if the game has legs: new content packs (a dilemma pack, a
+    new building tier, The Other Side mode) at $1.99 each.
 
-## Later (not in prototype)
-
-- "Blessings Store" styled exactly like a mobile IAP shop. Buying a Blessing
-  gives you a thank-you note.
-- Individual named congregants with arcs.
-- Sound. A single sustained organ chord that gets more expensive-sounding as
-  you buy things.
-- Capacitor wrap for iOS/Android. Layout is already mobile-first.
+Dev helpers: `?speed=N` time multiplier, `window.np` is the game object in the
+console. There is deliberately no URL reset; the footer button (with confirm) is
+the only way to erase a save.
