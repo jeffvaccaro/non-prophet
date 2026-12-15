@@ -1,23 +1,56 @@
 <script lang="ts">
   import { game } from '../game/state.svelte';
 
-  type Toast = { id: number; text: string; kind: 'info' | 'good' | 'bad' | 'gold' };
+  type Kind = 'info' | 'good' | 'bad' | 'gold' | 'unlock';
+  type Toast = { id: number; kind: Kind; icon: string; title: string; body: string; ms: number; timer: ReturnType<typeof setTimeout> };
   let toasts = $state<Toast[]>([]);
   let nextId = 0;
   let seenTotal = -1;
   let lastPlate = 0;
 
-  function push(text: string, kind: Toast['kind'] = 'info', ms = 4500) {
+  const dismiss = (id: number) => {
+    const t = toasts.find((x) => x.id === id);
+    if (t) clearTimeout(t.timer);
+    toasts = toasts.filter((x) => x.id !== id);
+  };
+
+  function push(kind: Kind, icon: string, title: string, body: string, ms = 5000) {
     const id = nextId++;
-    toasts = [...toasts.slice(-2), { id, text, kind }];
-    setTimeout(() => (toasts = toasts.filter((t) => t.id !== id)), ms);
+    const timer = setTimeout(() => dismiss(id), ms);
+    toasts = [...toasts.slice(-2), { id, kind, icon, title, body, ms, timer }];
   }
 
-  function kindOf(text: string): Toast['kind'] {
-    if (text.startsWith('🔥') || text.startsWith('🔱')) return 'bad';
-    if (text.startsWith('✨') || text.startsWith('Unlocked') || text.startsWith('Spiritual gift')) return 'good';
-    if (text.includes('MIRACLE') || text.includes('SOULS!')) return 'gold';
-    return 'info';
+  /** Turn a raw Mail line into icon / title / body. Mail stays verbose; toasts stay tidy. */
+  function parse(raw: string): { kind: Kind; icon: string; title: string; body: string; ms: number } {
+    let t = raw.trim();
+    const lead = t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
+    let icon = lead ? lead[1] : '';
+    if (lead) t = t.slice(lead[0].length);
+
+    if (/^Unlocked:/.test(t)) {
+      const m = t.match(/^Unlocked:\s*(\p{Extended_Pictographic}\uFE0F?)?\s*([^.]+)\.\s*(.*)$/u);
+      return { kind: 'unlock', icon: m?.[1] ?? '🔓', title: `Unlocked · ${m?.[2] ?? t}`, body: m?.[3] ?? '', ms: 5000 };
+    }
+    if (/^Spiritual gift received:/.test(t)) {
+      const m = t.match(/^Spiritual gift received:\s*(\p{Extended_Pictographic}\uFE0F?)?\s*([^.]+)\.\s*(.*)$/u);
+      return { kind: 'gold', icon: m?.[1] ?? '✝', title: m?.[2] ?? 'Spiritual gift', body: m?.[3] ?? '', ms: 5000 };
+    }
+    if (/MIRACLE!/.test(t)) {
+      const body = t.replace(/^[\d,]+ SOULS!\s*/, '').replace(/MIRACLE!\s*/, '').replace(/\s*Every preach counts.*$/, '');
+      const ms = t.match(/^([\d,]+) SOULS!/);
+      return { kind: 'gold', icon: '✨', title: ms ? `${ms[1]} souls — a miracle` : 'Soul Boom — a miracle', body, ms: 6000 };
+    }
+    if (icon === '🔥' || icon === '🔱' || icon === '✨') {
+      const i = t.indexOf('. ');
+      const title = i > 0 ? t.slice(0, i) : t;
+      const body = i > 0 ? t.slice(i + 2) : '';
+      return { kind: icon === '✨' ? 'good' : 'bad', icon, title, body, ms: 5500 };
+    }
+    // Dilemma / comeback results: "Title: text"
+    const d = t.match(/^([^:.!?]{3,40}):\s+(.+)$/);
+    if (d) return { kind: 'info', icon: '✉️', title: d[1], body: d[2], ms: 5500 };
+    // Flavor / leaks
+    return { kind: 'info', icon: '✉️', title: 'A note', body: t, ms: 4500 };
   }
 
   // New mail → toast. Skips the backlog on load.
@@ -29,8 +62,9 @@
       return;
     }
     if (total > seenTotal && top) {
-      const t = top.text;
-      push(t.length > 140 ? t.slice(0, 137) + '…' : t, kindOf(t));
+      const p = parse(top.text);
+      const body = p.body.length > 120 ? p.body.slice(0, 117) + '…' : p.body;
+      push(p.kind, p.icon, p.title, body, p.ms);
     }
     seenTotal = total;
   });
@@ -38,45 +72,100 @@
   // The plate is passing.
   $effect(() => {
     const until = game.s.plateUntil;
-    if (until > lastPlate && game.stats.plateLeft > 0) push('🥘 The plate is passing — tap it before it leaves.', 'gold', 3000);
+    if (until > lastPlate && game.stats.plateLeft > 0) push('gold', '🥘', 'The plate is passing', 'Tap it in the scene before it leaves.', 3500);
     lastPlate = until;
   });
 </script>
 
 <div class="toasts" aria-live="polite">
   {#each toasts as t (t.id)}
-    <div class="toast {t.kind}">{t.text}</div>
+    <button class="toast {t.kind}" onclick={() => dismiss(t.id)} aria-label="Dismiss">
+      <span class="icon">{t.icon}</span>
+      <span class="text">
+        <span class="title">{t.title}</span>
+        {#if t.body}<span class="body">{t.body}</span>{/if}
+      </span>
+      <span class="bar" style:animation-duration="{t.ms}ms"></span>
+    </button>
   {/each}
 </div>
 
 <style>
   .toasts {
     position: fixed;
-    top: 8px;
     left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    width: min(440px, calc(100% - 24px));
+    width: min(420px, calc(100% - 20px));
     display: flex;
-    flex-direction: column;
-    gap: 6px;
+    flex-direction: column-reverse;
+    gap: 8px;
     z-index: 20;
     pointer-events: none;
   }
   .toast {
-    background: rgba(31, 26, 22, 0.96);
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--muted);
-    border-radius: 10px;
-    padding: 8px 12px;
-    font-size: 0.8rem;
-    line-height: 1.35;
+    pointer-events: auto;
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 10px;
+    align-items: start;
+    text-align: left;
+    width: 100%;
+    padding: 10px 14px 12px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(227, 179, 65, 0.18);
+    background: linear-gradient(180deg, rgba(42, 35, 29, 0.98), rgba(31, 26, 22, 0.98));
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
     color: var(--text);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-    animation: slide 0.25s ease-out, fade 0.4s ease-in 4.1s forwards;
+    cursor: pointer;
+    animation: rise 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2);
   }
-  .toast.good { border-left-color: var(--green); }
-  .toast.bad { border-left-color: var(--heat); }
-  .toast.gold { border-left-color: var(--gold); color: var(--gold); }
-  @keyframes slide { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
-  @keyframes fade { to { opacity: 0; } }
+  .toast:active { transform: scale(0.98); }
+  .icon {
+    font-size: 1.15rem;
+    line-height: 1.3;
+    text-align: center;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+  }
+  .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .title {
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .body {
+    font-size: 0.84rem;
+    line-height: 1.4;
+    color: var(--text);
+    opacity: 0.9;
+    font-style: italic;
+  }
+  .bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: 100%;
+    background: var(--gold-dim);
+    transform-origin: left;
+    animation: drain linear forwards;
+    opacity: 0.7;
+  }
+  .toast.good .title, .toast.good .bar { color: var(--green); background-color: var(--green); }
+  .toast.good .title { background: none; }
+  .toast.bad { border-color: rgba(255, 106, 61, 0.35); }
+  .toast.bad .title { color: var(--heat); }
+  .toast.bad .bar { background: var(--heat); }
+  .toast.gold { border-color: rgba(227, 179, 65, 0.5); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(227, 179, 65, 0.18); }
+  .toast.gold .bar { background: var(--gold); }
+  .toast.unlock .title { color: var(--purple); }
+  .toast.unlock .bar { background: var(--purple); }
+  @keyframes rise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  @media (prefers-reduced-motion: reduce) {
+    .toast { animation: none; }
+  }
 </style>

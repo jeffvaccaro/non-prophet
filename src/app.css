@@ -91,9 +91,11 @@ button.primary {
   color: var(--gold);
   text-shadow: 0 0 24px rgba(227, 179, 65, 0.35);
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: 1.05;
+  padding-top: 2px;
 }
 .souls .l {
+  margin-top: 5px;
   font-size: 0.7rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;

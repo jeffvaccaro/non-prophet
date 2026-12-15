@@ -92,15 +92,21 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 22px;
-    margin: 6px 0 2px;
+    gap: 26px;
+    margin: 10px 0 6px;
   }
   .souls,
   .lost {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     text-align: left;
+  }
+  .lost .n {
+    padding-top: 2px;
+  }
+  .lost .l {
+    margin-top: 4px;
   }
   .halo,
   .fork {
