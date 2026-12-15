@@ -1,6 +1,6 @@
 <script lang="ts">
   import { game, loadHall, MAX_CUT } from '../game/state.svelte';
-  import { ENDINGS, ITEMS, PERKS, RETIRE_YEAR } from '../game/content';
+  import { ENDINGS, ITEMS, ORATORY_TIERS, PERKS, RETIRE_YEAR } from '../game/content';
   import { money, whole } from '../game/format';
 
   const s = $derived(game.s);
@@ -24,6 +24,9 @@
   const endingTitle = (id: string) => ENDINGS.find((e) => e.id === id)?.title ?? id;
 
   let newName = $state('');
+  const tierRow = $derived([...ORATORY_TIERS].reverse().find(([min]) => s.oratory >= min) ?? ORATORY_TIERS[0]);
+  const tierName = $derived(tierRow[1]);
+  const tierNote = $derived(tierRow[2]);
 </script>
 
 <section class="pastor">
@@ -81,6 +84,13 @@
       </div>
     </div>
     <div class="truth">Fed, housed, counseled, bled, or buried. These numbers do not appear on the Jumbotron. St. Peter reads them twice.</div>
+  </div>
+
+  <div class="card">
+    <div class="k">Oratory</div>
+    <div class="v">{tierName} <span class="truth">· {Math.round(s.oratory)}%</span></div>
+    <div class="truth">{tierNote} Practise at the pulpit and on Sundays; train with the night class, the coach, the prompter. Let the staff do all the talking and it rusts.</div>
+    <div class="truth">Right now: sermons land at ×{st.oratoryMult.toFixed(2)}, word of mouth ×{st.oratoryMult.toFixed(2)}{#if s.oratory < 35} · people are quietly leaving because of the preaching{/if}.</div>
   </div>
 
   <div class="card">

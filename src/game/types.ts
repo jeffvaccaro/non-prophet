@@ -19,6 +19,8 @@ export interface Effects {
   livesPerSec?: number;
   /** Real people quietly bled per second (hotlines, etc). */
   harmPerSec?: number;
+  /** Oratory practice per second (coaching, study). */
+  oratoryPerSec?: number;
 }
 
 export interface Unlock {
@@ -96,6 +98,16 @@ export interface RandomEvent {
 }
 
 export type Tone = 'grift' | 'fear' | 'show' | 'sincere' | 'wild';
+export type Quality = 'flop' | 'fine' | 'hit';
+export type MailKind = 'gossip' | 'news' | 'letter' | 'note';
+
+export interface Gossip {
+  quality: Quality;
+  /** Restrict to a tone, or any. */
+  tone?: Tone;
+  from: string;
+  text: string;
+}
 
 export interface Sermon {
   id: string;

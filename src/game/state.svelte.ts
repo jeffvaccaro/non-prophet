@@ -9,6 +9,8 @@ import {
   DILEMMAS,
   ENDINGS,
   EVENTS,
+  FLOPS,
+  GOSSIP,
   ITEMS,
   LEAKS,
   PERKS,
@@ -20,7 +22,7 @@ import {
   SOUL_MILESTONES,
   TAPS_PER_SERMON,
 } from './content';
-import type { Comeback, Delta, Dilemma, Ending, EndingId, Item, Perk, RandomEvent, Sermon } from './types';
+import type { Comeback, Delta, Dilemma, Ending, EndingId, Item, MailKind, Perk, Quality, RandomEvent, Sermon } from './types';
 
 export const SAVE_KEY = 'non-prophet-save';
 const SAVE_VERSION = 4;
@@ -57,6 +59,8 @@ export type Modal =
 export interface Mail {
   t: number;
   text: string;
+  kind: MailKind;
+  from?: string;
 }
 
 export interface HallEntry {
@@ -113,6 +117,9 @@ export interface State {
   cut: number;
   /** The Adversary's foothold, 0–100. Drains souls. */
   temptation: number;
+  /** Preaching skill, 0–100. Practice raises it; letting staff do the work lets it rust. */
+  oratory: number;
+  lastQuality: Quality | null;
   owned: Record<string, number>;
   unlocked: string[];
   taps: number;
@@ -179,6 +186,9 @@ export interface Stats {
   livesPerSec: number;
   harmPerSec: number;
   heatDecay: number;
+  oratoryPerSec: number;
+  /** 0.6 (mumbling) to 1.4 (silver tongue). Scales sermon outcomes and word of mouth. */
+  oratoryMult: number;
 }
 
 const rand = (n: number) => Math.floor(Math.random() * n);
@@ -214,6 +224,8 @@ function fresh(ngPlus = false, showLedger = false): State {
     personal: 0,
     cut: 0,
     temptation: 0,
+    oratory: 20,
+    lastQuality: null,
     owned: {},
     unlocked: [],
     taps: 0,
@@ -284,6 +296,8 @@ export function computeStats(s: State): Stats {
     livesPerSec: 0,
     harmPerSec: 0,
     heatDecay: HEAT_DECAY * (has(s, 'teflon') ? 2 : 1),
+    oratoryPerSec: 0,
+    oratoryMult: 0.6 + (s.oratory / 100) * 0.8,
   };
   const upkeepMult = has(s, 'calling') ? 0.75 : 1;
   for (const item of ITEMS) {
@@ -305,6 +319,7 @@ export function computeStats(s: State): Stats {
     st.upkeep += (e.upkeep ?? 0) * n * (item.category === 'ministry' ? upkeepMult : 1);
     st.livesPerSec += (e.livesPerSec ?? 0) * n;
     st.harmPerSec += (e.harmPerSec ?? 0) * n;
+    st.oratoryPerSec += (e.oratoryPerSec ?? 0) * n;
     if (e.incomeMult) st.incomeMult *= Math.pow(e.incomeMult, n);
     if (item.category === 'pastoral') st.pastoralCount += n;
     if (item.category === 'ministry') st.ministryCount += n;
@@ -323,10 +338,11 @@ export function computeStats(s: State): Stats {
   st.heatPerSec += s.cut * 0.06;
   st.ledgerPerSec -= s.cut * 0.08;
   const loyal = s.ageSeconds < s.loyaltyUntil;
-  st.churn = s.congregation * (1 - f) * 0.003 * (loyal ? 0.5 : 1);
+  // Word of mouth: a bad preacher bleeds people even at high faith; a great one is a draw in itself.
+  st.churn = s.congregation * ((1 - f) * 0.003 + Math.max(0, 0.35 - s.oratory / 100) * 0.004) * (loyal ? 0.5 : 1);
   const soulsBonus = 1 + Math.log10(1 + s.souls) * 0.15;
   st.growth =
-    s.congregation < st.capacity ? st.attraction * (0.5 + f) * soulsBonus * st.graceMult : 0;
+    s.congregation < st.capacity ? st.attraction * (0.5 + f) * soulsBonus * st.graceMult * st.oratoryMult : 0;
 
   // Temptation: fed by greed, heat and a bad ledger; starved by faith and ministry. Units: points/s.
   const greed = st.pastoralCount * 0.01 + s.cut * 0.08 + (has(s, 'lowplaces') ? 0.01 : 0);
@@ -451,6 +467,8 @@ class Game {
     s.wallet = clamp(s.wallet + ((1 - s.wallet) * 0.01 - st.walletDrain) * dt, 0.1, 1.5);
     s.heat = clamp(s.heat + (st.heatPerSec - st.heatDecay) * dt, 0, 100);
     s.lives += st.livesPerSec * dt;
+    // Skill rusts slowly toward 10 unless you practise (taps, Sundays) or train (items).
+    s.oratory = clamp(s.oratory + (st.oratoryPerSec - (s.oratory > 10 ? 0.006 : 0)) * dt, 0, 100);
     s.harmed += st.harmPerSec * dt;
     s.ledger += st.ledgerPerSec * dt;
 
@@ -497,7 +515,7 @@ class Game {
     for (const [yr, text] of AGING) {
       if (st.year >= yr && !s.agingSent.includes(yr)) {
         s.agingSent.push(yr);
-        this.post(text);
+        this.post(text, 'letter', 'a quiet moment');
       }
     }
     if (s.ageSeconds >= s.nextDilemmaAt) return this.openDilemma();
@@ -590,6 +608,7 @@ class Game {
     s.cash += cash;
     s.lifetimeCash += cash;
     s.faith = clamp(s.faith + (manual ? 1.5 : 0.08), 0, 100);
+    if (manual) s.oratory = clamp(s.oratory + 0.04, 0, 100);
     return { souls, cash };
   }
 
@@ -610,12 +629,43 @@ class Game {
   }
 
   chooseSermon(sermon: Sermon) {
-    // Same sermon, different Sunday: outcomes wobble ±35%.
+    const s = this.s;
+    const st = this.stats;
+    // How it lands: skill plus nerves. A flop costs you people; a hit is the best growth in the game.
+    const roll = s.oratory / 100 + (Math.random() - 0.5) * 0.5;
+    const quality: Quality = roll < 0.28 ? 'flop' : roll > 0.82 ? 'hit' : 'fine';
+    const scale = quality === 'flop' ? 0.5 : quality === 'hit' ? 1.5 : 1;
+
+    // Same sermon, different Sunday: outcomes wobble ±35%, then scale with delivery.
+    // Costs (negative cash, harm) don't shrink on a flop; only the upside does.
     const d: Delta = {};
-    for (const [k, v] of Object.entries(sermon.delta)) (d as any)[k] = typeof v === 'number' ? jitter(v) : v;
+    for (const [k, v] of Object.entries(sermon.delta)) {
+      if (typeof v !== 'number') continue;
+      const j = jitter(v);
+      const isCost = (k === 'cashSeconds' && v < 0) || k === 'harmed' || k === 'harmedPct' || (k === 'heat' && v > 0);
+      (d as any)[k] = isCost ? j : j * scale;
+    }
+    if (quality === 'flop') {
+      d.congregationPct = (d.congregationPct ?? 0) - 0.02;
+      d.faith = (d.faith ?? 0) - 4;
+    } else if (quality === 'hit') {
+      d.congregation = (d.congregation ?? 0) + Math.max(2, Math.round(s.congregation * 0.03));
+      d.souls = (d.souls ?? 0) + st.soulsPerTap * (1 + s.congregation * 0.02) * 20;
+    }
     const summary = this.apply(d, true);
-    const reaction = pick(REACTIONS[sermon.tone]);
-    this.s.modal = { kind: 'result', title: sermon.title, text: sermon.line, sub: `${reaction} ${summary}` };
+
+    // Sundays are practice. Flops teach the most, if you survive them.
+    s.oratory = clamp(s.oratory + (quality === 'flop' ? 1.5 : quality === 'hit' ? 0.5 : 1), 0, 100);
+    s.lastQuality = quality;
+
+    const reaction = quality === 'flop' ? pick(FLOPS) : pick(REACTIONS[sermon.tone]);
+    const pool = GOSSIP.filter((g) => g.quality === quality && (!g.tone || g.tone === sermon.tone));
+    const toned = pool.filter((g) => g.tone === sermon.tone);
+    const g = pick(toned.length && Math.random() < 0.6 ? toned : pool);
+    this.post(g.text, 'gossip', g.from);
+
+    const label = quality === 'flop' ? 'It did not land.' : quality === 'hit' ? 'It landed.' : '';
+    s.modal = { kind: 'result', title: sermon.title, text: sermon.line, sub: `${label} ${reaction} ${summary}`.trim() };
   }
 
   setCut(cut: number) {
@@ -655,7 +705,7 @@ class Game {
     const opt = d.options[idx];
     const note = this.apply(opt.delta);
     const text = opt.result + (note ? ` ${note}` : '');
-    this.post(`${d.title}: ${text}`);
+    this.post(`${d.title}: ${text}`, 'letter', 'the office');
     this.s.modal = { kind: 'result', title: d.title, text };
   }
 
@@ -683,7 +733,7 @@ class Game {
     s.nextEventAt = s.ageSeconds + (lateGame ? 0.8 + Math.random() * 1.6 : 1.5 + Math.random() * 2.5) * SECONDS_PER_YEAR;
 
     // The Adversary moves first if He has a foothold. Otherwise scandal vs blessing:
-    // base 30%, +heat, +pastoral toys, âˆ’ledger goodwill. Clamped so neither side is certain.
+    // base 30%, +heat, +pastoral toys, −ledger goodwill. Clamped so neither side is certain.
     let kind: RandomEvent['kind'];
     if (s.temptation >= 20 && Math.random() < s.temptation / 140) kind = 'exodus';
     else {
@@ -717,7 +767,7 @@ class Game {
     s.recentEvents.push(ev.id);
     if (s.recentEvents.length > 6) s.recentEvents.shift();
     const glyph = { scandal: '\u{1F525}', blessing: '\u{2728}', exodus: '\u{1F531}' }[ev.kind];
-    this.post(`${glyph} ${ev.title}. ${summary}`);
+    this.post(`${glyph} ${ev.title}. ${summary}`, 'news', ev.kind === 'scandal' ? 'the local paper' : ev.kind === 'exodus' ? 'the grapevine' : 'word around town');
     s.modal = { kind: 'news', id: ev.id, title: ev.title, text: ev.text, scandal: ev.kind !== 'blessing', summary };
   }
 
@@ -736,10 +786,10 @@ class Game {
         cash += win;
         out.push(`It tripled. Dale is insufferable. +$${Math.round(win).toLocaleString()}.`);
       } else {
-        out.push(`It vanished. Dale is in Belize. âˆ’$${Math.round(staked).toLocaleString()}.`);
+        out.push(`It vanished. Dale is in Belize. −$${Math.round(staked).toLocaleString()}.`);
       }
     } else if (describe && Math.abs(cash) >= 1) {
-      out.push(`${cash > 0 ? '+' : 'âˆ’'}$${Math.round(Math.abs(cash)).toLocaleString()}`);
+      out.push(`${cash > 0 ? '+' : '−'}$${Math.round(Math.abs(cash)).toLocaleString()}`);
     }
     s.cash += cash;
     if (cash > 0) s.lifetimeCash += cash;
@@ -758,14 +808,14 @@ class Game {
     const cong = (d.congregation ?? 0) + (d.congregationPct ?? 0) * s.congregation;
     if (cong) {
       s.congregation = Math.max(1, s.congregation + cong);
-      if (describe) out.push(`${cong > 0 ? '+' : 'âˆ’'}${Math.round(Math.abs(cong))} members`);
+      if (describe) out.push(`${cong > 0 ? '+' : '−'}${Math.round(Math.abs(cong))} members`);
     }
 
     const souls = (d.souls ?? 0) + (d.soulsPct ?? 0) * s.souls;
     if (souls) {
       s.souls = Math.max(0, s.souls + souls);
       if (souls < 0) s.soulsLost += -souls;
-      if (describe) out.push(`${souls > 0 ? '+' : 'âˆ’'}${Math.round(Math.abs(souls)).toLocaleString()} souls`);
+      if (describe) out.push(`${souls > 0 ? '+' : '−'}${Math.round(Math.abs(souls)).toLocaleString()} souls`);
     }
     if (d.loyaltyYears) s.loyaltyUntil = s.ageSeconds + d.loyaltyYears * SECONDS_PER_YEAR;
     if (d.temptation) s.temptation = clamp(s.temptation + d.temptation, 0, 100);
@@ -993,11 +1043,11 @@ class Game {
     else if (l < -60 && r < 0.7) pool = LEAKS.bad;
     else if (l > 20 && r < 0.35) pool = LEAKS.good;
     else if (l < -20 && r < 0.35) pool = LEAKS.bad;
-    this.post(pick(pool));
+    this.post(pick(pool), 'gossip', pick(['overheard', 'the lobby', 'the group chat', 'the parking lot', 'a note on the pew']));
   }
 
-  private post(text: string) {
-    this.s.mail.unshift({ t: this.s.ageSeconds, text });
+  private post(text: string, kind: MailKind = 'note', from?: string) {
+    this.s.mail.unshift({ t: this.s.ageSeconds, text, kind, from });
     this.s.mailTotal++;
     if (this.s.mail.length > 40) this.s.mail.length = 40;
   }

@@ -63,6 +63,11 @@
     }
     if (total > seenTotal && top) {
       const p = parse(top.text);
+      if (top.kind === 'gossip' && top.from) {
+        p.icon = '💬';
+        p.title = top.from;
+        p.kind = 'info';
+      }
       const body = p.body.length > 120 ? p.body.slice(0, 117) + '…' : p.body;
       push(p.kind, p.icon, p.title, body, p.ms);
     }

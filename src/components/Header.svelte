@@ -67,7 +67,7 @@
     </div>
   </div>
 
-  <div class="bars">
+  <div class="bars three">
     <div class="bar faith">
       Faith {pct(s.faith)}
       <div class="track"><div class="fill" style:width="{s.faith}%"></div></div>
@@ -75,6 +75,10 @@
     <div class="bar heat">
       Heat {pct(s.heat)}
       <div class="track"><div class="fill" style:width="{s.heat}%"></div></div>
+    </div>
+    <div class="bar oratory" title="Oratory: how well you preach. Practise, or let it rust.">
+      Oratory {pct(s.oratory)}
+      <div class="track"><div class="fill" style:width="{s.oratory}%"></div></div>
     </div>
   </div>
 

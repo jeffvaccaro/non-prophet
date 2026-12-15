@@ -84,6 +84,32 @@ Each owned item shows an activity bar whose cycle speeds up as you buy more.
 1 year = 60 real seconds. The game never states an age; the Reckoning comes in
 year 50–65. ~50–65 minutes per life. Prestige resets the church, not the clock.
 
+## Oratory (the preaching skill)
+
+A 0–100 skill shown as a third header bar. Practice raises it (+0.04 per manual
+preach, +1 per Sunday, +1.5 for a flop — flops teach the most), training items
+in the Staff tab raise it per second (Homiletics Night Class, Speech Coach,
+Teleprompter — the last one bleeds the Ledger a little), and it **rusts** toward
+10 if you let staff do all the talking.
+
+- Every Sunday rolls `oratory/100 ± 0.25`: **flop** (< 0.28), **fine**, or **hit**
+  (> 0.82). Flops halve the upside, cost 2% of the congregation and 4 faith.
+  Hits give 1.5× upside, +3% congregation, and a soul burst. Costs never shrink.
+- Word of mouth: growth × `0.6 + 0.8 × oratory/100`; below 35 oratory the
+  congregation bleeds people regardless of faith ("people are quietly leaving
+  because of the preaching").
+- Tiers: Reads from the slides → Finding a voice → Holds the room → A real
+  preacher → Silver tongue → Dangerous.
+
+## The Grapevine (Mail)
+
+Every Mail entry has a kind (gossip / news / letter / note) and a source
+("the bridge club", "the youth group chat", "a review on the internet", "the
+local paper"). Each Sunday posts a piece of **gossip** matched to how the
+sermon landed and its tone. The tab opens with "What they're saying": oratory
+tier, how last Sunday went, and the mood of the room (heat, temptation,
+faith). Filter chips per kind. Toasts for gossip are titled with the source.
+
 ## Sermons (Sunday screen)
 
 23 sermons in five tones, three offered each Sunday with no two of the same

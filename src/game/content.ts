@@ -1,4 +1,4 @@
-import type { Comeback, Dilemma, Ending, Item, Perk, RandomEvent, Sermon } from './types';
+import type { Comeback, Dilemma, Ending, Gossip, Item, Perk, RandomEvent, Sermon } from './types';
 
 export const SECONDS_PER_YEAR = 60;
 export const TAPS_PER_SERMON = 50;
@@ -126,6 +126,46 @@ export const ITEMS: Item[] = [
     baseCost: 120000,
     growth: 1.5,
     effects: { autoTaps: 15, heatPerSec: 0.004 },
+  },
+
+  {
+    id: 'homiletics',
+    category: 'staff',
+    unlock: { congregation: 30 },
+    name: 'Homiletics Night Class',
+    icon: '📚',
+    blurb: 'Sharpen the Word.',
+    truth: 'Tuesdays at the community college. Twelve pastors and a retired auctioneer. The auctioneer is the best in the class.',
+    baseCost: 250,
+    growth: 1.6,
+    max: 5,
+    effects: { oratoryPerSec: 0.01 },
+  },
+  {
+    id: 'coach',
+    category: 'staff',
+    unlock: { congregation: 200 },
+    name: 'Speech Coach',
+    icon: '🎙️',
+    blurb: 'Presence. Pacing. The pause.',
+    truth: 'She also coaches a senator. She will not say which. You suspect you know.',
+    baseCost: 4000,
+    growth: 1.7,
+    max: 5,
+    effects: { oratoryPerSec: 0.03 },
+  },
+  {
+    id: 'prompter',
+    category: 'staff',
+    unlock: { owned: ['tv', 1] },
+    name: 'Teleprompter',
+    icon: '🖥️',
+    blurb: 'Never lose the thread.',
+    truth: 'The sermons are now written by a team of four. You read them beautifully. You stop remembering them by Tuesday.',
+    baseCost: 30000,
+    growth: 1.8,
+    max: 3,
+    effects: { oratoryPerSec: 0.06, ledgerPerSec: -0.005 },
   },
 
   // ---- Ministry: costs money, does good, slows growth ----
@@ -381,6 +421,61 @@ export const REACTIONS = {
   sincere: ['It\'s quiet after. The good kind.', 'An older man shakes your hand and doesn\'t let go.', 'The plate is light. The parking lot empties slowly.', 'Someone hugs a stranger. Nobody films it.'],
   wild: ['Nobody\'s sure what just happened.', 'Mixed reviews.', 'The praise band looks at each other.', 'Two people leave. Four people stay later than usual.'],
 };
+
+/** When a sermon flops, regardless of tone. */
+export const FLOPS = [
+  'You lost them at the second point. You could see it happen.',
+  'A phone rings. It\'s yours. It\'s on the pulpit.',
+  'The slides are out of order. You find out when the room does.',
+  'Someone in the third row is asleep. Someone in the fourth row is filming them.',
+  'You say "in conclusion." Then you keep going. Then you say it again.',
+  'The joke doesn\'t land. The silence after it has texture.',
+];
+
+/** The grapevine. What the town says after a sermon, by how it landed. */
+export const GOSSIP: Gossip[] = [
+  // ---- flops ----
+  { quality: 'flop', from: 'the bridge club', text: '"I counted the ceiling tiles. Two hundred and twelve. I\'ll check again next week, I suppose."' },
+  { quality: 'flop', from: 'the youth group chat', text: '"bro said \'in conclusion\' four times 💀"' },
+  { quality: 'flop', from: 'overheard in the lobby', text: '"Was that the same one as last month?" "Which month?" "Exactly."' },
+  { quality: 'flop', from: 'the Hendersons', text: 'They tried the church across town "just to see." They were very complimentary about the parking.' },
+  { quality: 'flop', from: 'a review on the internet', text: '★★☆☆☆ "Nice building. Pastor reads from the slides. Coffee was good."' },
+  { quality: 'flop', from: 'the praise band', text: 'The drummer fell asleep during the second point and nobody noticed until the third.' },
+  { quality: 'flop', tone: 'grift', from: 'the back row', text: '"He asked for money again." "He always asks for money." "Yeah but this time he was *boring* about it."' },
+  { quality: 'flop', tone: 'fear', from: 'a visitor', text: '"I came for comfort. I left with a list of people going to hell. Several were in the room."' },
+  { quality: 'flop', tone: 'show', from: 'the sound guy', text: 'The miracle was supposed to happen on cue three. The cue was missed. The miracle was rescheduled.' },
+  { quality: 'flop', tone: 'sincere', from: 'an elder', text: '"It was honest. It was also forty minutes. Honesty should be twenty."' },
+
+  // ---- fine ----
+  { quality: 'fine', from: 'the lobby', text: '"Good sermon." "Yeah." "Lunch?" "Yeah."' },
+  { quality: 'fine', from: 'Mrs. Alvarez', text: 'She said it was "very nice" in the tone she uses for the grandchildren\'s art.' },
+  { quality: 'fine', from: 'the group chat', text: '"solid 7/10. the story about the boat was good"' },
+  { quality: 'fine', from: 'a visitor', text: '"I\'d come back." Which is, statistically, a lie, but a kind one.' },
+  { quality: 'fine', tone: 'grift', from: 'the ushers', text: 'The plate was respectable. Nobody wrote a note on a dollar bill, which has happened.' },
+
+  // ---- hits ----
+  { quality: 'hit', from: 'the bridge club', text: 'Mrs. Alvarez brought four friends. She has told them it is "like television, but real."' },
+  { quality: 'hit', from: 'the youth group chat', text: '"ok that actually hit. not telling my mom she was right tho"' },
+  { quality: 'hit', from: 'a review on the internet', text: '★★★★★ "I came for a wedding and stayed for the sermon. I don\'t even live here."' },
+  { quality: 'hit', from: 'the parking lot', text: 'Cars were still in the lot an hour after. People were just... talking. Nobody wanted to leave.' },
+  { quality: 'hit', from: 'the local paper', text: 'A columnist who "doesn\'t do church" wrote four hundred words about the sermon and one about the building.' },
+  { quality: 'hit', from: 'a nurse at County', text: 'She says three patients quoted you this week. One of them got the quote right.' },
+  { quality: 'hit', tone: 'grift', from: 'the treasurer', text: 'The treasurer is humming. The treasurer does not hum.' },
+  { quality: 'hit', tone: 'fear', from: 'the back row', text: 'Nobody checked a phone for forty minutes. Two people cancelled things on the way out.' },
+  { quality: 'hit', tone: 'show', from: 'the internet', text: 'The clip is everywhere. The comments are split between "wow" and "wow (derogatory)." Both drive traffic.' },
+  { quality: 'hit', tone: 'sincere', from: 'a letter, unsigned', text: '"I didn\'t plan on coming back. Then you said the thing about the chair. I\'m coming back."' },
+  { quality: 'hit', tone: 'wild', from: 'the praise band', text: 'The Joshes are arguing about what it meant. All four have a theory. All four are moved.' },
+];
+
+export const ORATORY_TIERS: [number, string, string][] = [
+  [0, 'Reads from the slides', 'People check their phones. Some check the exits.'],
+  [20, 'Finding a voice', 'Not bad. Not memorable. The casserole is memorable.'],
+  [40, 'Holds the room', 'People stay for the whole thing and most of the coffee hour.'],
+  [60, 'A real preacher', 'They repeat your lines at work. They bring friends to hear the next one.'],
+  [80, 'Silver tongue', 'Strangers drive in from two counties over. The columnist who "doesn\'t do church" does, now.'],
+  [95, 'Dangerous', 'You could sell them anything. You know it. So does the Adversary.'],
+];
+
 export const DILEMMAS: Dilemma[] = [
   {
     id: 'hurricane',

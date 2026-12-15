@@ -156,6 +156,12 @@ button.primary {
 .bar.heat .fill {
   background: var(--heat);
 }
+.bar.oratory .fill {
+  background: var(--gold);
+}
+.bars.three {
+  grid-template-columns: 1fr 1fr 1fr;
+}
 .ledger {
   margin-top: 8px;
   text-align: center;
