@@ -5,6 +5,7 @@ import {
   BOOM_SECONDS,
   BOOMS,
   BUILDING_TIERS,
+  CHAPTERS,
   CHURCH_NAMES,
   COMEBACKS,
   composeReckoningLines,
@@ -36,7 +37,7 @@ import { sound } from './sound';
 import { cosmetics } from './cosmetics.svelte';
 import { submitScore } from './leaderboard';
 import { ui } from './ui.svelte';
-import type { BuildingTier, Comeback, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
+import type { BuildingTier, ChapterInfo, Comeback, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
 
 export const SAVE_KEY = 'non-prophet-save';
 const SAVE_VERSION = 4;
@@ -76,7 +77,7 @@ export type Modal =
   | { kind: 'comeback' }
   | { kind: 'reckoning' }
   | { kind: 'plate_pitch' }
-  | { kind: 'offline'; cash: number; seconds: number };
+  | { kind: 'offline'; cash: number; members: number; souls: number; letters: number; seconds: number; capHours: number; boosted: boolean };
 
 export interface Mail {
   t: number;
@@ -219,6 +220,8 @@ export interface State {
   showLedger: boolean;
   otherSide: boolean;
   rival: RivalChurch | null;
+  /** Story chapter (1..5): progressively introduces systems without cutting depth. */
+  chapter: number;
   deeds: Deeds;
   lastSaved: number;
 }
@@ -362,6 +365,7 @@ function fresh(ngPlus = false, showLedger = false): State {
     showLedger,
     otherSide: false,
     rival: null,
+    chapter: ngPlus ? 5 : 1,
     deeds: { toys: [], community: [], choices: [], apologies: 0, maxTier: 0, maxCut: 0 },
     lastSaved: Date.now(),
   };
@@ -471,7 +475,7 @@ export function computeStats(s: State): Stats {
   const greed = st.pastoralCount * 0.01 + s.cut * 0.08 + (has(s, 'lowplaces') ? 0.01 : 0);
   const sin = Math.max(0, -s.ledger) / 4000 + s.heat / 2000;
   const virtue = f * 0.03 + Math.min(st.ministryCount, 30) * 0.003 + Math.max(0, s.ledger) / 8000;
-  st.temptationDrift = 0.007 + greed + sin - virtue;
+  st.temptationDrift = (s.chapter ?? 5) < 5 ? 0 : 0.007 + greed + sin - virtue;
   if (has(s, 'shepherd') && st.temptationDrift > 0) st.temptationDrift *= 0.5;
   // Passive drain is a trickle; the real losses arrive as exodus events with a story attached.
   st.soulDrain = s.otherSide ? 0 : s.souls * (s.temptation / 100) * 0.0004;
@@ -480,6 +484,14 @@ export function computeStats(s: State): Stats {
   const staffFactor = 1 + Math.min(2, Math.log10(1 + st.autoTaps));
   st.oratoryRust = s.oratory > 15 ? ((s.oratory - 15) / 85) * 0.026 * staffFactor : 0;
   return st;
+}
+
+export function computeChapter(s: State): number {
+  if (s.ngPlus || s.graceEarned > 0 || s.otherSide || s.buildingTier >= 2 || s.peakCongregation >= 120 || s.heat >= 25 || s.temptation >= 10) return 5;
+  if (s.buildingTier >= 1 || s.peakCongregation >= 40) return 4;
+  if (s.peakCongregation >= 28 || (s.owned.chairs ?? 0) >= 4 || s.taps >= 75) return 3;
+  if (s.peakCongregation >= 16 || (s.owned.chairs ?? 0) >= 2) return 2;
+  return 1;
 }
 
 export function itemCost(item: Item, owned: number): number {
@@ -591,6 +603,11 @@ class Game {
       }
       this.s.deeds.maxTier = Math.max(this.s.deeds.maxTier, this.s.buildingTier);
       this.s.deeds.maxCut = Math.max(this.s.deeds.maxCut, Math.round(this.s.cut * 100));
+      if (data.chapter === undefined) {
+        this.s.chapter = Math.max(computeChapter(this.s), this.s.ageSeconds >= 240 ? 4 : 1);
+      } else {
+        this.s.chapter = Math.max(1, Math.min(5, Math.max(data.chapter, computeChapter(this.s))));
+      }
       const away = (Date.now() - this.s.lastSaved) / 1000;
       if (away > 30) this.offline(away);
     } catch {
@@ -601,11 +618,43 @@ class Game {
   private offline(seconds: number) {
     const s = this.s;
     if (s.ended || s.modal || ui.devilActive) return;
-    const capped = Math.min(seconds, 2 * 3600);
-    const earned = Math.max(0, this.stats.net) * capped * (cosmetics.has('halo-prism') ? 0.8 : 0.5);
-    s.cash += earned;
-    s.lifetimeCash += earned;
-    if (earned > 1 && !s.modal) s.modal = { kind: 'offline', cash: earned, seconds: capped };
+    const boosted = cosmetics.has('halo-prism');
+    const capHours = boosted ? 12 : 8;
+    const eff = boosted ? 0.8 : 0.5;
+    const capped = Math.min(seconds, capHours * 3600);
+    const st = this.stats;
+    const cash = Math.max(0, st.net) * capped * eff;
+    s.cash += cash;
+    s.lifetimeCash += cash;
+    if (st.cutPerSec > 0) s.personal += st.cutPerSec * capped * eff;
+
+    let members = 0;
+    const netGrowth = st.growth - st.churn;
+    if (netGrowth > 0 && s.congregation < st.capacity) {
+      members = Math.min(st.capacity - s.congregation, netGrowth * capped * eff * 0.45);
+      s.congregation += members;
+      s.peakCongregation = Math.max(s.peakCongregation, s.congregation);
+    }
+
+    let souls = 0;
+    if (s.faith >= BACKSLIDE_FAITH) {
+      souls = (s.congregation * (s.faith / 100) * 0.02 + st.soulsPerSec) * capped * eff * 0.65;
+      s.souls += souls;
+    }
+
+    let letters = 0;
+    if (this.mailUnlocked && capped >= 600) {
+      const want = capped >= 7200 ? 2 : 1;
+      for (let i = 0; i < want; i++) {
+        if (this.spawnInbox(true)) letters++;
+      }
+    }
+
+    this.checkUnlocks();
+    this.checkChapter();
+    if ((cash >= 1 || members >= 1 || souls >= 5 || letters > 0) && !s.modal) {
+      s.modal = { kind: 'offline', cash, members, souls, letters, seconds: capped, capHours, boosted };
+    }
   }
 
   wipe() {
@@ -614,6 +663,8 @@ class Game {
     this.warnedBankrupt = false;
     this.warnedTakeover = false;
     this.warnedEmpty = false;
+    ui.tab = 'build';
+    ui.build = 'church';
   }
 
   // ---------- simulation ----------
@@ -674,10 +725,11 @@ class Game {
     }
 
     this.checkUnlocks();
+    this.checkChapter();
     this.checkBoom(dt);
     this.tickLiveEvents();
-    if (s.ageSeconds >= s.nextPlateAt && s.ageSeconds >= s.plateUntil && !s.sceneEvent) this.spawnPlate();
-    if (s.ageSeconds >= s.nextInboxAt) this.spawnInbox();
+    if (this.swoopersUnlocked && s.ageSeconds >= s.nextPlateAt && s.ageSeconds >= s.plateUntil && !s.sceneEvent) this.spawnPlate();
+    if (this.mailUnlocked && s.ageSeconds >= s.nextInboxAt) this.spawnInbox();
 
     if (st.year >= s.reckoningYear) return this.reckon();
     if (s.heat >= 100) {
@@ -751,8 +803,8 @@ class Game {
     }
     if (s.ageSeconds >= s.nextDilemmaAt) return this.openDilemma();
     if (s.ageSeconds >= s.nextEventAt && !st.booming) return this.fireEvent();
-    if (s.ageSeconds - s.lastSermonAt >= SERMON_IDLE_SECONDS && !st.booming) return this.openSermon();
-    if (s.ageSeconds >= s.nextLeakAt) this.leak();
+    if (this.sermonsUnlocked && s.ageSeconds - s.lastSermonAt >= SERMON_IDLE_SECONDS && !st.booming) return this.openSermon();
+    if (this.mailUnlocked && s.ageSeconds >= s.nextLeakAt) this.leak();
   }
 
   private checkUnlocks() {
@@ -809,13 +861,71 @@ class Game {
     this.s.buildingTier = next.tier;
     this.s.deeds.maxTier = Math.max(this.s.deeds.maxTier, next.tier);
     this.checkUnlocks();
+    this.checkChapter();
     sound.buy();
     sound.blessing();
     this.post(`🏛️ Ribbon cutting! ${this.s.churchName} moved up to ${next.name}. ${next.blurb}`);
   }
 
+  private checkChapter() {
+    const target = computeChapter(this.s);
+    if (target > (this.s.chapter ?? 1)) {
+      const prev = this.s.chapter ?? 1;
+      this.s.chapter = target;
+      for (let c = prev + 1; c <= target; c++) {
+        const info = CHAPTERS[c - 1];
+        if (info) this.post(info.toast);
+      }
+      sound.blessing();
+    }
+  }
+
+  get chapter(): number {
+    return this.s.chapter ?? 5;
+  }
+
+  get chapterInfo(): ChapterInfo {
+    return CHAPTERS[Math.min(CHAPTERS.length - 1, Math.max(0, this.chapter - 1))];
+  }
+
+  get outreachUnlocked(): boolean {
+    return this.chapter >= 2;
+  }
+
+  get sermonsUnlocked(): boolean {
+    return this.chapter >= 2;
+  }
+
+  get heatUnlocked(): boolean {
+    return this.chapter >= 2;
+  }
+
+  get oratoryUnlocked(): boolean {
+    return this.chapter >= 3;
+  }
+
+  get mailUnlocked(): boolean {
+    return this.chapter >= 3;
+  }
+
   get staffUnlocked(): boolean {
-    return this.s.unlocked.includes('homiletics') || this.s.unlocked.includes('associate');
+    return this.chapter >= 3 || this.s.unlocked.includes('homiletics') || this.s.unlocked.includes('associate');
+  }
+
+  get spendUnlocked(): boolean {
+    return this.chapter >= 4;
+  }
+
+  get pastorTabUnlocked(): boolean {
+    return this.chapter >= 4;
+  }
+
+  get swoopersUnlocked(): boolean {
+    return this.chapter >= 4;
+  }
+
+  get spotlightUnlocked(): boolean {
+    return this.chapter >= 5;
   }
 
   private checkBoom(dt: number) {
@@ -875,7 +985,7 @@ class Game {
           this.post('🕊️ A rare quiet moment. The room felt it. (+8 faith)');
         }
       }
-    } else if (!s.pulpitEvent && !st.booming && s.ageSeconds >= s.nextPulpitEventAt) {
+    } else if (this.spotlightUnlocked && !s.pulpitEvent && !st.booming && s.ageSeconds >= s.nextPulpitEventAt) {
       this.spawnPulpitEvent();
     }
 
@@ -897,7 +1007,7 @@ class Game {
         sound.blessing();
         this.post('✨ You let the mysterious envelope drift past untouched.');
       }
-    } else if (!s.sceneEvent && st.plateLeft <= 0 && s.ageSeconds >= s.nextSceneEventAt) {
+    } else if (this.spotlightUnlocked && !s.sceneEvent && st.plateLeft <= 0 && s.ageSeconds >= s.nextSceneEventAt) {
       this.spawnSceneEvent();
     }
   }
@@ -932,11 +1042,11 @@ class Game {
     else if (kind === 'reporter') this.post('🔥 Ambush reporter on the steps! Tap them in the scene before they get the shot.');
   }
 
-  private spawnInbox() {
+  private spawnInbox(silent = false): boolean {
     const s = this.s;
     s.nextInboxAt = s.ageSeconds + 95 + Math.random() * 75;
     // Keep at most 4 unanswered letters waiting at once so the inbox never feels bloated.
-    if (this.inboxPending >= 4) return;
+    if (this.inboxPending >= 4) return false;
     const eligible = INBOX_TEMPLATES.filter((t) => {
       if (s.recentInbox.includes(t.id)) return false;
       if (s.inbox.some((m) => m.id === t.id && !m.resolved)) return false;
@@ -950,7 +1060,7 @@ class Game {
     });
     if (!eligible.length) {
       s.recentInbox = [];
-      return;
+      return false;
     }
     const tpl = pick(eligible);
     s.recentInbox.push(tpl.id);
@@ -964,7 +1074,8 @@ class Game {
       text: tpl.text,
     });
     if (s.inbox.length > 12) s.inbox.length = 12;
-    sound.inbox();
+    if (!silent) sound.inbox();
+    return true;
   }
 
   private eligibleSermon(sm: Sermon): boolean {
@@ -1076,7 +1187,7 @@ class Game {
     if (this.recentTapTimes.length > s.bestCps) s.bestCps = this.recentTapTimes.length;
 
     // Sustained superhuman clicking triggers a pulpit trap sooner to test if a human is watching.
-    if (this.recentTapTimes.length >= 14 && !this.stats.booming && !s.pulpitEvent && s.ageSeconds > 20) {
+    if (this.spotlightUnlocked && this.recentTapTimes.length >= 14 && !this.stats.booming && !s.pulpitEvent && s.ageSeconds > 20) {
       s.nextPulpitEventAt = Math.min(s.nextPulpitEventAt, s.ageSeconds + 1.5);
     }
 
@@ -1096,7 +1207,7 @@ class Game {
     }
 
     s.taps++;
-    s.tapsSinceSermon++;
+    if (this.sermonsUnlocked) s.tapsSinceSermon++;
     const r = this.tapEffect(true);
     sound.tap(this.stats.booming);
     if (this.stats.booming) {
@@ -1110,7 +1221,7 @@ class Game {
       }
       if (s.boomSouls > s.bestBoomSouls) s.bestBoomSouls = s.boomSouls;
     }
-    if (s.tapsSinceSermon >= TAPS_PER_SERMON && !this.stats.booming) this.openSermon();
+    if (this.sermonsUnlocked && s.tapsSinceSermon >= TAPS_PER_SERMON && !this.stats.booming) this.openSermon();
     return r;
   }
 
@@ -1147,6 +1258,7 @@ class Game {
     sound.buy();
     const heatMult = item.category === 'pastoral' && has(this.s, 'lowplaces') ? 0.5 : 1;
     if (item.onBuy) this.apply({ heat: (item.onBuy.heat ?? 0) * heatMult, ledger: item.onBuy.ledger });
+    this.checkChapter();
   }
 
   chooseSermon(sermon: Sermon, variance?: number, bonus = 0) {

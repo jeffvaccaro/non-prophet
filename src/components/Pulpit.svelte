@@ -94,7 +94,9 @@
     {/if}
   </button>
 
-  <div class="sermon-progress"><div style:width="{progress}%"></div></div>
+  {#if game.sermonsUnlocked}
+    <div class="sermon-progress"><div style:width="{progress}%"></div></div>
+  {/if}
   {#if st.booming}
     <div class="boom-banner">
       <div class="boom-top">
@@ -114,7 +116,11 @@
     </div>
   {:else}
     <div class="hint">
-      next sermon in {TAPS_PER_SERMON - s.tapsSinceSermon} taps{#if s.bestBoomTaps > 0} · boom PB {s.bestBoomTaps}{/if}
+      {#if game.sermonsUnlocked}
+        next sermon in {TAPS_PER_SERMON - s.tapsSinceSermon} taps{#if s.bestBoomTaps > 0} · boom PB {s.bestBoomTaps}{/if}
+      {:else}
+        tap Preach to build faith &amp; fill the plate · set out Folding Chairs to grow
+      {/if}
     </div>
   {/if}
   {#if danger}

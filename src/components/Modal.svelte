@@ -269,11 +269,30 @@
         </div>
 
       {:else if m.kind === 'offline'}
-        <div class="kicker">While you were away</div>
+        {@const hrs = Math.floor(m.seconds / 3600)}
+        {@const mins = Math.max(1, Math.round((m.seconds % 3600) / 60))}
+        <div class="kicker">While you were away · {hrs > 0 ? `${hrs}h ${Math.floor((m.seconds % 3600) / 60)}m` : `${mins}m`} ({m.boosted ? `Prism Halo 80% · ${m.capHours}h cap` : `${m.capHours}h cap`})</div>
         <h2>The plate kept passing.</h2>
-        <p>
-          {Math.round(m.seconds / 60)} minutes. <b>{money(m.cash)}</b>. The congregation did not need
-          you there, which is either a tribute to your systems or a comment on your sermons.
+        <div class="offline-grid">
+          <div class="og-card">
+            <span>Collection</span>
+            <b>+{money(m.cash)}</b>
+          </div>
+          <div class="og-card">
+            <span>New Members</span>
+            <b>+{whole(m.members)}</b>
+          </div>
+          <div class="og-card">
+            <span>Souls Saved</span>
+            <b>+{whole(m.souls)}</b>
+          </div>
+          <div class="og-card">
+            <span>Inbox Waiting</span>
+            <b>{m.letters > 0 ? `${m.letters} letter${m.letters === 1 ? '' : 's'}` : 'Quiet desk'}</b>
+          </div>
+        </div>
+        <p class="sub">
+          The congregation ran smoothly without you, which is either a tribute to your systems or a quiet comment on your sermons.
         </p>
         <div class="actions">
           <button class="primary" onclick={() => game.closeModal()}>Back to work</button>
@@ -362,6 +381,32 @@
   }
   .modal.welcome {
     overflow: visible;
+  }
+  .offline-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .og-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .og-card span {
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .og-card b {
+    font-size: 1rem;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
   }
   .namerow {
     display: flex;

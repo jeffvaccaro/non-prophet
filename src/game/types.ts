@@ -302,6 +302,13 @@ export interface InboxTemplate {
   };
 }
 
+export interface ChapterInfo {
+  num: number;
+  title: string;
+  nextHint: string;
+  toast: string;
+}
+
 export interface InboxMessage {
   uid: number;
   id: string;

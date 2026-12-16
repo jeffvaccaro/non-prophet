@@ -30,7 +30,7 @@
   const st = $derived(game.stats);
   const forkStroke = $derived(cosmetics.s.fork === 'gold' ? '#f6d57a' : cosmetics.s.fork === 'chrome' ? '#cfd8e6' : '#e0564b');
   const forkFace = $derived(cosmetics.s.fork === 'gold' ? '#614712' : cosmetics.s.fork === 'chrome' ? '#252932' : '#5a1d1d');
-  const showEvil = $derived(s.soulsLost >= 1 || s.temptation >= 5);
+  const showEvil = $derived(s.soulsLost >= 1 || (game.spotlightUnlocked && s.temptation >= 5));
   const totalSoulLoss = $derived(st.soulDrain + st.backslidePerSec);
   const soulLossLabel = $derived.by(() => {
     if (st.backslidePerSec > 0.05 && st.soulDrain > 0.05) {
@@ -186,19 +186,23 @@
     </div>
   </div>
 
-  <div class="bars three">
+  <div class="bars" class:one={!game.heatUnlocked} class:three={game.oratoryUnlocked}>
     <div class="bar faith">
       Faith {pct(s.faith)}
       <div class="track"><div class="fill" style:width="{s.faith}%"></div></div>
     </div>
-    <div class="bar heat">
-      Heat {pct(s.heat)}{#if s.forcedCollapses > 0} <span class="strikes" class:final={s.forcedCollapses >= MAX_FORCED_STRIKES - 1} title="Heat-100 collapses before federal indictment">{s.forcedCollapses >= MAX_FORCED_STRIKES - 1 ? '⚠ FINAL' : `⚠ ${s.forcedCollapses}/${MAX_FORCED_STRIKES}`}</span>{/if}
-      <div class="track"><div class="fill" style:width="{s.heat}%"></div></div>
-    </div>
-    <div class="bar oratory" title="Oratory: how well you preach. Practise, or let it rust.">
-      Oratory {pct(s.oratory)}
-      <div class="track"><div class="fill" style:width="{s.oratory}%"></div></div>
-    </div>
+    {#if game.heatUnlocked}
+      <div class="bar heat">
+        Heat {pct(s.heat)}{#if s.forcedCollapses > 0} <span class="strikes" class:final={s.forcedCollapses >= MAX_FORCED_STRIKES - 1} title="Heat-100 collapses before federal indictment">{s.forcedCollapses >= MAX_FORCED_STRIKES - 1 ? '⚠ FINAL' : `⚠ ${s.forcedCollapses}/${MAX_FORCED_STRIKES}`}</span>{/if}
+        <div class="track"><div class="fill" style:width="{s.heat}%"></div></div>
+      </div>
+    {/if}
+    {#if game.oratoryUnlocked}
+      <div class="bar oratory" title="Oratory: how well you preach. Practise, or let it rust.">
+        Oratory {pct(s.oratory)}
+        <div class="track"><div class="fill" style:width="{s.oratory}%"></div></div>
+      </div>
+    {/if}
   </div>
 
   {#if st.graceMult > 1 || s.showLedger}

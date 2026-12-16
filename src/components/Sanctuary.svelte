@@ -28,7 +28,7 @@
   const staff = $derived(Math.min(4, (o('associate') > 0 ? 1 : 0) + (o('youthpastor') > 0 ? 1 : 0) + (o('guest') > 0 ? 1 : 0) + (o('megacrew') > 0 ? 1 : 0)));
   const news = $derived(s.heat >= 50);
   const panic = $derived(s.heat >= 85);
-  const devil = $derived(s.temptation >= 10 ? 0.8 + (s.temptation / 100) * 0.55 : 0);
+  const devil = $derived(game.spotlightUnlocked && s.temptation >= 10 ? 0.8 + (s.temptation / 100) * 0.55 : 0);
 
   const heads = $derived(Math.max(s.congregation >= 1 ? 1 : 0, Math.min(26, Math.floor((s.congregation / Math.max(st.capacity, 1)) * 26))));
   // Quantized bob speed so tapping Preach never resets CSS animations on every click.

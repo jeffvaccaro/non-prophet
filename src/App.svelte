@@ -68,7 +68,9 @@
     <footer class="footer desk-footer">
       <span>{game.displayName || 'Pastor'} · {game.s.pastNames.length + 1} church{game.s.pastNames.length ? 'es' : ''}</span>
       <span>
-        <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>
+        {#if game.pastorTabUnlocked}
+          <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>
+        {/if}
         <button onclick={() => confirm('Start over completely? This cannot be undone.') && game.wipe()}>Reset</button>
       </span>
     </footer>
@@ -76,11 +78,23 @@
 
   <div class="desk">
     <div class="sticky-top">
+      {#if game.chapter < 5}
+        <div class="chapter-strip">
+          <b>Ch. {game.chapter} · {game.chapterInfo.title}</b>
+          <span>{game.chapterInfo.nextHint}</span>
+        </div>
+      {/if}
       <nav class="tabs">
         <button class:on={ui.tab === 'build'} onclick={() => (ui.tab = 'build')}>Build</button>
-        <button class:on={ui.tab === 'spend'} onclick={() => (ui.tab = 'spend')}>Spend</button>
-        <button class:on={ui.tab === 'pastor'} onclick={() => (ui.tab = 'pastor')}>Pastor</button>
-        <button class:on={ui.tab === 'mail'} onclick={() => { ui.tab = 'mail'; game.markMailRead(); }}>Mail{#if game.inboxPending > 0}<span class="badge">{game.inboxPending}</span>{/if}</button>
+        {#if game.spendUnlocked}
+          <button class:on={ui.tab === 'spend'} onclick={() => (ui.tab = 'spend')}>Spend</button>
+        {/if}
+        {#if game.pastorTabUnlocked}
+          <button class:on={ui.tab === 'pastor'} onclick={() => (ui.tab = 'pastor')}>Pastor</button>
+        {/if}
+        {#if game.mailUnlocked}
+          <button class:on={ui.tab === 'mail'} onclick={() => { ui.tab = 'mail'; game.markMailRead(); }}>Mail{#if game.inboxPending > 0}<span class="badge">{game.inboxPending}</span>{/if}</button>
+        {/if}
       </nav>
 
       <div class="wallet">
@@ -106,8 +120,10 @@
     <main class="panel">
       {#if ui.tab === 'build'}
         <div class="subtabs">
-          <button class:on={ui.build === 'church'} onclick={() => (ui.build = 'church')}>Church</button>
-          <button class:on={ui.build === 'generator'} onclick={() => (ui.build = 'generator')}>Outreach</button>
+          <button class:on={ui.build === 'church'} onclick={() => (ui.build = 'church')}>Venue</button>
+          {#if game.outreachUnlocked}
+            <button class:on={ui.build === 'generator'} onclick={() => (ui.build = 'generator')}>Outreach</button>
+          {/if}
           {#if game.staffUnlocked}
             <button class:on={ui.build === 'staff'} onclick={() => (ui.build = 'staff')}>Staff</button>
           {/if}
@@ -142,7 +158,9 @@
     <footer class="footer mob-footer">
       <span>{game.displayName || 'Pastor'} · {game.s.pastNames.length + 1} church{game.s.pastNames.length ? 'es' : ''}</span>
       <span>
-        <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>
+        {#if game.pastorTabUnlocked}
+          <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>
+        {/if}
         <button onclick={() => confirm('Start over completely? This cannot be undone.') && game.wipe()}>Reset</button>
       </span>
     </footer>
@@ -155,6 +173,26 @@
 <DevilTargetModal />
 
 <style>
+  .chapter-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    padding: 6px 12px;
+    background: linear-gradient(90deg, rgba(227, 179, 65, 0.14), rgba(227, 179, 65, 0.03));
+    border-bottom: 1px solid rgba(227, 179, 65, 0.28);
+    font-size: 0.74rem;
+    line-height: 1.3;
+  }
+  .chapter-strip b {
+    color: var(--gold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+  }
+  .chapter-strip span {
+    color: var(--muted);
+  }
   .badge {
     display: inline-block;
     min-width: 16px;

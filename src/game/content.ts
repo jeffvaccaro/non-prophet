@@ -1,4 +1,37 @@
-import type { BuildingTier, Comeback, Deeds, Dilemma, Ending, EndingId, Gossip, InboxTemplate, Item, Perk, RandomEvent, Sermon, SundayOccasion } from './types';
+import type { BuildingTier, ChapterInfo, Comeback, Deeds, Dilemma, Ending, EndingId, Gossip, InboxTemplate, Item, Perk, RandomEvent, Sermon, SundayOccasion } from './types';
+
+export const CHAPTERS: ChapterInfo[] = [
+  {
+    num: 1,
+    title: 'The Storefront',
+    nextHint: 'Reach 16 members or set out 2 Folding Chairs to unlock Outreach & Gatherings.',
+    toast: '📖 Chapter I: The Storefront — Twelve folding chairs and a big dream.',
+  },
+  {
+    num: 2,
+    title: 'Word Gets Out',
+    nextHint: 'Reach 28 members (or 4 Folding Chairs) to unlock Oratory, Staff & your Inbox.',
+    toast: '📖 Chapter II: Word Gets Out — Outreach, Heat, and Weekly Gatherings unlocked!',
+  },
+  {
+    num: 3,
+    title: 'Finding Your Voice',
+    nextHint: 'Reach 40 members or upgrade to a Chapel to unlock Spend, Board, Blessings & Swoopers.',
+    toast: '📖 Chapter III: Finding Your Voice — Oratory, Staff & Training, and your Inbox unlocked!',
+  },
+  {
+    num: 4,
+    title: 'A Real Sanctuary',
+    nextHint: 'Reach 120 members or Tier 2 Venue to step into The Spotlight.',
+    toast: '📖 Chapter IV: A Real Sanctuary — Spend (Community & Lifestyle), Profile/Board/Blessings, and Sky Swoopers unlocked!',
+  },
+  {
+    num: 5,
+    title: 'The Spotlight',
+    nextHint: 'Every system unlocked. Build your spiritual empire — or lose your soul trying.',
+    toast: '📖 Chapter V: The Spotlight — A man in a very good suit just leaned on the fence. Pulpit Traps & Passing Events unlocked!',
+  },
+];
 
 export const SECONDS_PER_YEAR = 60;
 export const TAPS_PER_SERMON = 50;
@@ -1357,6 +1390,95 @@ export const DILEMMAS: Dilemma[] = [
     ],
   },
 
+  // ---- mid-to-late career crossroads ----
+  {
+    id: 'franchise',
+    minYear: 15,
+    title: 'The Franchise Offer',
+    text: 'A regional developer wants to license your name, your stage lighting presets, and your logo for four "satellite sanctuaries" in neighboring strip malls. You stream in via satellite. He handles the leases.',
+    options: [
+      {
+        label: 'License the brand',
+        result: 'Four new signs light up by autumn. The royalty checks clear every Monday. Nobody at Satellite #3 has ever shaken your hand.',
+        delta: { cashSeconds: 550, congregation: 140, souls: 12000, heat: 12, ledger: -18, temptation: 5 },
+      },
+      {
+        label: 'Open one community annex yourselves',
+        result: 'Half the profit, twice the work. Your staff actually knows the neighbors by name.',
+        delta: { cashSeconds: 180, congregation: 70, ledger: 14, lives: 25, faith: 6 },
+      },
+      {
+        label: 'Turn it down. One room, one voice.',
+        result: 'He calls you quaint. Your volunteers bring donuts the next morning without being asked.',
+        delta: { ledger: 20, faith: 9, loyaltyYears: 3 },
+      },
+    ],
+  },
+  {
+    id: 'docuseries',
+    minYear: 22,
+    title: 'The Streaming Docuseries',
+    text: 'A prestige streaming platform wants six episodes behind the scenes of your movement. "Raw, unfiltered access." The director won an Emmy last year for a piece on a collapsed wellness startup.',
+    options: [
+      {
+        label: 'Roll cameras. All access.',
+        result: 'Episode 4 trends worldwide. Attendance explodes overnight, along with a subreddit dedicated entirely to pausing frames of your wrist.',
+        delta: { cashSeconds: 800, congregation: 320, souls: 40000, heat: 22, ledger: -16, temptation: 7 },
+      },
+      {
+        label: 'Grant access, but only to the pantry & clinic',
+        result: 'They cut it down to a forty-minute special. Less dramatic, far fewer memes, and three local foundations send checks.',
+        delta: { cashSeconds: 260, congregation: 90, heat: -6, ledger: 24, lives: 35 },
+      },
+      {
+        label: 'Politely decline',
+        result: 'They make the series about a rival down the interstate instead. Watching it from your couch feels tremendous.',
+        delta: { heat: -8, ledger: 10, faith: 5 },
+      },
+    ],
+  },
+  {
+    id: 'thinktank',
+    minYear: 32,
+    title: 'The Center for Abundance',
+    text: 'A tech billionaire offers a massive endowment to found a tax-exempt "Institute for Prosperity & Purpose" with your portrait in the marble atrium. His only condition: he picks the board.',
+    options: [
+      {
+        label: 'Accept the endowment',
+        result: 'The atrium is gorgeous. The white papers are unreadable. The wire transfer settles before the champagne is flat.',
+        delta: { cashSeconds: 1100, heat: 18, ledger: -32, temptation: 9, harmed: 120 },
+      },
+      {
+        label: 'Counter: endow scholarships & the free clinic instead',
+        result: 'He blinks, shrugs, and writes a smaller check anyway. The plaque is brass instead of marble, and forty students go to school debt-free.',
+        delta: { cashSeconds: 300, ledger: 32, lives: 80, faith: 8 },
+      },
+      {
+        label: 'Walk away',
+        result: 'He buys a podcast network instead. Your accountant stares silently out the window for twenty minutes.',
+        delta: { ledger: 18, heat: -6, faith: 6 },
+      },
+    ],
+  },
+  {
+    id: 'museum',
+    minYear: 42,
+    title: 'The Heritage Wing',
+    text: 'Your senior staff proposes turning the original twelve folding chairs from Year 1 into a velvet-roped Heritage Wing — complete with an audio tour, a gift shop, and commemorative miniature chairs.',
+    options: [
+      {
+        label: 'Build the wing (and the gift shop)',
+        result: 'Tour buses pull in every Thursday. The $29.99 miniature folding chair sells out twice before November.',
+        delta: { cashSeconds: 950, congregation: 220, souls: 35000, heat: 14, ledger: -22, temptation: 6 },
+      },
+      {
+        label: 'Keep the chairs in the overflow room where people sit on them',
+        result: 'Staff looks disappointed for a day. That evening, twelve strangers sit in them for grief group and nobody charges admission.',
+        delta: { ledger: 28, faith: 11, lives: 45, loyaltyYears: 4 },
+      },
+    ],
+  },
+
   // ---- late life ----
   {
     id: 'network',
@@ -1516,11 +1638,13 @@ export const RETIRE_YEAR = 25;
 /** Scheduled Mail notes so you feel the clock without ever being told a number. */
 export const AGING: [number, string][] = [
   [12, "You need reading glasses for the sermon notes now. You preach without the notes instead. It's better, honestly."],
-  [18, 'A kid you baptized got married Saturday. You did the ceremony. You cried first. Everyone noticed.'],
+  [18, 'A kid you dedicated as a baby got married Saturday. You did the ceremony. You cried first. Everyone noticed.'],
   [24, 'Your knees have opinions about the altar call. You start doing it from the top step.'],
   [30, 'You find a sermon from your first year in a drawer. It is terrible. It is also braver than anything you\'ve said in a decade.'],
   [34, 'The associate pastor asks, carefully, whether you\'ve "thought about the next season." You have. You change the subject.'],
   [38, 'You wake up at 4 a.m. most days now. You use the time to walk the empty sanctuary. You count the chairs. You always count the chairs.'],
+  [44, 'A young founder across town asks to buy you coffee and ask how you lasted this long. You pay for the coffee and give them the honest answer.'],
+  [48, 'The plaques in the hallway span half a century now. Most of the people who helped you hang the first dry-erase board are gone. Their grandkids sit in row three.'],
 ];
 
 export const BOOM_SECONDS = 20;
@@ -1532,7 +1656,7 @@ export const BOOMS = [
   'MIRACLE! A woman stands up out of her wheelchair during the second verse. She\'s a visitor. Nobody can find her afterward.',
   'MIRACLE! A luminous golden halo has appeared in the fellowship-hall drywall. Also, possibly, on a tortilla. The line is around the block.',
   'MIRACLE! Lightning hits the steeple and the cross is untouched. The insurance adjuster is also, briefly, a believer.',
-  'MIRACLE! A child in the nursery recites the whole Sermon on the Mount. She\'s three. Her parents have never heard it.',
+  'MIRACLE! A child in the nursery recites the entire Founding Manifesto from memory. She\'s three. Her parents have never read it.',
   'MIRACLE! The offering plate came back with more money than the room had in it. Twice. The ushers won\'t make eye contact.',
   'MIRACLE! Every clock in the building stopped at 11:11. Including the phones. Especially the phones.',
   'MIRACLE! A man who hasn\'t spoken since the war sang the closing hymn. All four verses. Baritone.',

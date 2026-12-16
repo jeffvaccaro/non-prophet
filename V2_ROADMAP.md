@@ -36,33 +36,33 @@
 
 ---
 
-## Phase 3 — Story-Driven Progressive Feature Unlocks
+## Phase 3 — Story-Driven Progressive Feature Unlocks ✅ DONE
 *Keep every single mechanic we built, unlocked organically in 5 story chapters so minute 1 is crystal-clear and every new chapter feels exciting.*
 
-- [ ] Add `chapter: number` (1..5) and `featuresUnlocked` helper to `src/game/state.svelte.ts` (legacy/mid-run saves auto-unlock all chapters matching their current progress so nobody loses access; New Game+ keeps everything unlocked!).
-- [ ] **Chapter 1 — The Storefront (Start):**
-  - Visible: Header (`Souls Saved`, `Collection`, `Congregation`, `Faith` bar only), Sanctuary, Preach button, **Build → Venue** (Folding Chairs + Move Up card).
-- [ ] **Chapter 2 — Word Gets Out (18 members):**
+- [x] Add `chapter: number` (1..5), `computeChapter()`, and chapter unlock getters to `src/game/state.svelte.ts` (legacy/mid-run saves auto-unlock matching chapters so nobody loses access; New Game+ keeps all 5 chapters unlocked!).
+- [x] **Chapter 1 — The Storefront (Start):**
+  - Visible: Header (`Souls Saved`, `Collection`, `Congregation`, `Faith` bar only), Sanctuary, Preach button, **Build → Venue** (Folding Chairs + Move Up card) + sleek chapter-goal banner.
+- [x] **Chapter 2 — Word Gets Out (16 members or 2 Folding Chairs):**
   - Unlocks: **Outreach** subtab, **Heat** bar, and **Weekly Gatherings (Sermons)**. Celebratory chapter toast!
-- [ ] **Chapter 3 — Finding Your Voice (32 members):**
+- [x] **Chapter 3 — Finding Your Voice (28 members, 4 chairs, or 75 taps):**
   - Unlocks: **Oratory** bar, **Staff** subtab, and **Mail / Inbox** tab.
-- [ ] **Chapter 4 — A Real Sanctuary (Tier 1 Venue or 45 members):**
-  - Unlocks: **Spend** tab (*Community* vs. *Lifestyle*), **Flying Swoopers** (Dove & Elite Drone), and **Profile / Board / Blessings** tab (including Rebrand / Prestige).
-- [ ] **Chapter 5 — The Spotlight (Tier 2 Venue, Heat ≥ 25, or Temptation ≥ 10):**
-  - Unlocks: **The Adversary** leaning on the fence, **Pulpit Traps** (Hot Mic & Moment of Silence), and **Passing Scene Events** (VIP SUV, Ambush Reporter, Smoky Envelope).
-- [ ] Verify smooth progression from brand-new save (`Reset`) through Chapter 5 with zero soft-locks.
+- [x] **Chapter 4 — A Real Sanctuary (Tier 1 Venue or 40 members):**
+  - Unlocks: **Spend** tab (*Ministry* vs. *Pastoral*), **Flying Swoopers** (Dove & Elite Drone), and **Pastor** tab (*Profile / Board / Blessings* + *Ask forgiveness*).
+- [x] **Chapter 5 — The Spotlight (Tier 2 Venue, 120 members, Heat ≥ 25, or Temptation ≥ 10):**
+  - Unlocks: **The Adversary** leaning on the fence (Temptation drift gated until Ch 5), **Pulpit Traps** (Hot Mic & Moment of Silence), and **Passing Scene Events** (VIP SUV, Ambush Reporter, Smoky Envelope).
+- [x] Verified smooth progression from brand-new save through Chapter 5 with simulation and zero soft-locks.
 
 ---
 
-## Phase 4 — Mobile Idle Retention Loop & Mid-Game Pacing
+## Phase 4 — Mobile Idle Retention Loop & Mid-Game Pacing ✅ DONE
 *Make coming back hours later feel awesome and keep Years 15–45 engaging without shortening the career into a throwaway 10-minute flash game.*
 
-- [ ] Upgrade `offline()` in `src/game/state.svelte.ts`:
-  - Raise offline cap from **2 hours → 8 hours** (with **Stained-Glass Prism Halo** boosting offline efficiency from `50% → 80%` and extending cap to **12 hours**!).
-  - Award offline **Collection cash**, **Congregation growth** (up to current building cap), **Souls Saved**, and queue **1–2 waiting Inbox letters** so returning feels rich and alive.
-  - Upgrade the *"While you were away"* modal in `Modal.svelte` to show the full breakdown (Cash + Members + Souls + Inbox letters waiting).
-- [ ] Add **Mid-Game Career Milestones (Years 15–45)** — chapter beats & unlock escalations tied to Tier 2, Tier 3, and Tier 4 so the second half of a life keeps surprising the player instead of stalling.
-- [ ] Verify with Monte Carlo simulation that active, hybrid-mobile (short sessions + offline returns), and greedy playstyles all feel well-paced.
+- [x] Upgraded `offline()` in `src/game/state.svelte.ts`:
+  - Raised offline cap from **2 hours → 8 hours** (with **Stained-Glass Prism Halo** boosting offline efficiency from `50% → 80%` and extending cap to **12 hours**!).
+  - Awards offline **Collection cash** (plus personal skim if set), **Congregation growth** (up to current building cap), **Souls Saved**, and queues **1–2 waiting Inbox letters** so returning feels rich and alive.
+  - Upgraded the *"While you were away"* modal in `Modal.svelte` to a clean 2×2 breakdown card (Collection + New Members + Souls Saved + Inbox Waiting).
+- [x] Added **Mid-Game Career Crossroads (Years 15–48)** in `src/game/content.ts` (*The Franchise Offer*, *The Streaming Docuseries*, *The Center for Abundance*, *The Heritage Wing*, plus Year 44 & 48 aging beats) so the second half of a life stays engaging.
+- [x] Verified pacing and offline economics via simulation + `npm run check` & `npm run build` (0 warnings).
 
 ---
 

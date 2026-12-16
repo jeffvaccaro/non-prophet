@@ -189,6 +189,9 @@ button.primary {
 .bar.oratory .fill {
   background: var(--gold);
 }
+.bars.one {
+  grid-template-columns: 1fr;
+}
 .bars.three {
   grid-template-columns: 1fr 1fr 1fr;
 }

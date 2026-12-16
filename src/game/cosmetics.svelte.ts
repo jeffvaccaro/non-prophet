@@ -60,7 +60,7 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Stained-Glass Prism Halo',
     icon: '🌈',
     priceLabel: '$1.99',
-    perk: 'Offline collection jumps from 50% → 80% while you are away.',
+    perk: 'Offline gains jump from 50% → 80% with a 12-hour cap (up from 8h).',
     blurb: 'Shifting cathedral glass spectrum.',
     truth: 'The plate passes more efficiently even when you sleep in.',
   },
