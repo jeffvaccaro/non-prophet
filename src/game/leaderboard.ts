@@ -245,6 +245,13 @@ export function sortBoardRows(rows: BoardRow[], cat: BoardCategory, period: Boar
   return filtered.slice(0, 25);
 }
 
+function supabaseHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const h: Record<string, string> = { apikey: SUPABASE_ANON, ...extra };
+  // Legacy Supabase JWT keys use Authorization: Bearer; new sb_publishable_* keys use apikey only.
+  if (!SUPABASE_ANON.startsWith('sb_publishable_')) h.Authorization = `Bearer ${SUPABASE_ANON}`;
+  return h;
+}
+
 export async function fetchLeaderboard(cat: BoardCategory, period: BoardPeriod): Promise<{ rows: BoardRow[]; remote: boolean }> {
   const local = loadLocalRows();
   const dev = getDeviceId();
@@ -262,7 +269,7 @@ export async function fetchLeaderboard(cat: BoardCategory, period: BoardPeriod):
       if (period === 'weekly') filters.push(`created_at=gte.${new Date(Date.now() - 7 * DAY).toISOString()}`);
       if (cat === 'crash') filters.push('ending=in.(indicted,foreclosed,takeover,abandoned)');
       const res = await fetch(`${SUPABASE_URL}/rest/v1/leaderboard?select=*&${filters.join('&')}`, {
-        headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` },
+        headers: supabaseHeaders(),
       });
       if (res.ok) {
         const data = (await res.json()) as Record<string, unknown>[];
@@ -310,12 +317,10 @@ export async function submitScore(entry: Omit<BoardRow, 'id' | 'isYou'>): Promis
     try {
       await fetch(`${SUPABASE_URL}/rest/v1/leaderboard`, {
         method: 'POST',
-        headers: {
-          apikey: SUPABASE_ANON,
-          Authorization: `Bearer ${SUPABASE_ANON}`,
+        headers: supabaseHeaders({
           'Content-Type': 'application/json',
           Prefer: 'return=minimal',
-        },
+        }),
         body: JSON.stringify({
           device_id: deviceId,
           name: entry.name.slice(0, 48),

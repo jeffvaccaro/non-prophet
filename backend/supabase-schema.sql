@@ -31,6 +31,10 @@ create index if not exists idx_lb_years on public.leaderboard (years asc);
 
 alter table public.leaderboard enable row level security;
 
+grant usage on schema public to anon, authenticated;
+grant select, insert on table public.leaderboard to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+
 create policy "Anyone can view leaderboard"
   on public.leaderboard for select using (true);
 
