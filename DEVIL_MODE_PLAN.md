@@ -61,20 +61,20 @@ Instead of building another church and preaching sermons, you **are the man in t
 
 ## Implementation Phases
 
-### Phase 1 — Isolated Devil Engine & Content (`src/game/devilContent.ts`, `src/game/devil.svelte.ts`)
-- [ ] Create `src/game/devilContent.ts`:
+### Phase 1 — Isolated Devil Engine & Content (`src/game/devilContent.ts`, `src/game/devil.svelte.ts`) — ✅ DONE
+- [x] Create `src/game/devilContent.ts`:
   - `DevilUpgrade` list (8 traps/generators with Influence costs, growth, effects, blurbs & satirical truths)
   - `ExodusStrike` list (4 active cooldown abilities: Casino, Yoga, Podcast Ep. 12, Poach the Joshes)
   - `PastorCounter` definitions & boss archetype modifiers (`saint`, `televangelist`, `balanced`)
   - Fallback AI boss targets + 3 Devil Contract endings (`devil_takeover`, `devil_quarter`, `devil_rebuked`)
-- [ ] Create `src/game/devil.svelte.ts`:
+- [x] Create `src/game/devil.svelte.ts`:
   - Separate localStorage save (`non-prophet-devil-save`) so Devil Mode never wipes or corrupts your ongoing Pastor save!
   - `startContract(target: DevilTarget)` — initializes 10-year contract, boss stats from leaderboard row
   - `tick(dt)` — Influence/s, Soul Claiming/s, Target Temptation/Heat/Faith dynamics, AI Pastor counter-move timer, win/loss detection
   - `whisper()` — main tap action (returns floating pop numbers, plays dark subtle cue)
   - `buyUpgrade(u)` and `fireStrike(strike)` — spends Influence, triggers `sound.buy()` / `sound.scandal()`
   - `finishContract(outcome)` — plays dark fanfare/funeral audio, logs to Hall/Supabase, opens Devil Reckoning modal
-- [ ] Verify Phase 1 with `npm run check`.
+- [x] Verify Phase 1 with `npm run check`.
 
 ### Phase 2 — Target Picker & Devil Mode UI (`src/components/DevilMode.svelte`, `src/components/DevilTargetModal.svelte`)
 - [ ] Build **Choose Your Mark** modal (`DevilTargetModal.svelte`):
