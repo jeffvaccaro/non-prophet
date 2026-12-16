@@ -6,7 +6,6 @@
   let toasts = $state<Toast[]>([]);
   let nextId = 0;
   let seenTotal = -1;
-  let lastPlate = 0;
   let pending: { kind: Kind; icon: string; title: string; body: string; ms: number }[] = [];
 
   const dismiss = (id: number) => {
@@ -85,13 +84,6 @@
       pending = [];
       for (const item of q) push(item.kind, item.icon, item.title, item.body, item.ms);
     }
-  });
-
-  // The plate is passing.
-  $effect(() => {
-    const until = game.s.plateUntil;
-    if (until > lastPlate && game.stats.plateLeft > 0) push('gold', '🥘', 'The plate is passing', 'Tap it in the scene before it leaves.', 3500);
-    lastPlate = until;
   });
 </script>
 

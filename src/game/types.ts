@@ -30,6 +30,24 @@ export interface Unlock {
   souls?: number;
   lifetimeCash?: number;
   owned?: [string, number];
+  buildingTier?: number;
+}
+
+export interface BuildingTier {
+  tier: number;
+  name: string;
+  icon: string;
+  blurb: string;
+  cost: number;
+  minCongregation: number;
+  minOratory?: number;
+  minOwned?: [string, number];
+  /** Added directly to base capacity upon moving up to this venue. */
+  baseCapacity: number;
+  /** Fire-code seating cap until you move up to the next venue (Infinity for final tier). */
+  maxCapacity: number;
+  /** Word-of-mouth attraction bonus from having a real building. */
+  attractionMult: number;
 }
 
 export interface Item {
@@ -185,11 +203,22 @@ export interface Comeback {
   delta: Delta;
 }
 
-export type EndingId = 'realdeal' | 'saint' | 'fraud' | 'televangelist' | 'mediocrity';
+export type EndingId =
+  | 'realdeal'
+  | 'saint'
+  | 'fraud'
+  | 'televangelist'
+  | 'mediocrity'
+  | 'indicted'
+  | 'foreclosed'
+  | 'takeover'
+  | 'abandoned';
 
 export interface Ending {
   id: EndingId;
   title: string;
+  /** True for early game-over failure endings (indictment, foreclosure, takeover, empty room). */
+  loss?: boolean;
   lines: string[];
 }
 
@@ -209,6 +238,27 @@ export interface SceneEvent {
   kind: SceneEventKind;
   until: number;
   duration: number;
+  /** True when entering from the right side (flips travel direction). */
+  reverse?: boolean;
+}
+
+export interface Flyer {
+  id: number;
+  elite: boolean;
+  x0: number;
+  y0: number;
+  cx: number;
+  cy: number;
+  x1: number;
+  y1: number;
+  /** Optional full SVG path (supports cubic S-curves, dive-bombs, rising escapes, boomerangs). */
+  path?: string;
+  /** CSS animation timing function for mid-flight speed shifts. */
+  easing?: string;
+  /** Visual horizontal facing direction (1 = right, -1 = left). */
+  dir?: 1 | -1;
+  duration: number;
+  until: number;
 }
 
 export interface InboxOption {

@@ -205,11 +205,35 @@ Pastor tab). Sermons and events hold off during a boom so you can tap.
   superhuman clicking (≥14 taps/s) triggers traps sooner to disrupt auto-clickers.
 - **Moment of Silence (5 s):** Pulpit dims indigo (*"Hold still"*). Holding off
   awards +8 Faith, +5 Ledger, and Oratory; tapping interrupts it (−5 Faith, −4 Ledger).
-- **Passing scene events** (alongside the gold Collection Plate): **VIP Sedan**
-  (tap for cash + members), **Ambush Reporter** at Heat ≥ 25 (tap to say "No
+- **Passing scene events** (alongside the fast random-path **Golden Carrier
+  Dove** and **Elite Broadcast Drone** swoopers, with 5 flight trajectories and
+  small-to-jackpot cash variance): **Modern Blacked-Out VIP SUV** (tap for
+  donor/whale cash + members), **Ambush Reporter** at Heat ≥ 25 (tap to say "No
   comment" before they get the shot, or take +8 Heat), and **Smoky Envelope** at
   Temptation ≥ 15 (bait — tap for big cash +10 Temptation / −18 Ledger, or let it
   pass to resist).
+
+## Earned Church Building Tiers
+
+Moving up from **Strip-Mall Storefront → Neighborhood Chapel → Brick Community
+Church → The Megachurch → Global Campus** is an explicit milestone in **Build →
+Church** requiring minimum Congregation, Oratory (or Folding Chairs), and a
+construction cost. Each tier enforces a fire-code seating cap (`120 → 480 →
+1,800 → 8,000 → unlimited`), unlocks higher-tier Church items, boosts draw, and
+upgrades the Sanctuary artwork and pipe organ richness.
+
+## Early Lose Conditions
+
+Four thematic failure paths end a life early (with live red countdown banners
+below Preach and a 5-chord Requiem funeral march; unlocked Spiritual Gifts still
+carry into the next life):
+
+- **The Indictment (3 Strikes):** Hitting Heat 100 a third time triggers
+  federal indictment instead of another apology tour.
+- **The Padlock (Foreclosure):** `$0` cash with negative net income for 45 s.
+- **Hostile Takeover:** 100% Temptation for 30 s without rebuking the Adversary.
+- **The Closed Sign (Empty Room):** After Year 2 (peak ≥ 20), 0% Faith and ≤ 2
+  members for 30 s.
 
 ## The Pastor tab
 

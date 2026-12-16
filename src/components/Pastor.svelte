@@ -15,13 +15,21 @@
     [4_000_000, 'The Compound', 'Three houses, a runway, a chapel that is a home theater. "For the ministry."'],
     [20_000_000, 'Undisclosed location', 'You are no longer sure which country you are in. Neither is the IRS.'],
   ] as const;
-  const tier = $derived(tiers.filter((t) => worth >= t[0]).length - 1);
-  const house = $derived(tiers[Math.max(0, tier)]);
+  const tier = $derived(Math.max(0, tiers.filter((t) => worth >= t[0]).length - 1));
+  const house = $derived(tiers[tier]);
+  const homeArt: Record<number, string> = {
+    0: '/art/home0.jpg',
+    1: '/art/home1.jpg',
+    2: '/art/home2.jpg',
+    3: '/art/home3.jpg',
+    5: '/art/home5.jpg',
+  };
 
   const toys = $derived(ITEMS.filter((i) => i.category === 'pastoral' && (s.owned[i.id] ?? 0) > 0));
   // Re-read when a life ends so the newest entry shows without a reload.
   const hall = $derived((s.ended, loadHall()));
   const endingTitle = (id: string) => ENDINGS.find((e) => e.id === id)?.title ?? id;
+  const isLossEnding = (id: string) => Boolean(ENDINGS.find((e) => e.id === id)?.loss);
 
   let newName = $state('');
   const tierRow = $derived([...ORATORY_TIERS].reverse().find(([min]) => s.oratory >= min) ?? ORATORY_TIERS[0]);
@@ -33,27 +41,50 @@
 </script>
 
 <section class="pastor">
-  <div class="card house t{Math.max(0, tier)}">
-    <svg viewBox="0 0 200 90" aria-hidden="true">
-      <rect width="200" height="90" fill="transparent" />
-      <!-- house scales with tier -->
-      {#each Array(Math.min(3, Math.max(1, tier))) as _, i}
-        {@const w = 50 + tier * 10}
-        {@const x = 100 - w / 2 + (i - (Math.min(3, Math.max(1, tier)) - 1) / 2) * (w + 6)}
-        <g transform="translate({x} {80 - 24 - tier * 4})">
-          <rect width={w} height={24 + tier * 4} fill={tier >= 3 ? '#f0e6d2' : '#c9b48f'} />
-          <polygon points="-4,0 {w / 2},{-14 - tier * 2} {w + 4},0" fill={tier >= 2 ? '#8a3b2b' : '#5a3b2b'} />
-          {#each Array(Math.max(1, Math.floor(w / 16))) as _, j}
-            <rect x={6 + j * 16} y="6" width="7" height="8" fill="#ffd27a" />
+  <div class="card house t{tier}">
+    {#if homeArt[tier]}
+      <img class="house-img" src={homeArt[tier]} alt={house[1]} />
+    {:else}
+      <!-- Tier 4 ("The Compound") matching WPA/Art Deco SVG until home4.jpg is generated -->
+      <svg class="house-svg" viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="compSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3c263d" />
+            <stop offset="0.65" stop-color="#8e6a50" />
+            <stop offset="1" stop-color="#d9a93c" />
+          </linearGradient>
+        </defs>
+        <rect width="360" height="202" fill="url(#compSky)" />
+        {#each Array(12) as _, i}
+          <polygon points="180,145 170,-40 190,-40" fill="#e3b341" opacity="0.2" transform="rotate({-75 + i * 14} 180 145)" />
+        {/each}
+        <!-- distant hills & compound lawn -->
+        <path d="M0,148 Q90,126 180,140 T360,136 V202 H0 Z" fill="#4f3e30" />
+        <rect y="158" width="360" height="44" fill="#3b2f24" />
+        <!-- private airstrip & hangar on left -->
+        <polygon points="8,186 122,158 148,158 62,186" fill="#231c17" stroke="#1a1410" stroke-width="1" />
+        <line x1="36" y1="184" x2="128" y2="160" stroke="#e3b341" stroke-width="1" stroke-dasharray="6 5" opacity="0.7" />
+        <path d="M18,156 Q46,136 74,156 Z" fill="#c9b48f" stroke="#1a1410" stroke-width="1" />
+        <rect x="28" y="148" width="36" height="8" fill="#1a1410" />
+        <!-- three grand compound villas -->
+        {#each [[118, 56, 36], [178, 74, 46], [254, 54, 34]] as [vx, vw, vh]}
+          <rect x={vx} y={158 - vh} width={vw} height={vh} fill="#d7c2a0" stroke="#1a1410" stroke-width="1.1" />
+          <polygon points="{vx - 5},{158 - vh} {vx + vw / 2},{158 - vh - 16} {vx + vw + 5},{158 - vh}" fill="#2b211c" stroke="#1a1410" stroke-width="1" />
+          {#each Array(Math.floor(vw / 16)) as _, j}
+            <rect x={vx + 6 + j * 15} y={158 - vh + 8} width="8" height="10" fill="#f6d57a" stroke="#1a1410" stroke-width="0.7" />
+            <rect x={vx + 6 + j * 15} y={158 - vh + 22} width="8" height="10" fill="#f6d57a" stroke="#1a1410" stroke-width="0.7" />
           {/each}
-          <rect x={w / 2 - 4} y={24 + tier * 4 - 12} width="8" height="12" fill="#3a2414" />
-        </g>
-      {/each}
-      {#if tier >= 2}<ellipse cx="160" cy="84" rx="22" ry="5" fill="#5fb0ff" opacity="0.7" />{/if}
-      {#if tier >= 3}<rect x="0" y="86" width="200" height="4" fill="#444" /><rect x="94" y="70" width="2" height="16" fill="#888" /><rect x="104" y="70" width="2" height="16" fill="#888" />{/if}
-      {#if tier >= 4}<rect x="10" y="78" width="60" height="3" fill="#777" /><text x="12" y="76" font-size="5" fill="#aaa">RWY 27</text>{/if}
-      <rect y="86" width="200" height="4" fill="#2a3a1a" />
-    </svg>
+        {/each}
+        <!-- infinity pool terrace on right -->
+        <polygon points="266,164 344,164 352,174 260,174" fill="#5e7f96" stroke="#efe4cf" stroke-width="1.2" />
+        <!-- sidewalk & street -->
+        <rect y="176" width="360" height="10" fill="#c9b48f" stroke="#1a1410" stroke-width="0.8" />
+        <rect y="186" width="360" height="16" fill="#1f1915" />
+        <!-- flanking cypresses -->
+        <path d="M10,176 C4,154 6,126 12,102 C18,126 20,154 14,176 Z" fill="#1a1410" />
+        <path d="M348,176 C342,154 344,126 350,102 C356,126 358,154 352,176 Z" fill="#1a1410" />
+      </svg>
+    {/if}
     <div class="house-text">
       <div class="k">Residence</div>
       <div class="v">{house[1]}</div>
@@ -188,7 +219,7 @@
       <ul class="hall">
         {#each hall.slice(0, 8) as h}
           <li>
-            <b>{h.name}</b> of {h.church} — <i>{endingTitle(h.ending)}</i><br />
+            <b>{h.name}</b> of {h.church} — <i class:loss-end={isLossEnding(h.ending)}>{endingTitle(h.ending)}</i>{#if isLossEnding(h.ending)} <span class="loss-tag">DEFEATED</span>{/if}<br />
             <small>{whole(h.souls)} "saved" · {(h.lives ?? 0).toLocaleString()} lives changed · {(h.harmed ?? 0).toLocaleString()} harmed · {money(h.personal)} kept · {h.years} yrs</small>
           </li>
         {/each}
@@ -238,10 +269,13 @@
     overflow: hidden;
     background: linear-gradient(180deg, #2a2138, #1f1a16);
   }
-  .house svg {
+  .house-img,
+  .house-svg {
     display: block;
     width: 100%;
-    height: 110px;
+    aspect-ratio: 16 / 9;
+    max-height: 185px;
+    object-fit: cover;
   }
   .house-text {
     padding: 8px 12px 10px;
@@ -301,5 +335,20 @@
   }
   .hall small {
     color: var(--muted);
+  }
+  .hall i.loss-end {
+    color: var(--red);
+  }
+  .loss-tag {
+    display: inline-block;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #fff;
+    background: #8f2424;
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 4px;
+    vertical-align: middle;
   }
 </style>

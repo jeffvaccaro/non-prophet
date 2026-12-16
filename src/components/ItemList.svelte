@@ -7,13 +7,17 @@
   let { category }: { category: Category } = $props();
 
   const items = $derived(ITEMS.filter((i) => i.category === category));
+  const curBldg = $derived(game.currentBuilding);
+  const nextBldg = $derived(game.nextBuilding);
+  const reqOwnedItem = $derived(nextBldg?.minOwned ? ITEMS.find((i) => i.id === nextBldg.minOwned![0]) : undefined);
+  const canMoveUp = $derived(game.canUpgradeBuilding());
 
   /** What this stack of staff is producing right now. */
   function working(i: Item, n: number): string {
     if (!i.effects.autoTaps || !n) return '';
     const st = game.stats;
     const rate = i.effects.autoTaps * n * milestoneMult(n);
-    const souls = rate * st.soulsPerTap * (1 + game.s.congregation * 0.02) * 0.25;
+    const souls = rate * st.soulsPerTap * (1 + Math.sqrt(game.s.congregation) * 0.25) * 0.25 * 0.4;
     const cash = rate * (st.gross * 0.5 + 1) * 0.25;
     return `▶ preaching ${rate < 10 ? rate.toFixed(1) : Math.round(rate)}×/s → +${fmt(souls, 1)} souls/s · +${money(cash)}/s`;
   }
@@ -62,6 +66,60 @@
     return Math.max(0.25, Math.min(4, 2.5 / rate)).toFixed(2) + 's';
   }
 </script>
+
+{#if category === 'church'}
+  <div class="venue-card" class:ready={canMoveUp}>
+    <div class="venue-top">
+      <div class="venue-now">
+        <span class="venue-tag">Tier {curBldg.tier} · Current Building</span>
+        <div class="venue-title">{curBldg.icon} {curBldg.name}</div>
+        <div class="venue-meta">
+          {#if Number.isFinite(curBldg.maxCapacity)}
+            Fire-code max: {curBldg.maxCapacity.toLocaleString()} seats
+          {:else}
+            Unlimited seating · Top venue tier
+          {/if}
+          {#if curBldg.attractionMult > 1} · ×{curBldg.attractionMult.toFixed(2)} draw{/if}
+        </div>
+      </div>
+    </div>
+
+    {#if nextBldg}
+      {@const congOk = game.s.congregation >= nextBldg.minCongregation}
+      {@const oratOk = !nextBldg.minOratory || game.s.oratory >= nextBldg.minOratory}
+      {@const ownHave = nextBldg.minOwned ? (game.s.owned[nextBldg.minOwned[0]] ?? 0) : 0}
+      {@const ownOk = !nextBldg.minOwned || ownHave >= nextBldg.minOwned[1]}
+      {@const cashOk = game.s.cash >= nextBldg.cost}
+      <div class="venue-next">
+        <div class="venue-next-info">
+          <div class="venue-next-title">Next: {nextBldg.icon} {nextBldg.name}</div>
+          <div class="venue-blurb">{nextBldg.blurb}</div>
+          <div class="venue-perks">
+            +{nextBldg.baseCapacity.toLocaleString()} base seats ·
+            {Number.isFinite(nextBldg.maxCapacity) ? `up to ${nextBldg.maxCapacity.toLocaleString()} max` : 'unlimited seating'} ·
+            ×{nextBldg.attractionMult.toFixed(2)} draw
+          </div>
+          <div class="venue-reqs">
+            <span class="req" class:ok={congOk}>{congOk ? '✓' : '○'} {Math.floor(game.s.congregation).toLocaleString()}/{nextBldg.minCongregation.toLocaleString()} members</span>
+            {#if nextBldg.minOwned}
+              <span class="req" class:ok={ownOk}>{ownOk ? '✓' : '○'} {ownHave}/{nextBldg.minOwned[1]} {reqOwnedItem?.name ?? nextBldg.minOwned[0]}</span>
+            {/if}
+            {#if nextBldg.minOratory}
+              <span class="req" class:ok={oratOk}>{oratOk ? '✓' : '○'} {Math.floor(game.s.oratory)}/{nextBldg.minOratory}% Oratory</span>
+            {/if}
+            <span class="req" class:ok={cashOk}>{cashOk ? '✓' : '○'} {money(nextBldg.cost)}</span>
+          </div>
+        </div>
+        <button class="buy venue-btn" disabled={!canMoveUp} onclick={() => game.upgradeBuilding()}>
+          Move up<br /><small>{money(nextBldg.cost)}</small>
+        </button>
+      </div>
+      {#if game.stats.capacityCapped}
+        <div class="venue-cap-warn">⚠️ Fire-code cap reached ({curBldg.maxCapacity.toLocaleString()} seats) — meet the requirements above to move up!</div>
+      {/if}
+    {/if}
+  </div>
+{/if}
 
 {#each items as item (item.id)}
   {@const n = game.s.owned[item.id] ?? 0}
@@ -145,6 +203,90 @@
   }
   .cat-pastoral .cycle div {
     background: var(--heat);
+  }
+  .venue-card {
+    background: linear-gradient(180deg, rgba(227, 179, 65, 0.08), var(--panel));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .venue-card.ready {
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(227, 179, 65, 0.22);
+  }
+  .venue-tag {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+  }
+  .venue-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .venue-meta {
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .venue-next {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .venue-next-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--gold);
+  }
+  .venue-blurb {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin: 2px 0;
+  }
+  .venue-perks {
+    font-size: 0.72rem;
+    color: var(--text);
+    opacity: 0.85;
+    margin-bottom: 5px;
+  }
+  .venue-reqs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .req {
+    color: var(--muted);
+  }
+  .req.ok {
+    color: var(--green);
+    font-weight: 600;
+  }
+  .venue-btn {
+    min-width: 82px;
+    line-height: 1.2;
+    padding: 7px 10px;
+  }
+  .venue-btn small {
+    font-size: 0.72rem;
+    opacity: 0.9;
+  }
+  .venue-cap-warn {
+    font-size: 0.73rem;
+    color: #f6d57a;
+    background: rgba(227, 179, 65, 0.12);
+    border: 1px solid rgba(227, 179, 65, 0.35);
+    border-radius: 6px;
+    padding: 5px 8px;
   }
   @media (max-width: 340px) {
     .icon { width: 26px; font-size: 1.2rem; }

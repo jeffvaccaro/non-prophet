@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { game, PLATE_SECONDS } from '../game/state.svelte';
+  import { game } from '../game/state.svelte';
   import { ui } from '../game/ui.svelte';
   import { SECONDS_PER_YEAR } from '../game/content';
   import { fmt, money, whole } from '../game/format';
@@ -13,8 +13,8 @@
   const daylight = $derived(Math.max(0, Math.min(1, 0.5 + 0.7 * Math.cos((tod - 0.25) * Math.PI * 2))));
   const night = $derived(1 - daylight);
 
-  // ---- tier from capacity: 0 Strip mall, 1 Chapel, 2 Church, 3 Megachurch, 4 Campus
-  const tier = $derived(Math.min(4, Math.floor(Math.log10(Math.max(st.capacity, 12) / 12) * 1.6)));
+  // ---- earned venue tier: 0 Strip mall, 1 Chapel, 2 Church, 3 Megachurch, 4 Campus
+  const tier = $derived(st.buildingTier);
   const backdrop = $derived(`/art/tier${tier}.jpg`);
   const crossY = $derived([46, 36, 20, 22, 24][tier]);
 
@@ -62,9 +62,29 @@
     const r = game.pressConference();
     pop(58, 152, r ?? (s.heat < 10 ? 'nothing to say' : `${Math.ceil(game.cooldownLeft('press'))}s`), !!r);
   }
-  function tapPlate() {
+  function tapPlate(e?: MouseEvent | KeyboardEvent) {
+    const f = game.s.flyer;
     const r = game.collectPlate();
-    if (r) pop(180, 56, `+${money(r.cash)}`, true);
+    if (!r) return;
+    let px = f ? (f.x0 + f.cx + f.x1) / 3 : 180;
+    let py = f ? (f.y0 + f.cy + f.y1) / 3 : 62;
+    if (e && 'currentTarget' in e && e.currentTarget instanceof SVGGraphicsElement) {
+      const svg = e.currentTarget.ownerSVGElement;
+      if (svg && 'clientX' in e) {
+        const rect = svg.getBoundingClientRect();
+        px = ((e.clientX - rect.left) / rect.width) * 360;
+        py = ((e.clientY - rect.top) / rect.height) * 202;
+      }
+    }
+    const label =
+      r.tier === 'jackpot'
+        ? `🏆 JACKPOT! +${money(r.cash)}`
+        : r.tier === 'huge'
+          ? `💰 HUGE! +${money(r.cash)}`
+          : r.tier === 'big'
+            ? `${r.elite ? '⚡' : '✨'} +${money(r.cash)}`
+            : `+${money(r.cash)}`;
+    pop(px, py, label, true);
   }
   function tapSceneEv() {
     const r = game.tapSceneEvent();
@@ -76,7 +96,7 @@
       fn();
     }
   };
-  const plateOn = $derived(st.plateLeft > 0);
+  const flyer = $derived(s.flyer && st.plateLeft > 0 ? s.flyer : null);
   const sceneEv = $derived(s.sceneEvent && st.sceneEventLeft > 0 ? s.sceneEvent : null);
   const greetReady = $derived(game.cooldownLeft('greet') === 0);
   const sinceSunday = $derived(s.ageSeconds - s.lastSundayAt);
@@ -145,11 +165,11 @@
 
     <!-- Live church name inside Tier 0's blank marquee board, or Tier 3's twin Jumbotron panels -->
     {#if tier === 0}
-      <text x="180" y="84" text-anchor="middle" font-size={sign.length > 18 ? 6.2 : 7.4} font-family="Georgia, serif" font-weight="bold" letter-spacing="0.9" fill={INK}>{sign}</text>
+      <text x="180" y="84" text-anchor="middle" font-size={sign.length > 18 ? 6.2 : 7.4} font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-weight="bold" letter-spacing="0.9" fill={INK}>{sign}</text>
     {:else if tier === 3}
-      <text x="81" y="109" text-anchor="middle" font-size="4.4" font-family="Georgia, serif" font-weight="bold" letter-spacing="0.4" fill={INK}>{sign.slice(0, 15)}</text>
-      <text x="279" y="107" text-anchor="middle" font-size="5.6" font-family="Georgia, serif" font-weight="bold" fill={INK}>{whole(s.souls)}</text>
-      <text x="279" y="113" text-anchor="middle" font-size="3.4" font-family="Georgia, serif" letter-spacing="0.8" fill={SEPIA}>SOULS SAVED</text>
+      <text x="81" y="109" text-anchor="middle" font-size="4.4" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-weight="bold" letter-spacing="0.4" fill={INK}>{sign.slice(0, 15)}</text>
+      <text x="279" y="107" text-anchor="middle" font-size="5.6" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-weight="bold" fill={INK}>{whole(s.souls)}</text>
+      <text x="279" y="113" text-anchor="middle" font-size="3.4" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" letter-spacing="0.8" fill={SEPIA}>SOULS SAVED</text>
     {/if}
 
     <!-- Steeple/cross preach pulse -->
@@ -349,7 +369,7 @@
         <!-- crimson news stripe + side emblem -->
         <rect x="3" y="8" width="38" height="3.2" fill={CRIMSON} />
         <rect x="3" y="11.2" width="38" height="1" fill={GOLD} />
-        <text x="16" y="7" text-anchor="middle" font-size="3.8" font-family="Georgia, serif" font-weight="bold" letter-spacing="0.5" fill={INK}>NEWS 4</text>
+        <text x="16" y="7" text-anchor="middle" font-size="3.8" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-weight="bold" letter-spacing="0.5" fill={INK}>NEWS 4</text>
         <!-- windshield + bumper -->
         <path d="M33,2 H37.5 L42,6.5 H33 Z" fill="url(#glass)" stroke={INK} stroke-width="0.7" />
         <rect x="44" y="10" width="2.5" height="2.6" rx="0.6" fill="#fff2b0" />
@@ -386,58 +406,98 @@
       </g>
     {/if}
 
-    <!-- Passing Collection Plate: ornate hammered brass offering plate with crimson velvet & bills -->
-    {#if plateOn}
-      <g class="plate hot" style:animation-duration="{PLATE_SECONDS}s" onclick={tapPlate} role="button" tabindex="0" aria-label="Catch the collection plate" onkeydown={key(tapPlate)}>
-        <!-- soft target pulse ring -->
-        <ellipse cx="0" cy="0" rx="28" ry="13" fill="none" stroke={GOLD} stroke-width="1.1" class="ring" />
-        <!-- trailing sparkle motes -->
-        <circle cx="-26" cy="-2" r="1.3" fill="#fff2b0" class="sparkle" />
-        <circle cx="-33" cy="2" r="1" fill={GOLD} class="sparkle" style:animation-delay="0.3s" />
-        <!-- underside brass bowl -->
-        <path d="M-21,0 C-21,9 21,9 21,0 Z" fill={GOLD_DARK} stroke={INK} stroke-width="1" />
-        <!-- wide hammered brass rim -->
-        <ellipse cx="0" cy="0" rx="22" ry="8.5" fill="url(#brass)" stroke={INK} stroke-width="1.1" />
-        <!-- deep crimson velvet liner -->
-        <ellipse cx="0" cy="-0.4" rx="15" ry="5.2" fill={CRIMSON} stroke={INK} stroke-width="0.7" />
-        <!-- folded cream & sage dollar bills + gleaming coins -->
-        <rect x="-10" y="-3.8" width="9" height="4.4" rx="0.6" transform="rotate(-14 -5 -1)" fill="#d6dfc2" stroke={INK} stroke-width="0.6" />
-        <rect x="-1" y="-4.4" width="9.5" height="4.4" rx="0.6" transform="rotate(9 4 -2)" fill="#e8e2c8" stroke={INK} stroke-width="0.6" />
-        <ellipse cx="8" cy="-0.5" rx="3.2" ry="1.4" fill="#fae094" stroke={INK} stroke-width="0.55" />
-        <ellipse cx="-6.5" cy="1.1" rx="2.8" ry="1.2" fill={GOLD} stroke={INK} stroke-width="0.55" />
-        <ellipse cx="1.5" cy="1.8" rx="3" ry="1.3" fill="#fae094" stroke={INK} stroke-width="0.55" />
-        <!-- bright rim highlight arc -->
-        <path d="M-16,5.2 Q0,8.2 16,5.2" fill="none" stroke="#fff2b0" stroke-width="1" opacity="0.85" stroke-linecap="round" />
-      </g>
+    <!-- Egg-Inc-style fast swooping flyer: Golden Carrier Dove (normal) or Elite Broadcast Drone (3× jackpot) -->
+    {#if flyer}
+      {#key flyer.id}
+        {@const dir = flyer.dir ?? (flyer.x1 >= flyer.x0 ? 1 : -1)}
+        {@const fpath = flyer.path ?? `M ${flyer.x0} ${flyer.y0} Q ${flyer.cx} ${flyer.cy} ${flyer.x1} ${flyer.y1}`}
+        <g
+          class="flyer hot"
+          class:elite={flyer.elite}
+          style:offset-path="path('{fpath}')"
+          style:animation-duration="{flyer.duration}s"
+          style:animation-timing-function={flyer.easing ?? 'linear'}
+          onpointerdown={tapPlate}
+          role="button"
+          tabindex="0"
+          aria-label={flyer.elite ? 'Snipe the fast golden drone' : 'Catch the swooping dove'}
+          onkeydown={key(() => tapPlate())}
+        >
+          <!-- Generous invisible hit circle so fast snipes feel crisp and fair -->
+          <circle cx="0" cy="0" r="22" fill="transparent" />
+          <g transform="scale({dir} 1)">
+            {#if flyer.elite}
+              <!-- Sleek gilded Art Deco broadcast quad-drone (fast, 3× reward!) -->
+              <line x1="-22" y1="0" x2="-9" y2="0" stroke="#fae094" stroke-width="1.3" opacity="0.65" stroke-dasharray="4 3" />
+              <!-- spinning top rotors -->
+              <line x1="-15" y1="-6.5" x2="-5" y2="-6.5" stroke={CREAM} stroke-width="1.3" class="rotor" />
+              <line x1="5" y1="-6.5" x2="15" y2="-6.5" stroke={CREAM} stroke-width="1.3" class="rotor" />
+              <line x1="-10" y1="-6.5" x2="-8" y2="-2" stroke={INK} stroke-width="1.2" />
+              <line x1="10" y1="-6.5" x2="8" y2="-2" stroke={INK} stroke-width="1.2" />
+              <!-- gilded Art Deco chassis + camera pod -->
+              <path d="M-11,-2 L-6,-4.5 H7 L12,-1 L9,3.5 H-8 Z" fill="url(#brass)" stroke={INK} stroke-width="1" />
+              <circle cx="8" cy="0.2" r="2.2" fill="#232c38" stroke={CREAM} stroke-width="0.6" />
+              <circle cx="8.5" cy="-0.2" r="0.8" fill="#fff2b0" class="sparkle" />
+              <!-- dangling gold donation pouch -->
+              <path d="M-2,3.5 L-4,9 Q0,11 4,9 L2,3.5 Z" fill="#fae094" stroke={INK} stroke-width="0.7" />
+            {:else}
+              <!-- Illustrated Vintage Golden Carrier Dove with flapping wings & sealed offering envelope -->
+              <!-- back wing -->
+              <path d="M-2,-2 C-6,-13 4,-16 7,-5 Z" fill="#d9c6a3" stroke={INK} stroke-width="0.8" class="wing back" />
+              <!-- sculpted dove body & tail -->
+              <path d="M-14,1 L-7,-1 C-4,-4 5,-4 10,-1 C12,0 13,2 10,3.5 C4,5.5 -4,5 -9,3 L-15,4 Z" fill={CREAM} stroke={INK} stroke-width="0.9" />
+              <!-- head, eye, gold beak + tiny sealed envelope -->
+              <circle cx="10" cy="-1.5" r="3" fill={CREAM} stroke={INK} stroke-width="0.8" />
+              <circle cx="11" cy="-2" r="0.7" fill={INK} />
+              <polygon points="12.5,-1.8 16,-0.8 12.5,0.2" fill={GOLD} stroke={INK} stroke-width="0.5" />
+              <rect x="13" y="0" width="7" height="5" rx="0.6" transform="rotate(10 15 2)" fill="#fae094" stroke={INK} stroke-width="0.6" />
+              <path d="M13.5,0.5 L16.5,3 L19.5,1" fill="none" stroke={CRIMSON} stroke-width="0.6" />
+              <!-- front flapping wing -->
+              <path d="M-4,-1 C-10,-12 2,-15 6,-2 Z" fill={CREAM} stroke={INK} stroke-width="0.85" class="wing" />
+            {/if}
+          </g>
+        </g>
+      {/key}
     {/if}
 
-    <!-- Live scene events: Art Deco VIP Sedan, Trench-Coat Ambush Reporter, or Wax-Sealed Smoky Bait -->
+    <!-- Live scene events: Modern Blacked-Out Luxury VIP SUV, Ambush Reporter, or Wax-Sealed Smoky Bait -->
     {#if sceneEv?.kind === 'donor'}
-      <g class="donor hot" style:animation-duration="{sceneEv.duration}s" onclick={tapSceneEv} role="button" tabindex="0" aria-label="Greet the VIP donor" onkeydown={key(tapSceneEv)}>
-        <ellipse cx="0" cy="7.5" rx="33" ry="3.4" fill={INK} opacity="0.55" />
-        <!-- sweeping headlight beam -->
-        <polygon points="30,1 58,-4 58,8 30,5" fill="url(#headlight)" />
-        <!-- pulsing gold VIP highlight -->
-        <ellipse cx="0" cy="-2" rx="36" ry="14" fill="none" stroke={GOLD} stroke-width="1" class="ring" />
-        <!-- sculpted mid-century luxury sedan body -->
-        <path d="M-30,4.5 V0.5 C-30,-2.5 -24,-4 -18,-4 L-11,-11 C-9,-12.6 8,-12.6 11,-11 L18,-4 H26 C29.5,-4 31,-1.8 31,1 V4.5 C31,6 29.5,6.5 28,6.5 H-28 C-29.5,6.5 -30,6 -30,4.5 Z" fill="url(#carGold)" stroke={INK} stroke-width="1.1" />
-        <!-- cream two-tone roof + chrome side spear -->
-        <path d="M-11,-11 C-9,-12.5 8,-12.5 11,-11 L15.5,-5 H-15.5 Z" fill={CREAM} stroke={INK} stroke-width="0.7" />
-        <line x1="-26" y1="0.8" x2="27" y2="0.8" stroke={CREAM} stroke-width="1.2" opacity="0.9" />
-        <!-- cabin windows -->
-        <path d="M-13,-5 L-9,-10 H-1 V-5 Z" fill="url(#glass)" stroke={INK} stroke-width="0.65" />
-        <path d="M1,-5 V-10 H9 L13,-5 Z" fill="url(#glass)" stroke={INK} stroke-width="0.65" />
-        <!-- chrome bumpers & headlamp -->
-        <rect x="-32" y="2.2" width="4" height="2.4" rx="1" fill={CREAM} stroke={INK} stroke-width="0.6" />
-        <rect x="28" y="2.2" width="4.5" height="2.4" rx="1" fill={CREAM} stroke={INK} stroke-width="0.6" />
-        <circle cx="30" cy="-0.6" r="1.8" fill="#fff2b0" stroke={INK} stroke-width="0.5" />
-        <!-- whitewall tires with gold hubcaps -->
-        <circle cx="-16" cy="6.2" r="4.6" fill={INK} />
-        <circle cx="-16" cy="6.2" r="2.7" fill={CREAM} />
-        <circle cx="-16" cy="6.2" r="1.4" fill={GOLD} stroke={INK} stroke-width="0.4" />
-        <circle cx="16" cy="6.2" r="4.6" fill={INK} />
-        <circle cx="16" cy="6.2" r="2.7" fill={CREAM} />
-        <circle cx="16" cy="6.2" r="1.4" fill={GOLD} stroke={INK} stroke-width="0.4" />
+      <g class="donor hot" class:rev={sceneEv.reverse} style:animation-duration="{sceneEv.duration}s" onclick={tapSceneEv} role="button" tabindex="0" aria-label="Greet the VIP donor" onkeydown={key(tapSceneEv)}>
+        <g transform={sceneEv.reverse ? 'scale(-1 1)' : undefined}>
+        <!-- Ground shadow -->
+        <ellipse cx="0" cy="8.5" rx="34" ry="3.2" fill={INK} opacity="0.6" />
+        <!-- Sharp modern LED headlight beam -->
+        <polygon points="31,-1.5 64,-5 64,7 31,4.5" fill="url(#headlight)" />
+        <!-- Pulsing gold VIP highlight -->
+        <ellipse cx="0" cy="-2" rx="37" ry="15" fill="none" stroke={GOLD} stroke-width="1" class="ring" />
+        <!-- Modern luxury VIP SUV body (obsidian black metallic + sculpted beltline) -->
+        <path d="M-31,4.5 V-3.5 L-28,-12.5 C-27,-14 -24,-14.5 -20,-14.5 H11 C15,-14.5 17.5,-12.5 21,-6.5 L30.5,-5 C32.5,-4.6 33.5,-2.5 33.5,0.5 V4.5 C33.5,6 32,6.5 30,6.5 H-29 C-30.5,6.5 -31,5.8 -31,4.5 Z" fill="#1b1c22" stroke="#444854" stroke-width="0.9" />
+        <!-- Subtle glossy roof/hood highlight -->
+        <path d="M-25,-13.6 H10.5 C13.5,-13.6 15.8,-11.8 18.8,-7 L-26.5,-7 Z" fill="#2b2e38" opacity="0.65" />
+        <!-- Sleek dark-tinted greenhouse windows (flush pillarless look) -->
+        <path d="M-26,-6.2 L-24.2,-12.2 H-13.5 V-6.2 Z" fill="url(#glass)" opacity="0.9" />
+        <path d="M-11.5,-6.2 V-12.2 H1.5 V-6.2 Z" fill="url(#glass)" opacity="0.9" />
+        <path d="M3.5,-6.2 V-12.2 H11.5 C13.8,-12.2 15.8,-10.2 18.2,-6.2 Z" fill="url(#glass)" opacity="0.95" />
+        <!-- Brushed-gold luxury window trim & lower rocker accent -->
+        <path d="M-26,-6.2 H18.5" stroke={GOLD} stroke-width="0.85" opacity="0.9" />
+        <line x1="-11" y1="5.2" x2="11" y2="5.2" stroke={GOLD} stroke-width="0.9" opacity="0.85" />
+        <!-- Flush side mirror & door crease -->
+        <path d="M13,-5.8 L16.2,-6.4 L16.5,-4.4 L13,-4.5 Z" fill="#2c303a" stroke={GOLD} stroke-width="0.4" />
+        <line x1="-22" y1="-0.8" x2="22" y2="-1.2" stroke="#525866" stroke-width="0.6" opacity="0.7" />
+        <!-- Sharp modern LED DRL headlamp & crimson LED taillight blade -->
+        <path d="M27.5,-3.6 L33,-2.8 L32.8,-0.8 L28.5,-1.5 Z" fill="#f5fbff" />
+        <line x1="27.2" y1="-3.5" x2="33.2" y2="-2.6" stroke="#c8ecff" stroke-width="1.2" />
+        <rect x="-31.4" y="-4.5" width="2.8" height="4.8" rx="0.8" fill="#e03a2d" />
+        <!-- Modern 22" dark alloy rims with low-profile tires & gold calipers -->
+        <circle cx="-17.5" cy="5.8" r="5.3" fill="#0d0e12" stroke="#2d3038" stroke-width="0.6" />
+        <circle cx="-17.5" cy="5.8" r="3.4" fill="#282b33" stroke="#9fa6b5" stroke-width="0.65" />
+        <circle cx="-17.5" cy="5.8" r="1.2" fill={GOLD} />
+        <path d="M-19.5,3.8 L-15.5,7.8 M-15.5,3.8 L-19.5,7.8" stroke="#7d8494" stroke-width="0.65" />
+        <circle cx="18.5" cy="5.8" r="5.3" fill="#0d0e12" stroke="#2d3038" stroke-width="0.6" />
+        <circle cx="18.5" cy="5.8" r="3.4" fill="#282b33" stroke="#9fa6b5" stroke-width="0.65" />
+        <circle cx="18.5" cy="5.8" r="1.2" fill={GOLD} />
+        <path d="M16.5,3.8 L20.5,7.8 M20.5,3.8 L16.5,7.8" stroke="#7d8494" stroke-width="0.65" />
+        </g>
       </g>
     {:else if sceneEv?.kind === 'reporter'}
       <g class="ambush hot" style:animation-duration="{sceneEv.duration}s" onclick={tapSceneEv} role="button" tabindex="0" aria-label="Shoo away ambush reporter" onkeydown={key(tapSceneEv)}>
@@ -458,7 +518,7 @@
         <path d="M-12,-17 l1.2,-4 l1.2,4 l4,1.2 l-4,1.2 l-1.2,4 l-1.2,-4 l-4,-1.2 Z" fill="#fff2b0" class="flash" />
       </g>
     {:else if sceneEv?.kind === 'bait'}
-      <g class="bait hot" style:animation-duration="{sceneEv.duration}s" onclick={tapSceneEv} role="button" tabindex="0" aria-label="Suspicious smoky envelope" onkeydown={key(tapSceneEv)}>
+      <g class="bait hot" class:rev={sceneEv.reverse} style:animation-duration="{sceneEv.duration}s" onclick={tapSceneEv} role="button" tabindex="0" aria-label="Suspicious smoky envelope" onkeydown={key(tapSceneEv)}>
         <ellipse cx="0" cy="0" rx="26" ry="13" fill="none" stroke="#e0564b" stroke-width="1.1" class="ring" />
         <!-- curling dark plum smoke -->
         <path d="M-18,-2 q-8,-5 -14,1" stroke="#5a2622" stroke-width="2" fill="none" opacity="0.7" />
@@ -473,7 +533,7 @@
 
     <!-- Tap feedback -->
     {#each pops as p (p.id)}
-      <text x={p.x} y={p.y} text-anchor="middle" font-size="10" font-family="Georgia" font-style={p.gold ? 'normal' : 'italic'} fill={p.gold ? GOLD : CREAM} class="pop" stroke={INK} stroke-width="2.2" paint-order="stroke">{p.text}</text>
+      <text x={p.x} y={p.y} text-anchor="middle" font-size="10" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-style={p.gold ? 'normal' : 'italic'} fill={p.gold ? GOLD : CREAM} class="pop" stroke={INK} stroke-width="2.2" paint-order="stroke">{p.text}</text>
     {/each}
 
     <!-- Soft framing vignette -->
@@ -481,7 +541,7 @@
   </svg>
 
   <div class="caption">
-    <span>{['Strip mall', 'Chapel', 'Church', 'Megachurch', 'Campus'][tier]}{#if plateOn} · <b class="gold">the plate is passing!</b>{:else if sceneEv?.kind === 'donor'} · <b class="gold">VIP pulling up — tap!</b>{:else if sceneEv?.kind === 'reporter'} · <b class="warn">ambush reporter — tap!</b>{:else if sceneEv?.kind === 'bait'} · <b class="warn">smoky envelope drifting…</b>{:else if s.taps < 30} · tap the pastor, the people, the building{/if}</span>
+    <span>{['Strip mall', 'Chapel', 'Church', 'Megachurch', 'Campus'][tier]}{#if sceneEv?.kind === 'donor'} · <b class="gold">VIP pulling up — tap!</b>{:else if sceneEv?.kind === 'reporter'} · <b class="warn">ambush reporter — tap!</b>{:else if sceneEv?.kind === 'bait'} · <b class="warn">smoky envelope drifting…</b>{:else if s.taps < 30} · tap the pastor, the people, the building{/if}</span>
     {#if autoRate > 0}<span class="auto">staff {autoRate < 10 ? autoRate.toFixed(1) : Math.round(autoRate)}×/s</span>{/if}
   </div>
 </div>
@@ -511,14 +571,24 @@
   .hot:active { filter: brightness(1.35); }
   .head.ready:hover { filter: brightness(1.25); }
   .pastor:hover { filter: drop-shadow(0 0 3px #e3b341); }
-  .plate { animation: platePass linear forwards; }
-  .plate .ring, .donor .ring, .ambush .ring, .bait .ring { animation: wave 1.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .flyer { offset-rotate: 0deg; animation: swoop linear forwards; }
+  .flyer.elite { filter: drop-shadow(0 0 4px rgba(246, 213, 122, 0.8)); }
+  .wing { transform-box: fill-box; transform-origin: center bottom; animation: flap 0.22s ease-in-out infinite alternate; }
+  .wing.back { animation-delay: 0.08s; }
+  .rotor { transform-box: fill-box; transform-origin: center; animation: blink 0.08s steps(2) infinite; }
+  .donor .ring, .ambush .ring, .bait .ring { animation: wave 1.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
   .donor { animation: donorPass linear forwards; }
+  .donor.rev { animation: donorPassRev linear forwards; }
   .ambush { animation: ambushPass linear forwards; }
-  .bait { animation: platePass linear forwards; }
+  .bait { animation: baitPass linear forwards; }
+  .bait.rev { animation: baitPassRev linear forwards; }
   .pop { animation: popUp 1.1s ease-out forwards; pointer-events: none; }
-  @keyframes platePass { 0% { transform: translate(-34px, 64px); } 12% { transform: translate(62px, 56px); } 88% { transform: translate(298px, 56px); } 100% { transform: translate(404px, 64px); } }
+  @keyframes swoop { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+  @keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-0.35); } }
+  @keyframes baitPass { 0% { transform: translate(-34px, 64px); } 12% { transform: translate(62px, 56px); } 88% { transform: translate(298px, 56px); } 100% { transform: translate(404px, 64px); } }
+  @keyframes baitPassRev { 0% { transform: translate(404px, 48px); } 15% { transform: translate(292px, 74px); } 85% { transform: translate(68px, 46px); } 100% { transform: translate(-34px, 70px); } }
   @keyframes donorPass { 0% { transform: translate(-48px, 186px); } 14% { transform: translate(78px, 186px); } 86% { transform: translate(282px, 186px); } 100% { transform: translate(408px, 186px); } }
+  @keyframes donorPassRev { 0% { transform: translate(408px, 186px); } 14% { transform: translate(282px, 186px); } 86% { transform: translate(78px, 186px); } 100% { transform: translate(-48px, 186px); } }
   @keyframes ambushPass { 0% { transform: translate(390px, 168px); } 25% { transform: translate(244px, 166px); } 85% { transform: translate(214px, 166px); } 100% { transform: translate(390px, 168px); } }
   @keyframes popUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-18px); } }
   @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.8px); } }

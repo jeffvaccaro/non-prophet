@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { dilemmaById, game, GRACE_BONUS, occasionById, sermonById } from '../game/state.svelte';
-  import { COMEBACKS, TITLES } from '../game/content';
+  import { dilemmaById, game, GRACE_BONUS, MAX_FORCED_STRIKES, occasionById, sermonById } from '../game/state.svelte';
+  import { COMEBACKS, STAGE_NAMES, TITLES } from '../game/content';
   import { money, whole } from '../game/format';
   import type { Tone } from '../game/types';
 
@@ -9,6 +9,15 @@
   let title = $state('Pastor');
   let titleOpen = $state(false);
   let showLedger = $state(true);
+
+  function randomName() {
+    name = STAGE_NAMES[Math.floor(Math.random() * STAGE_NAMES.length)];
+  }
+  function submitWelcome() {
+    if (!name.trim()) return;
+    titleOpen = false;
+    game.setName(title, name);
+  }
 
   // Fast tappers: ignore input for a beat after a modal pops up *unprompted*, so a stray tap can't
   // pick a choice. Modals that follow your own click (result, apology) are live immediately.
@@ -40,7 +49,7 @@
 
 {#if m}
   <div class="backdrop" class:unarmed={!armed}>
-    <div class="modal" class:welcome={m.kind === 'welcome'} class:reckoning={m.kind === 'reckoning'} class:sunday={m.kind === 'sermon' || m.kind === 'reveal'} class:scandal={m.kind === 'news' && m.scandal} class:blessing={m.kind === 'news' && !m.scandal}>
+    <div class="modal" class:welcome={m.kind === 'welcome'} class:reckoning={m.kind === 'reckoning'} class:loss={m.kind === 'reckoning' && !!game.endingData?.loss} class:sunday={m.kind === 'sermon' || m.kind === 'reveal'} class:scandal={m.kind === 'news' && m.scandal} class:blessing={m.kind === 'news' && !m.scandal}>
       {#if m.kind === 'welcome'}
         <div class="kicker">Non-Prophet</div>
         <h2>You have a calling.</h2>
@@ -65,10 +74,17 @@
               </div>
             {/if}
           </div>
-          <input bind:value={name} placeholder="your name" maxlength="24" onfocus={() => (titleOpen = false)} />
+          <input
+            bind:value={name}
+            placeholder="enter your name"
+            maxlength="24"
+            onfocus={() => (titleOpen = false)}
+            onkeydown={(e) => e.key === 'Enter' && submitWelcome()}
+          />
+          <button type="button" class="dice" title="Random stage name" aria-label="Random stage name" onclick={randomName}>🎲</button>
         </div>
         <div class="actions">
-          <button class="primary" onclick={() => game.setName(title, name)}>Open the doors</button>
+          <button class="primary" disabled={!name.trim()} onclick={submitWelcome}>Open the doors</button>
         </div>
 
       {:else if m.kind === 'sermon'}
@@ -176,6 +192,13 @@
             It's everywhere. The watch, the house, the "relief fund." There is a van outside with a
             satellite dish on it. There is only one move left.
           </p>
+          <p class="strike-warn">
+            {#if game.s.forcedCollapses + 1 >= MAX_FORCED_STRIKES - 1}
+              ⚠️ <b>Strike {game.s.forcedCollapses + 1} of {MAX_FORCED_STRIKES} — Final warning.</b> Hit Heat 100 one more time and federal indictment ends your ministry.
+            {:else}
+              ⚠️ <b>Strike {game.s.forcedCollapses + 1} of {MAX_FORCED_STRIKES}.</b> The public buys the tearful apology this time — at {MAX_FORCED_STRIKES} collapses, the feds won't wait for a rebrand.
+            {/if}
+          </p>
         {:else}
           <p>
             Nothing has broken yet. But you could close {game.s.churchName}, apologize for things
@@ -232,10 +255,10 @@
       {:else if m.kind === 'reckoning'}
         {@const e = game.endingData!}
         {@const s = game.s}
-        <div class="kicker">Year {Math.floor(game.stats.year)} · The Gates</div>
+        <div class="kicker" class:loss-kicker={e.loss}>Year {Math.floor(game.stats.year)} · {e.loss ? 'Ministry Ended' : 'The Gates'}</div>
         <h2>{e.title}</h2>
         <p>
-          St. Peter is holding two books. One is a sticky note. The other takes both hands.
+          {#if e.loss}Your ministry ended early. Here is what it actually added up to:{:else}St. Peter is holding two books. One is a sticky note. The other takes both hands.{/if}
         </p>
         <div class="book">
           <div class="sticky">
@@ -253,7 +276,7 @@
             {s.pastNames.length + 1} church{s.pastNames.length ? 'es' : ''}
           </div>
         </div>
-        <p class="sub">He sets the sticky note down without comment. He reads the other two numbers twice.</p>
+        <p class="sub">{#if e.loss}Your Spiritual Gifts carry into the next life.{:else}He sets the sticky note down without comment. He reads the other two numbers twice.{/if}</p>
         <div class="lines">
           {#each e.lines as line}<p>{line}</p>{/each}
         </div>
@@ -262,7 +285,7 @@
           Next life, let me see the Ledger
         </label>
         <div class="actions">
-          <button class="primary" onclick={() => game.bornAgain(showLedger)}>Be born again</button>
+          <button class="primary" onclick={() => game.bornAgain(showLedger)}>{e.loss ? 'Start a new life' : 'Be born again'}</button>
         </div>
       {/if}
     </div>
@@ -306,7 +329,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-family: var(--font);
     font-size: 0.92rem;
     font-weight: 500;
     letter-spacing: 0.02em;
@@ -346,7 +369,7 @@
     gap: 2px;
   }
   .titlemenu button {
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-family: var(--font);
     font-size: 0.88rem;
     font-weight: 400;
     text-align: left;
@@ -367,8 +390,20 @@
   }
   .namerow input {
     flex: 1;
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    min-width: 0;
+    font-family: var(--font);
     font-size: 0.95rem;
+  }
+  .dice {
+    margin: 8px 0 12px;
+    padding: 0 10px;
+    font-size: 1rem;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .dice:hover {
+    border-color: var(--gold-dim);
   }
   .real {
     display: block;
@@ -481,6 +516,21 @@
   @keyframes thiefIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(10px); } }
   @keyframes fadeIn { to { opacity: 1; } }
   @keyframes flinch { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  .modal.loss {
+    border-color: #c93b2b;
+    box-shadow: 0 0 54px rgba(201, 59, 43, 0.35);
+  }
+  .loss-kicker {
+    color: #ff7a6b;
+  }
+  .strike-warn {
+    font-size: 0.84rem;
+    color: #ffb8a8;
+    background: rgba(160, 32, 24, 0.22);
+    border: 1px solid rgba(224, 86, 75, 0.45);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
   .scandal {
     border-color: var(--heat);
     box-shadow: 0 0 40px rgba(255, 106, 61, 0.25);

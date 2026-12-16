@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { game } from '../game/state.svelte';
+  import { EMPTY_ROOM_SECONDS, FORECLOSURE_SECONDS, game, TAKEOVER_SECONDS } from '../game/state.svelte';
   import { BOOM_MULT, BOOM_SECONDS, TAPS_PER_SERMON } from '../game/content';
   import { fmt } from '../game/format';
 
@@ -35,7 +35,7 @@
     if (n > lastAuto && now - lastPop > 500 && !game.s.modal) {
       const batch = n - lastAuto;
       const st = game.stats;
-      const souls = batch * st.soulsPerTap * (1 + game.s.congregation * 0.02) * 0.25 * (st.booming ? 2 : 1);
+      const souls = batch * st.soulsPerTap * (1 + Math.sqrt(game.s.congregation) * 0.25) * 0.25 * 0.4 * (st.booming ? 2 : 1);
       const w = section?.clientWidth ?? 360;
       spawn(20 + Math.random() * Math.max(40, w - 120), 40 + Math.random() * 120, `+${fmt(souls)} staff`, true);
       lastPop = now;
@@ -47,6 +47,31 @@
   const st = $derived(game.stats);
   const s = $derived(game.s);
   const pev = $derived(s.pulpitEvent && st.pulpitEventLeft > 0 ? s.pulpitEvent : null);
+  const danger = $derived.by(() => {
+    if (s.ended) return null;
+    if (s.bankruptSecs >= 1) {
+      return {
+        title: `🚨 FORECLOSURE IN ${Math.ceil(Math.max(0, FORECLOSURE_SECONDS - s.bankruptSecs))}s`,
+        note: 'Cash is $0 and upkeep exceeds income — preach or cut expenses!',
+        pct: Math.min(100, (s.bankruptSecs / FORECLOSURE_SECONDS) * 100),
+      };
+    }
+    if (s.takeoverSecs >= 1) {
+      return {
+        title: `🔱 HOSTILE TAKEOVER IN ${Math.ceil(Math.max(0, TAKEOVER_SECONDS - s.takeoverSecs))}s`,
+        note: 'Temptation at 100% — tap the Adversary in the scene to Rebuke him!',
+        pct: Math.min(100, (s.takeoverSecs / TAKEOVER_SECONDS) * 100),
+      };
+    }
+    if (s.emptySecs >= 1) {
+      return {
+        title: `🚪 LOCKS CHANGING IN ${Math.ceil(Math.max(0, EMPTY_ROOM_SECONDS - s.emptySecs))}s`,
+        note: 'Faith is 0% and the pews are empty — preach to bring people back!',
+        pct: Math.min(100, (s.emptySecs / EMPTY_ROOM_SECONDS) * 100),
+      };
+    }
+    return null;
+  });
 </script>
 
 <section
@@ -90,6 +115,13 @@
   {:else}
     <div class="hint">
       next sermon in {TAPS_PER_SERMON - s.tapsSinceSermon} taps{#if s.bestBoomTaps > 0} · boom PB {s.bestBoomTaps}{/if}
+    </div>
+  {/if}
+  {#if danger}
+    <div class="danger-banner" role="alert">
+      <b>{danger.title}</b>
+      <span>{danger.note}</span>
+      <div class="boom-track"><div style:width="{100 - danger.pct}%"></div></div>
     </div>
   {/if}
   {#each floats as f (f.id)}
@@ -154,6 +186,24 @@
     background: linear-gradient(90deg, #28203b, #473966, #28203b);
     color: #ebe3fa;
     border: 1px solid #9b7bd1;
+  }
+  .danger-banner {
+    width: 100%;
+    border-radius: 10px;
+    padding: 7px 11px;
+    text-align: center;
+    font-size: 0.78rem;
+    background: linear-gradient(90deg, #5e1111, #9e1f1f, #5e1111);
+    color: #fff2f0;
+    border: 1px solid #ff6b57;
+    animation: boomPulse 0.45s ease-in-out infinite alternate;
+  }
+  .danger-banner b {
+    display: block;
+    letter-spacing: 0.1em;
+    font-size: 0.82rem;
+    margin-bottom: 2px;
+    font-variant-numeric: tabular-nums;
   }
   .trap-banner b {
     display: block;

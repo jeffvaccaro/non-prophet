@@ -1,8 +1,71 @@
-import type { Comeback, Dilemma, Ending, Gossip, InboxTemplate, Item, Perk, RandomEvent, Sermon, SundayOccasion } from './types';
+import type { BuildingTier, Comeback, Dilemma, Ending, Gossip, InboxTemplate, Item, Perk, RandomEvent, Sermon, SundayOccasion } from './types';
 
 export const SECONDS_PER_YEAR = 60;
 export const TAPS_PER_SERMON = 50;
 export const SERMON_IDLE_SECONDS = 90;
+
+/** Earned church venue tiers (0..4): each requires congregation/oratory/cash to move up and caps max seating until upgraded. */
+export const BUILDING_TIERS: BuildingTier[] = [
+  {
+    tier: 0,
+    name: 'Strip-Mall Storefront',
+    icon: '🏪',
+    blurb: 'Unit 4C between the dry cleaner and a vape shop.',
+    cost: 0,
+    minCongregation: 0,
+    baseCapacity: 0,
+    maxCapacity: 120,
+    attractionMult: 1.0,
+  },
+  {
+    tier: 1,
+    name: 'Neighborhood Chapel',
+    icon: '⛪',
+    blurb: 'White clapboard, a real steeple, and nobody banging on the shared drywall.',
+    cost: 1_200,
+    minCongregation: 50,
+    minOwned: ['chairs', 5],
+    baseCapacity: 100,
+    maxCapacity: 480,
+    attractionMult: 1.15,
+  },
+  {
+    tier: 2,
+    name: 'Brick Community Church',
+    icon: '🏫',
+    blurb: 'Two-story brick, stained glass, and a fellowship hall that smells like coffee.',
+    cost: 12_000,
+    minCongregation: 200,
+    minOratory: 40,
+    baseCapacity: 350,
+    maxCapacity: 1_800,
+    attractionMult: 1.3,
+  },
+  {
+    tier: 3,
+    name: 'The Megachurch',
+    icon: '🏛️',
+    blurb: 'Stadium seating, valet cones, and a lobby bigger than the old chapel.',
+    cost: 150_000,
+    minCongregation: 1_000,
+    minOratory: 55,
+    baseCapacity: 1_500,
+    maxCapacity: 8_000,
+    attractionMult: 1.5,
+  },
+  {
+    tier: 4,
+    name: 'Global Campus',
+    icon: '🏟️',
+    blurb: 'A city block with its own highway exit and a four-story glass atrium.',
+    cost: 2_000_000,
+    minCongregation: 5_000,
+    minOratory: 70,
+    baseCapacity: 6_000,
+    maxCapacity: Number.POSITIVE_INFINITY,
+    attractionMult: 1.75,
+  },
+];
 
 export const ITEMS: Item[] = [
   // ---- Generators: the idle backbone ----
@@ -44,7 +107,7 @@ export const ITEMS: Item[] = [
   {
     id: 'pyro',
     category: 'generator',
-    unlock: { owned: ['lights', 2] },
+    unlock: { buildingTier: 2, owned: ['lights', 2] },
     name: 'Indoor Pyrotechnics',
     icon: '🎆',
     blurb: 'Bring the thunder on the third chorus.',
@@ -390,7 +453,7 @@ export const ITEMS: Item[] = [
   {
     id: 'pews',
     category: 'church',
-    unlock: { owned: ['chairs', 5] },
+    unlock: { buildingTier: 1 },
     name: 'Pews',
     icon: '⛪',
     blurb: 'Proper seating for a proper congregation.',
@@ -402,7 +465,7 @@ export const ITEMS: Item[] = [
   {
     id: 'coffee',
     category: 'church',
-    unlock: { congregation: 75 },
+    unlock: { buildingTier: 1, congregation: 75 },
     name: 'Lobby Coffee Bar',
     icon: '☕',
     blurb: 'Fellowship begins in the foyer.',
@@ -414,7 +477,7 @@ export const ITEMS: Item[] = [
   {
     id: 'lights',
     category: 'church',
-    unlock: { owned: ['pews', 2] },
+    unlock: { buildingTier: 1, owned: ['pews', 2] },
     name: 'Stage Lighting',
     icon: '💡',
     blurb: 'Let there be light.',
@@ -426,7 +489,7 @@ export const ITEMS: Item[] = [
   {
     id: 'sound',
     category: 'church',
-    unlock: { owned: ['lights', 2] },
+    unlock: { buildingTier: 2, owned: ['lights', 2] },
     name: 'Concert Sound System',
     icon: '🔊',
     blurb: 'Hear every word, feel every chord.',
@@ -438,7 +501,7 @@ export const ITEMS: Item[] = [
   {
     id: 'parking',
     category: 'church',
-    unlock: { congregation: 200 },
+    unlock: { buildingTier: 2, congregation: 200 },
     name: 'Parking Lot',
     icon: '🅿️',
     blurb: 'Make it easy to come home.',
@@ -450,7 +513,7 @@ export const ITEMS: Item[] = [
   {
     id: 'bookstore',
     category: 'church',
-    unlock: { congregation: 450 },
+    unlock: { buildingTier: 2, congregation: 450 },
     name: 'Campus Bookstore',
     icon: '🛍️',
     blurb: 'Resources for the walk.',
@@ -462,7 +525,7 @@ export const ITEMS: Item[] = [
   {
     id: 'sanctuary',
     category: 'church',
-    unlock: { congregation: 800 },
+    unlock: { buildingTier: 3, congregation: 800 },
     name: 'Sanctuary Expansion',
     icon: '🏛️',
     blurb: 'Build His house bigger.',
@@ -474,7 +537,7 @@ export const ITEMS: Item[] = [
   {
     id: 'satellite',
     category: 'church',
-    unlock: { owned: ['tv', 1] },
+    unlock: { buildingTier: 3, owned: ['tv', 1] },
     name: 'Satellite Campus',
     icon: '🏢',
     blurb: 'One church, two towns.',
@@ -486,7 +549,7 @@ export const ITEMS: Item[] = [
   {
     id: 'dome',
     category: 'church',
-    unlock: { congregation: 5000 },
+    unlock: { buildingTier: 4 },
     name: 'Worship Arena',
     icon: '🏟️',
     blurb: 'A beacon on the interstate.',
@@ -1389,7 +1452,43 @@ export const DILEMMAS: Dilemma[] = [
   },
 ];
 
-export const TITLES = ['Pastor', 'Reverend', 'Bishop', 'Prophet', 'Apostle', 'Mother', 'Brother', 'Sister', 'Dr.'];
+export const TITLES = [
+  'Pastor',
+  'Reverend',
+  'Bishop',
+  'Mother',
+  'Brother',
+  'Sister',
+  'Dr.',
+  'Prophet',
+  'Apostle',
+  'Archbishop',
+  'Saint',
+  'Oracle',
+  'Guru',
+  'Coach',
+  'DJ',
+  'Chief Visionary',
+  'Founder & CEO',
+  'Senior Influencer',
+  'Supreme Deacon',
+  'Your Grace',
+];
+
+export const STAGE_NAMES = [
+  'Sterling',
+  'Jubilee',
+  'Maverick',
+  'Gloria',
+  'Cash',
+  'Delilah',
+  'Vance',
+  'Savannah',
+  'Braxton',
+  'Mercy',
+  'Ezekiel',
+  'Tamara',
+];
 
 /** Spiritual Gifts: permanent perks bought with Grace. They survive every church, and every life. */
 export const PERKS: Perk[] = [
@@ -1863,6 +1962,50 @@ export const ENDINGS: Ending[] = [
       '"You didn\'t rob anyone, exactly. You didn\'t help anyone, exactly. You restriped the parking lot a lot."',
       'He checks his watch. It is a very nice watch. Nicer than yours.',
       '"Yeah. Go on in. Middle section. Don\'t sit near the front."',
+    ],
+  },
+  {
+    id: 'indicted',
+    title: 'The Indictment',
+    loss: true,
+    lines: [
+      'Three collapses. Two tearful apologies. On the third, nobody brings a tissue box — they bring six cardboard banker\'s boxes and a federal warrant.',
+      'The wire-fraud counts take twenty minutes just to read aloud. The judge does not seem moved by your opening scripture.',
+      'The watch, the jet, and the "relief fund" all get numbered evidence stickers. Your mugshot trends higher than any Sunday broadcast ever did.',
+      'In the back of the courtroom, St. Peter closes a small notebook and quietly leaves before sentencing.',
+    ],
+  },
+  {
+    id: 'foreclosed',
+    title: 'The Padlock',
+    loss: true,
+    lines: [
+      'The bank did not wait for Sunday. By Friday morning there is a heavy brass chain on the sanctuary doors and a neon banner zip-tied over your church sign.',
+      'Coming Soon: Seasonal Costume Emporium. They are keeping the fog machine.',
+      'You spent faster than the flock could give, and the math finally caught up to the miracle.',
+      'Someone puts your folding chairs on the curb with a cardboard sign that says FREE.',
+    ],
+  },
+  {
+    id: 'takeover',
+    title: 'Hostile Takeover',
+    loss: true,
+    lines: [
+      'The man in the very good suit walks straight past the ushers, sets a brass nameplate on your desk, and hands you a laminated lanyard.',
+      '"Terrific quarter," he says, admiring the Jumbotron. "We\'re exercising our option on the deed."',
+      'The church stays open. The lights get brighter. The parking lot has never been fuller. You just don\'t work for the guy upstairs anymore.',
+      '"Don\'t look so glum," he says, holding the elevator door. "You\'re regional management now. Basement level."',
+    ],
+  },
+  {
+    id: 'abandoned',
+    title: 'The Closed Sign',
+    loss: true,
+    lines: [
+      'You step up to the pulpit, tap the microphone, and hear nothing but the hum of the vending machine in the lobby.',
+      'Even Mrs. Alvarez finally switched to the Lutheran church across town. Word is they have better coffee and a pastor who shows up.',
+      'The landlord changes the locks on Tuesday. Nobody asks where the folding chairs went.',
+      'No scandal, no headline, no choir — just an empty strip-mall storefront with a faded "ALL WELCOME" decal peeling off the glass.',
     ],
   },
 ];

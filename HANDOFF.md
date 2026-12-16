@@ -1,8 +1,7 @@
 # Non-Prophet — Handoff
 
 > For whoever (or whatever) picks this up next. Read this, then `DESIGN.md`, then
-> `src/game/content.ts`. *(Note: Dec 15 changes are currently uncommitted in the
-> working tree — run `git status` before committing.)*
+> `src/game/content.ts`.
 
 ## What this is
 
@@ -119,10 +118,71 @@ reads at the end.
       Jumbotron readouts on Tier 3.
     - Fixed crowd blinking on Preach (quantized bob tiers, keyed loops, removed
       live `feTurbulence` repaint) and upgraded all foreground SVG sprites
-      (pastor with stole, 6 varied crowd styles with sidewalk shadows, hammered
-      brass collection plate with velvet/bills, sculpted VIP sedan, News 4 van,
-      trench-coat reporter, dapper Adversary, swept-wing jet, yacht, outreach
-      canopy).
+      (pastor with stole, 6 varied crowd styles with sidewalk shadows, News 4
+      van, trench-coat reporter, dapper Adversary, swept-wing jet, yacht,
+      outreach canopy).
+
+### Session 2 (Wave 2) — Dec 15, 2026 (earned tiers, lose states, audio, swoopers, residences)
+19. **Original irreverent megachurch content & UX polish:**
+    - Added 100% original satire (no borrowed TV character names/quotes/plots):
+      *Indoor Pyrotechnics* item (44 items total), 8 sermons (**56 total**), 5
+      dilemmas (**26 total**), 5 scandals, 3 inbox templates (**17 total**), 3
+      miracles, 4 church names, and punchier reveal buttons.
+    - Moved Hot Mic / Moment of Silence / Soul Boom banners **below** the Preach
+      button so tapping never shifts the button mid-click.
+    - Tightened Oratory climb (starts at 25, slower trainings with 48%–94% caps,
+      steeper diminishing headroom, stronger rust).
+    - Upgraded Welcome screen: blank names blocked, `Enter` submits, `🎲` random
+      stage-name generator (`STAGE_NAMES`), custom dark-gold dropdown with **20
+      wilder gender-neutral titles**, and unified global sans-serif typography
+      (`--font`) across the whole app.
+20. **Pastor Residence art (5 of 6):**
+    - Generated matching WPA/Art Deco residences (`public/art/home0..3.jpg`,
+      `home5.jpg`) wired into `Pastor.svelte`; Tier 4 (*The Compound*) uses an
+      Art Deco SVG fallback until image-gen quota resets.
+21. **Egg, Inc.-style fast swoopers, modern VIP SUV & Souls Saved rebalance:**
+    - Replaced slow floating plate with fast random-trajectory **Golden Carrier
+      Dove** and **Elite Broadcast Drone** swoopers across 5 flight paths
+      (sweeping arcs, top dive-bombs, rising diagonal launches, cubic S-curves,
+      boomerang loops) with wide speed variance (`1.4s–4.8s`), dynamic easing,
+      and weighted payout tiers (small pocket change up to rare **HUGE** &
+      **MEGA JACKPOT** hits).
+    - Replaced the old two-tone sedan with a **modern blacked-out luxury VIP
+      SUV** (bidirectional entry + Whale donor rolls) and bidirectional Smoky
+      Bait Envelopes.
+    - Rebalanced Souls Saved to sublinear `1 + √congregation × 0.25`,
+      `√milestoneMult` on soul stats, passive `0.02`, staff soul factor `0.4×`.
+22. **Churchy Web Audio engine + studio coin/chime samples:**
+    - Built procedural cathedral reverb (`ConvolverNode`), additive pipe-organ
+      drawbars (escalating Tier 0→4), bronze church bells, and full **3-to-5
+      chord progressions**: radiant high-octave Praise (`C5–C6` + sparkling
+      bells) vs. low brooding Gothic D-minor Dark (`D2–D4` + funeral bells).
+    - Added configurable **`🔊` Audio Settings** popover (Volume slider, Mute
+      all, Organ, Bells/events, Preach clicks **OFF by default**, and Money sound
+      picker: **Coins** / **Clink** via studio Mixkit samples in `public/audio/`,
+      with **Chime** wired specifically to catching flying doves/drones).
+23. **Four thematic lose conditions:**
+    - **The Indictment (3 Strikes):** Forced Heat-100 collapses track strikes
+      (`⚠ 1/3` → `⚠ FINAL`); a 3rd collapse triggers immediate federal indictment.
+      (Voluntary clean prestiges never add a strike.)
+    - **The Padlock (Foreclosure):** `$0` cash + negative net/s starts a 45 s
+      countdown.
+    - **Hostile Takeover:** 100% Temptation for 30 s hands the deed to the
+      Adversary.
+    - **The Closed Sign (Empty Room):** After Year 2 (peak ≥ 20), 0% Faith and
+      ≤ 2 members for 30 s closes the church.
+    - Live red warning countdowns render below Preach; losses play a 5-chord
+      Requiem funeral march, log with a **`DEFEATED`** badge in Hall of Pastors,
+      and keep unlocked Spiritual Gifts on *Start a new life*.
+24. **Earned 5-tier Church Building progression (`BUILDING_TIERS`):**
+    - Replaced passive `log10(capacity)` tier flipping with explicit venue
+      upgrades (**Strip-Mall Storefront → Neighborhood Chapel → Brick Community
+      Church → The Megachurch → Global Campus**).
+    - Each tier has a **Move up** card in **Build → Church** with live
+      Congregation, Oratory/Chair, and Cash checklist, lifts fire-code seating
+      caps (`120 → 480 → 1,800 → 8,000 → unlimited`), unlocks higher-tier Church
+      items, adds base seating & draw bonus, and upgrades Sanctuary art + organ
+      richness. Legacy saves auto-migrate and self-repair on load.
 
 Things Jeff said no to or that got reverted:
 - Shortening the lifespan below 50 years.
@@ -138,28 +198,33 @@ Things Jeff said no to or that got reverted:
 ```
 public/art/
   tier0.jpg .. tier4.jpg  5 WPA/Art Deco painted sanctuary backdrops (16:9)
+  home0..3.jpg, home5.jpg 5 WPA/Art Deco painted Pastor residences (Tier 4 has SVG fallback)
+public/audio/
+  coins-short.mp3         Mixkit royalty-free Coins spend SFX (default)
+  coins-clink.mp3         Mixkit royalty-free Clink spend SFX (alternate)
+  coin-chime.mp3          Mixkit royalty-free Chime SFX for catching flying doves/drones
 src/
   main.ts                 mount
   App.svelte              responsive 2-col desktop / compact mobile shell, tabs, wallet, mini-preach
-  app.css                 global styles (+ ≥840px split & ≤340px narrow-panel rules)
+  app.css                 global styles (+ ≥840px split & ≤340px narrow-panel rules, unified --font)
   game/
-    types.ts              all content/data types (items, sermons, occasions, inbox, live events)
-    content.ts            ALL writing + numbers: 43 items, 48 sermons, 10 occasions, 14 inbox
-                          templates, 21 dilemmas, 31 events, 11 perks, comebacks, endings, etc.
-    state.svelte.ts       Svelte 5 runes engine: tick loop, computeStats, actions, live traps,
-                          scene events, inbox, prestige, Sunday roll, reckoning, save/load
+    types.ts              all content/data types (items, building tiers, sermons, occasions, inbox, flyers, endings)
+    content.ts            ALL writing + numbers: 5 building tiers, 44 items, 56 sermons, 10 occasions, 17 inbox
+                          templates, 26 dilemmas, 36 events, 11 perks, comebacks, 9 endings (5 full + 4 loss), etc.
+    state.svelte.ts       Svelte 5 runes engine: tick loop, computeStats, building tiers, 4 lose states & timers,
+                          live traps, swoopers, scene events, inbox, prestige, Sunday roll, reckoning, save/load
+    sound.ts              Web Audio cathedral reverb, 3-5 chord Praise/Dark pipe organ, bells, AudioSettings prefs,
+                          studio coin/chime sample loader
     ui.svelte.ts          shared tab state (Build: church/generator/staff; Spend: ministry/pastoral)
     format.ts             fmt / money / whole / pct
   components/
-    Header.svelte         souls (halo) / souls lost (pitchfork) / cash / congregation / Faith·Heat·Oratory bars
-    Sanctuary.svelte      painted tier backdrops + illustrated SVG sprites, hotspots, passing events
-    Pulpit.svelte         Preach button, Soul Boom PB banner, Hot Mic / Silence banners, floating text
-    ItemList.svelte       shop rows (icons, lock hints, smart cycle bars, oratory caps, MAX state)
-    Pastor.svelte         residence, net worth, real count, Oratory + Pulpit Records, decoupled Grace
-                          + Spiritual Gifts, Pastor's Cut slider, rename, Retire, Hall of Pastors
+    Header.svelte         souls (halo) / souls lost (pitchfork) / cash / congregation / Faith·Heat(strikes)·Oratory + Audio popover
+    Sanctuary.svelte      earned-tier backdrops + illustrated SVG sprites, fast swoopers, modern VIP SUV, hotspots
+    Pulpit.svelte         Preach button, Boom PB, Hot Mic / Silence & red loss countdown banners (below button)
+    ItemList.svelte       venue Move Up card (Church tab), shop rows, lock hints, smart cycle bars, MAX state
+    Pastor.svelte         painted residence, net worth, real count, Oratory + PBs, decoupled Grace + Gifts, Hall (w/ DEFEATED badges)
     Mail.svelte           Pastor's Inbox (actionable letters) + Grapevine readout + filterable feed
-    Modal.svelte          welcome, Sunday + Occasion banner, Reveal, dilemmas, news, forgive/apology/
-                          comeback, offline, reckoning
+    Modal.svelte          welcome (20 titles + randomizer), Sunday + Occasion, Reveal, dilemmas, news, forgive (w/ strikes), reckoning/loss
     Toasts.svelte         bottom-anchored notifications (queues while modals are open; suppresses dupes)
 DESIGN.md                 design spec with current formulas and ending conditions (keep it current)
 ```
@@ -197,24 +262,22 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
 
 Prioritized next steps:
 
-1. **Commit & full human playthrough.** Commit the Dec 15 pass cleanly, then run
-   a full 50-year human playthrough (and one greedy / prestige run) to feel out
-   the new Oratory pacing, Hot Mic / Moment of Silence cadence, Inbox rhythm,
-   and Tier 0→4 progression.
-2. **Sound design.** Still completely silent. Web Audio synthesized SFX (no
-   heavy files needed) for preach taps, collection plate clink, VIP horn, Hot
-   Mic feedback buzz, Sunday reveal organ chord (getting richer/more expensive
-   as you grow!), and Soul Boom fanfare — plus a mute toggle in Header/Footer.
-3. **Matching art for Pastor Residences & Modals.** The 5 Sanctuary tiers now
-   look illustrated, while the 6 Pastor residence tiers (`Pastor.svelte`: studio
-   over laundromat → starter home → colonial → gated estate → Compound →
-   undisclosed location) are still simple SVG rectangles. Matching WPA/Art Deco
-   painted cards for the residences would unify the whole app.
+1. **Generate `public/art/home4.jpg` ("The Compound")** once image-generation
+   quota resets and add `4: '/art/home4.jpg'` to `homeArt` in `Pastor.svelte`
+   (currently uses a matching Art Deco SVG fallback).
+2. **Congregation-shrink clarity & Oratory threshold polish:** show *why*
+   congregation is negative under the Congregation stat (`low faith` / `low
+   oratory` / `cold room` / `need outreach`), drop the bad-preaching bleed line
+   from `30%` → `20%` Oratory (since starts are `25%`), and optionally swap the
+   Heat ≥ 85% scene shake for a pulsing crimson border glow.
+3. **Full human playthrough (Year 1 → Reckoning)** — feel out late-game pacing
+   with the earned Building Tiers, lose-state balance, tightened Oratory curve,
+   and audio mix at `1×` speed.
 4. **Prestige & New Game+ depth ("The Other Side").** Spiritual Gifts and
    visible-Ledger toggle exist; nothing yet makes a *second life* feel
-   mechanically distinct. Proposal on the table: after a Fraud ending, unlock
-   **The Other Side** (play the rival across the highway; exodus events become
-   your moves against an AI pastor).
+   mechanically distinct. Proposal on the table: after a Fraud/Indicted ending,
+   unlock **The Other Side** (play the rival across the highway; exodus events
+   become your moves against an AI pastor).
 5. **Shared leaderboard.** Smallest viable backend: Supabase or Cloudflare
    Worker with one table matching `HallEntry` (name, church, ending, souls,
    lost, lives, harmed, personal, years, scandals), anonymous device id, weekly
