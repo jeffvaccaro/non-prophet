@@ -35,6 +35,7 @@ import {
 } from './content';
 import { sound } from './sound';
 import { cosmetics } from './cosmetics.svelte';
+import { handleBillingReturnUrl } from './billing';
 import { getRoomCode, setRoomCode, submitScore } from './leaderboard';
 import { ui } from './ui.svelte';
 import type { BuildingTier, ChapterInfo, Comeback, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
@@ -567,6 +568,8 @@ class Game {
       if (code) setTimeout(() => this.post(`👥 Joined Private Group Leaderboard: ${code}. Open Pastor → Board to see your group!`), 500);
     }
     this.load();
+    const billingToast = handleBillingReturnUrl(this.displayName);
+    if (billingToast) setTimeout(() => this.post(billingToast), 450);
     this.lastTick = performance.now();
     this.timer = setInterval(() => this.frame(), 100);
     addEventListener('visibilitychange', () => document.hidden && this.save());

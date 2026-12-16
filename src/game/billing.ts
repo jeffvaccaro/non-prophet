@@ -1,0 +1,141 @@
+import { COSMETICS, cosmetics } from './cosmetics.svelte';
+import { getDeviceId } from './leaderboard';
+
+export type BillingMode = 'native' | 'stripe' | 'preview';
+
+export const BUNDLE_SKU = 'np_bundle_all';
+export const BUNDLE_PRICE = '$3.99';
+
+export interface NativeBillingAdapter {
+  purchase(sku: string): Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;
+  restore(): Promise<{ ok: boolean; skus: string[]; error?: string }>;
+}
+
+let nativeAdapter: NativeBillingAdapter | null = null;
+
+/** Registered by the Capacitor native bridge (Step 2b) for StoreKit / Google Play / RevenueCat. */
+export function registerNativeBillingAdapter(adapter: NativeBillingAdapter) {
+  nativeAdapter = adapter;
+}
+
+/** Parse optional VITE_STRIPE_LINKS JSON env var: {"np_bundle_all":"https://buy.stripe.com/..."} */
+function loadStripeLinks(): Record<string, string> {
+  const links: Record<string, string> = {};
+  const raw = import.meta.env.VITE_STRIPE_LINKS as string | undefined;
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      for (const [k, v] of Object.entries(parsed)) {
+        if (typeof v === 'string' && v.startsWith('https://')) links[k] = v;
+      }
+    } catch {
+      // ignore malformed env JSON
+    }
+  }
+  for (const item of COSMETICS) {
+    if (item.sku && item.checkoutUrl && item.checkoutUrl.startsWith('https://')) {
+      links[item.sku] = item.checkoutUrl;
+    }
+  }
+  return links;
+}
+
+const STRIPE_LINKS = loadStripeLinks();
+
+export function isNativePlatform(): boolean {
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.());
+}
+
+export function getBillingMode(): BillingMode {
+  if (isNativePlatform() && nativeAdapter) return 'native';
+  if (Object.keys(STRIPE_LINKS).length > 0) return 'stripe';
+  return 'preview';
+}
+
+export function hasCheckoutForSku(sku: string): boolean {
+  if (getBillingMode() === 'native') return true;
+  return Boolean(STRIPE_LINKS[sku]);
+}
+
+export async function purchaseSku(
+  sku: string,
+  pastorName: string
+): Promise<{ ok: boolean; redirected?: boolean; msg: string }> {
+  const mode = getBillingMode();
+
+  // 1. Native mobile store (StoreKit / Google Play via Capacitor adapter)
+  if (mode === 'native' && nativeAdapter) {
+    const res = await nativeAdapter.purchase(sku);
+    if (!res.ok) {
+      return { ok: false, msg: res.cancelled ? 'Purchase cancelled.' : res.error || 'Purchase could not be completed.' };
+    }
+    const label = cosmetics.grantBySku(sku, pastorName);
+    return { ok: true, msg: label ? `Unlocked ${label}!` : 'Purchase restored!' };
+  }
+
+  // 2. Web Stripe Payment Link (if configured for this SKU)
+  const link = STRIPE_LINKS[sku];
+  if (link) {
+    const sep = link.includes('?') ? '&' : '?';
+    const url = `${link}${sep}client_reference_id=${encodeURIComponent(getDeviceId())}`;
+    window.location.href = url;
+    return { ok: true, redirected: true, msg: 'Redirecting to secure Stripe checkout…' };
+  }
+
+  // 3. Free Preview Mode fallback (so friends web preview stays seamless)
+  const label = cosmetics.grantBySku(sku, pastorName);
+  return {
+    ok: Boolean(label),
+    msg: label ? `Unlocked ${label} (Free Preview)!` : 'Already owned.',
+  };
+}
+
+/**
+ * Handle return redirect from a Stripe Payment Link success URL:
+ * Configure Stripe Payment Link success URL as:
+ *   https://jeffvaccaro.github.io/non-prophet/?purchased=<sku>
+ */
+export function handleBillingReturnUrl(pastorName: string): string | null {
+  try {
+    const params = new URLSearchParams(location.search);
+    const sku = params.get('purchased')?.trim();
+    if (!sku) return null;
+    const label = cosmetics.grantBySku(sku, pastorName, true);
+    params.delete('purchased');
+    const clean = params.toString();
+    const nextUrl = `${location.pathname}${clean ? `?${clean}` : ''}${location.hash}`;
+    history.replaceState(null, '', nextUrl);
+    return label ? `✨ Thank you for supporting Non-Prophet! Unlocked ${label}.` : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Required by Apple App Store & Google Play guidelines: restore prior non-consumable IAPs. */
+export async function restorePurchases(pastorName: string): Promise<{ ok: boolean; msg: string }> {
+  if (getBillingMode() === 'native' && nativeAdapter) {
+    const res = await nativeAdapter.restore();
+    if (!res.ok) return { ok: false, msg: res.error || 'Could not contact the store to restore purchases.' };
+    let restored = 0;
+    for (const sku of res.skus) {
+      if (cosmetics.grantBySku(sku, pastorName, true)) restored++;
+    }
+    return {
+      ok: true,
+      msg: restored > 0 ? `✓ Restored ${restored} Blessing${restored === 1 ? '' : 's'}!` : '✓ Store checked — all owned Blessings are already active.',
+    };
+  }
+
+  const paidCount = cosmetics.paidOwnedCount;
+  if (paidCount > 0) {
+    return {
+      ok: true,
+      msg: `✓ Verified ${paidCount} active Blessing${paidCount === 1 ? '' : 's'} on this device.`,
+    };
+  }
+  return {
+    ok: true,
+    msg: 'No purchases found on this browser. Use Settings (🔊) → Import Backup to move a web profile.',
+  };
+}

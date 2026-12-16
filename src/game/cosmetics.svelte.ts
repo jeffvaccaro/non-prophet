@@ -13,6 +13,8 @@ export interface CosmeticItem {
   priceLabel: string;
   /** Gameplay / QoL perk granted permanently once unlocked (active regardless of which look you equip). */
   perk?: string;
+  /** Canonical cross-platform IAP SKU (Stripe, Apple App Store, Google Play). */
+  sku?: string;
   blurb: string;
   truth: string;
   /** Optional Stripe Payment Link URL for future live monetization. */
@@ -38,6 +40,7 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Megachurch Neon Halo',
     icon: '💫',
     priceLabel: '$0.99',
+    sku: 'np_halo_neon',
     perk: 'Swooping Doves & Drones fly 20% slower with a larger catch hitbox.',
     blurb: 'Cyan-gold LED halo visible from the interstate.',
     truth: 'Requires a dedicated 20-amp breaker. Much easier to snipe passing windfalls.',
@@ -49,6 +52,7 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Televangelist Sunburst Crown',
     icon: '👑',
     priceLabel: '$1.99',
+    sku: 'np_halo_crown',
     perk: 'Soul Booms last +5s longer (25s instead of 20s) for bigger PBs.',
     blurb: 'Radiant golden rays for prime-time close-ups.',
     truth: 'Still cannot move the Ledger — just buys you five extra seconds of glory.',
@@ -60,6 +64,7 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Stained-Glass Prism Halo',
     icon: '🌈',
     priceLabel: '$1.99',
+    sku: 'np_halo_prism',
     perk: 'Offline gains jump from 50% → 80% with a 12-hour cap (up from 8h).',
     blurb: 'Shifting cathedral glass spectrum.',
     truth: 'The plate passes more efficiently even when you sleep in.',
@@ -83,6 +88,7 @@ export const COSMETICS: CosmeticItem[] = [
     name: '24K Gold Pitchfork',
     icon: '✨',
     priceLabel: '$1.99',
+    sku: 'np_fork_gold',
     perk: 'Instantly unlocks "The Other Side" rival mode + −20% Poach cooldowns.',
     blurb: 'If you are going down, go down with tasteful trim.',
     truth: 'Skip straight across the highway. The Gatekeeper is still not impressed by karat weight.',
@@ -94,6 +100,7 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Executive Obsidian Fork',
     icon: '🖤',
     priceLabel: '$0.99',
+    sku: 'np_fork_chrome',
     perk: 'Rebuke & Press Conference cooldowns reduced by 25%.',
     blurb: 'Matte-black & chrome finish.',
     truth: 'Matches the blacked-out VIP SUVs — and speeds up crisis control.',
@@ -117,6 +124,7 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Midnight Stained Glass',
     icon: '🔷',
     priceLabel: '$1.99',
+    sku: 'np_theme_stained',
     perk: 'Faith decays 15% slower + +15% Charisma practice gain.',
     blurb: 'Deep cathedral sapphire & gilded trim.',
     truth: 'Makes the strip mall feel vaguely European — and holds the room longer.',
@@ -128,6 +136,7 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Red Velvet Auditorium',
     icon: '🎭',
     priceLabel: '$1.99',
+    sku: 'np_theme_velvet',
     perk: '+15% bigger Dove, Drone & VIP SUV payouts.',
     blurb: 'Plush crimson theater drapery & warm brass.',
     truth: 'Donors tip heavier when the carpet feels expensive.',
@@ -141,6 +150,7 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Supporter Thank-You Note',
     icon: '💌',
     priceLabel: '$2.99',
+    sku: 'np_keepsake_thankyou',
     perk: 'Unlocks a live 1× / 2× Game Speed toggle + official certificate & ✨ badge.',
     blurb: 'Supports Non-Prophet and grants your official Stewardship Certificate.',
     truth: 'Run a full career in half the time. The Gatekeeper will still have a comment.',
@@ -201,6 +211,39 @@ class CosmeticsStore {
     return this.s.owned.some((id) => !FREE_IDS.includes(id));
   }
 
+  get paidOwnedCount(): number {
+    return this.s.owned.filter((id) => !FREE_IDS.includes(id)).length;
+  }
+
+  get ownsAllPaid(): boolean {
+    return COSMETICS.every((c) => this.s.owned.includes(c.id));
+  }
+
+  /** Grant an individual Blessing SKU or the All-Access Bundle (used by Stripe return, Native IAP, and Preview). */
+  grantBySku(sku: string, pastorName: string, paid = false): string | null {
+    if (sku === 'np_bundle_all') {
+      const allIds = COSMETICS.map((c) => c.id);
+      const added = allIds.some((id) => !this.s.owned.includes(id));
+      this.s.owned = Array.from(new Set([...this.s.owned, ...allIds]));
+      this.s.supporter = true;
+      this.s.plateShown = true;
+      if (this.s.halo === 'classic') this.s.halo = 'neon';
+      this.s.thankYouNote = paid
+        ? `Official All-Access Mega-Steward Receipt for ${pastorName || 'Beloved Pastor'}: Every Halo, Pitchfork, Sanctuary Theme, 1×/2× Speed, and QoL perk unlocked forever. Zero Grace, cash, or souls were sold — only earthly perks and genuine gratitude.`
+        : `Preview All-Access Mega-Steward Receipt for ${pastorName || 'Beloved Pastor'}: Every Halo, Pitchfork, Sanctuary Theme, 1×/2× Speed, and QoL perk unlocked for testing!`;
+      if (added) {
+        sound.buy();
+        sound.blessing();
+      }
+      this.save();
+      return 'All-Access Mega-Steward Bundle';
+    }
+    const item = COSMETICS.find((c) => c.sku === sku || c.id === sku);
+    if (!item) return null;
+    this.unlockAndEquip(item, pastorName, true);
+    return item.name;
+  }
+
   isEquipped(item: CosmeticItem): boolean {
     if (item.slot === 'halo') return this.s.halo === item.value;
     if (item.slot === 'fork') return this.s.fork === item.value;
@@ -208,9 +251,9 @@ class CosmeticsStore {
     return this.has(item.id);
   }
 
-  /** Unlock (free preview mode on web; supports live checkoutUrl later) & immediately equip. */
-  unlockAndEquip(item: CosmeticItem, pastorName: string) {
-    if (item.checkoutUrl) {
+  /** Unlock & immediately equip (bypassCheckout=true when called from billing fulfillment). */
+  unlockAndEquip(item: CosmeticItem, pastorName: string, bypassCheckout = false) {
+    if (!bypassCheckout && item.checkoutUrl) {
       window.open(item.checkoutUrl, '_blank', 'noopener,noreferrer');
       return;
     }
