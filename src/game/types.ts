@@ -212,7 +212,17 @@ export type EndingId =
   | 'indicted'
   | 'foreclosed'
   | 'takeover'
-  | 'abandoned';
+  | 'abandoned'
+  | 'overlord'
+  | 'redeemed';
+
+export interface RivalChurch {
+  name: string;
+  pastor: string;
+  flock: number;
+  faith: number;
+  stolenTotal: number;
+}
 
 export interface Ending {
   id: EndingId;

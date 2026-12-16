@@ -1,7 +1,7 @@
 <script lang="ts">
   import { EMPTY_ROOM_SECONDS, FORECLOSURE_SECONDS, game, TAKEOVER_SECONDS } from '../game/state.svelte';
-  import { BOOM_MULT, BOOM_SECONDS, TAPS_PER_SERMON } from '../game/content';
-  import { fmt } from '../game/format';
+  import { BOOM_MULT, BOOM_SECONDS, POACH_MOVES, TAPS_PER_SERMON } from '../game/content';
+  import { fmt, money } from '../game/format';
 
   let floats = $state<{ id: number; x: number; y: number; text: string; staff?: boolean; bad?: boolean }[]>([]);
   let nextId = 0;
@@ -89,8 +89,8 @@
       Shhh…
       <small>hold still</small>
     {:else}
-      Preach
-      <small>{st.booming ? 'TAP! TAP! TAP!' : 'tap the pulpit'}</small>
+      {s.otherSide ? 'Pitch' : 'Preach'}
+      <small>{st.booming ? 'TAP! TAP! TAP!' : s.otherSide ? 'work the crowd' : 'tap the pulpit'}</small>
     {/if}
   </button>
 
@@ -122,6 +122,28 @@
       <b>{danger.title}</b>
       <span>{danger.note}</span>
       <div class="boom-track"><div style:width="{100 - danger.pct}%"></div></div>
+    </div>
+  {/if}
+  {#if s.otherSide && s.rival}
+    <div class="rival-bar">
+      <div class="rival-head">
+        <span>🔱 Across the Highway: <b>{s.rival.name}</b></span>
+        <span class="rival-flock">{Math.floor(s.rival.flock).toLocaleString()} flock · {s.rival.stolenTotal} poached</span>
+      </div>
+      <div class="rival-moves">
+        {#each POACH_MOVES as mv}
+          {@const cd = Math.ceil(game.cooldownLeft(`poach_${mv.id}`))}
+          <button
+            class="poach-btn"
+            disabled={!game.canPoach(mv)}
+            onclick={() => game.poachRival(mv)}
+            title="{mv.desc} (+{mv.heat} heat)"
+          >
+            <span>{mv.icon} {mv.name}</span>
+            <small>{cd > 0 ? `${cd}s` : money(game.poachCost(mv))}</small>
+          </button>
+        {/each}
+      </div>
     </div>
   {/if}
   {#each floats as f (f.id)}
@@ -204,6 +226,55 @@
     font-size: 0.82rem;
     margin-bottom: 2px;
     font-variant-numeric: tabular-nums;
+  }
+  .rival-bar {
+    width: 100%;
+    background: linear-gradient(180deg, rgba(140, 24, 24, 0.25), rgba(24, 15, 16, 0.92));
+    border: 1px solid rgba(224, 86, 75, 0.45);
+    border-radius: 10px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .rival-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: #f4d8d2;
+    flex-wrap: wrap;
+  }
+  .rival-flock {
+    color: #ff9c8e;
+    font-variant-numeric: tabular-nums;
+  }
+  .rival-moves {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .poach-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 5px 4px;
+    font-size: 0.7rem;
+    border-radius: 7px;
+    border: 1px solid rgba(224, 86, 75, 0.5);
+    background: rgba(88, 18, 18, 0.45);
+    color: #ffece8;
+    font-variant-numeric: tabular-nums;
+  }
+  .poach-btn:hover:not(:disabled) {
+    border-color: #ff7a6b;
+    background: rgba(140, 28, 28, 0.65);
+  }
+  .poach-btn small {
+    font-size: 0.65rem;
+    color: var(--gold);
   }
   .trap-banner b {
     display: block;

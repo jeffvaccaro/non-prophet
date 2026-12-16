@@ -1,6 +1,7 @@
 <script lang="ts">
   import { game, GRACE_BONUS, loadHall, MAX_CUT } from '../game/state.svelte';
   import { ENDINGS, ITEMS, ORATORY_TIERS, PERKS, RETIRE_YEAR } from '../game/content';
+  import { buildShareText } from '../game/leaderboard';
   import { money, whole } from '../game/format';
 
   const s = $derived(game.s);
@@ -33,6 +34,19 @@
   const isLossEnding = (id: string) => Boolean(ENDINGS.find((e) => e.id === id)?.loss);
 
   let newName = $state('');
+  let copiedAt = $state<number | null>(null);
+  async function shareHall(h: (typeof hall)[number]) {
+    const txt = buildShareText(h);
+    try {
+      await navigator.clipboard.writeText(txt);
+      copiedAt = h.at;
+      setTimeout(() => {
+        if (copiedAt === h.at) copiedAt = null;
+      }, 1800);
+    } catch {
+      prompt('Copy your Non-Prophet result:', txt);
+    }
+  }
   const tierRow = $derived([...ORATORY_TIERS].reverse().find(([min]) => s.oratory >= min) ?? ORATORY_TIERS[0]);
   const tierName = $derived(tierRow[1]);
   const tierNote = $derived(tierRow[2]);
@@ -214,13 +228,36 @@
     {/if}
   </div>
 
+  <div class="card other-card">
+    <div class="k">New Game+ · The Other Side</div>
+    {#if game.s.otherSide}
+      <div class="cutrow">
+        <div class="truth" style="flex:1">
+          🔱 You are running the rival church across the highway against <b>{game.s.rival?.name ?? 'the neighbor'}</b>.
+          Temptation boosts your draw and never causes a takeover.
+        </div>
+        <button onclick={() => confirm('Return to the regular pulpit in a fresh life? (Keeps Spiritual Gifts)') && game.bornAgain(game.s.showLedger, false)}>Normal mode</button>
+      </div>
+    {:else if game.otherSideUnlocked}
+      <div class="cutrow">
+        <div class="truth" style="flex:1">
+          🔱 Unlocked! Cross the highway, run the flashy rival dome, and poach an AI pastor's flock.
+        </div>
+        <button class="crimson" onclick={() => confirm('Start a new life on The Other Side? (Keeps Spiritual Gifts)') && game.bornAgain(game.s.showLedger, true)}>Play The Other Side</button>
+      </div>
+    {:else}
+      <div class="truth">🔒 Finish a life as <b>The Fraud</b>, <b>The Indictment</b>, or <b>Hostile Takeover</b> to unlock the rival church across the highway.</div>
+    {/if}
+  </div>
+
   {#if hall.length}
     <div class="card">
       <div class="k">Hall of Pastors</div>
       <ul class="hall">
         {#each hall.slice(0, 8) as h}
           <li>
-            <b>{h.name}</b> of {h.church} — <i class:loss-end={isLossEnding(h.ending)}>{endingTitle(h.ending)}</i>{#if isLossEnding(h.ending)} <span class="loss-tag">DEFEATED</span>{/if}<br />
+            <b>{h.name}</b>{#if h.blessed} ✨{/if}{#if h.otherSide} 🔱{/if} of {h.church} — <i class:loss-end={isLossEnding(h.ending)}>{endingTitle(h.ending)}</i>{#if isLossEnding(h.ending)} <span class="loss-tag">DEFEATED</span>{/if}
+            <button class="share-hall" onclick={() => shareHall(h)}>{copiedAt === h.at ? 'Copied!' : 'Share'}</button><br />
             <small>{whole(h.souls)} "saved" · {(h.lives ?? 0).toLocaleString()} lives changed · {(h.harmed ?? 0).toLocaleString()} harmed · {money(h.personal)} kept · {h.years} yrs</small>
           </li>
         {/each}
@@ -350,6 +387,21 @@
     border-radius: 4px;
     padding: 1px 5px;
     margin-left: 4px;
+    vertical-align: middle;
+  }
+  .other-card {
+    border-color: rgba(224, 86, 75, 0.35);
+  }
+  .crimson {
+    background: #7c1f1f;
+    border-color: #c9473d;
+    color: #fff;
+  }
+  .share-hall {
+    padding: 2px 6px;
+    font-size: 0.66rem;
+    border-radius: 5px;
+    margin-left: 6px;
     vertical-align: middle;
   }
 </style>

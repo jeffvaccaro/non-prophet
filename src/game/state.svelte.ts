@@ -16,6 +16,10 @@ import {
   INBOX_TEMPLATES,
   ITEMS,
   LEAKS,
+  NEIGHBOR_CHURCHES,
+  OTHER_SIDE_NAMES,
+  POACH_MOVES,
+  type PoachMove,
   PERKS,
   REACTIONS,
   RETIRE_YEAR,
@@ -28,7 +32,9 @@ import {
   TAPS_PER_SERMON,
 } from './content';
 import { sound } from './sound';
-import type { BuildingTier, Comeback, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
+import { cosmetics } from './cosmetics.svelte';
+import { submitScore } from './leaderboard';
+import type { BuildingTier, Comeback, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
 
 export const SAVE_KEY = 'non-prophet-save';
 const SAVE_VERSION = 4;
@@ -67,6 +73,7 @@ export type Modal =
   | { kind: 'apology'; text: string; grace: number; oldName: string; newName: string }
   | { kind: 'comeback' }
   | { kind: 'reckoning' }
+  | { kind: 'plate_pitch' }
   | { kind: 'offline'; cash: number; seconds: number };
 
 export interface Mail {
@@ -89,9 +96,21 @@ export interface HallEntry {
   years: number;
   scandals: number;
   at: number;
+  otherSide?: boolean;
+  blessed?: boolean;
 }
 
 export const HALL_KEY = 'non-prophet-hall';
+const OTHER_SIDE_KEY = 'non-prophet-other-side';
+
+export function isOtherSideUnlocked(): boolean {
+  try {
+    if (localStorage.getItem(OTHER_SIDE_KEY) === '1') return true;
+    return loadHall().some((h) => h.ending === 'fraud' || h.ending === 'indicted' || h.ending === 'takeover' || h.otherSide);
+  } catch {
+    return false;
+  }
+}
 
 export function loadHall(): HallEntry[] {
   try {
@@ -196,6 +215,8 @@ export interface State {
   ending: EndingId | null;
   ngPlus: boolean;
   showLedger: boolean;
+  otherSide: boolean;
+  rival: RivalChurch | null;
   lastSaved: number;
 }
 
@@ -336,6 +357,8 @@ function fresh(ngPlus = false, showLedger = false): State {
     ending: null,
     ngPlus,
     showLedger,
+    otherSide: false,
+    rival: null,
     lastSaved: Date.now(),
   };
 }
@@ -438,7 +461,7 @@ export function computeStats(s: State): Stats {
   st.churn = s.congregation * ((1 - f) * 0.003 + Math.max(0, 0.2 - s.oratory / 100) * 0.004) * (loyal ? 0.5 : 1) * (s.buzz <= -2 ? 1.4 : 1);
   const soulsBonus = 1 + Math.log10(1 + s.souls) * 0.15;
   st.growth =
-    s.congregation < st.capacity ? st.attraction * bt.attractionMult * (0.5 + f) * soulsBonus * st.graceMult * st.oratoryMult * (1 + s.buzz * 0.06) : 0;
+    s.congregation < st.capacity ? st.attraction * bt.attractionMult * (s.otherSide ? 1 + s.temptation * 0.004 : 1) * (0.5 + f) * soulsBonus * st.graceMult * st.oratoryMult * (1 + s.buzz * 0.06) : 0;
 
   // Temptation: fed by greed, heat and a bad ledger; starved by faith and ministry. Units: points/s.
   const greed = st.pastoralCount * 0.01 + s.cut * 0.08 + (has(s, 'lowplaces') ? 0.01 : 0);
@@ -447,7 +470,7 @@ export function computeStats(s: State): Stats {
   st.temptationDrift = 0.007 + greed + sin - virtue;
   if (has(s, 'shepherd') && st.temptationDrift > 0) st.temptationDrift *= 0.5;
   // Passive drain is a trickle; the real losses arrive as exodus events with a story attached.
-  st.soulDrain = s.souls * (s.temptation / 100) * 0.0004;
+  st.soulDrain = s.otherSide ? 0 : s.souls * (s.temptation / 100) * 0.0004;
   st.backslidePerSec = s.faith < BACKSLIDE_FAITH ? s.souls * ((BACKSLIDE_FAITH - s.faith) / 100) * 0.004 : 0;
   // Higher skill rusts faster, especially when you let staff do all the talking.
   const staffFactor = 1 + Math.min(2, Math.log10(1 + st.autoTaps));
@@ -661,7 +684,7 @@ class Game {
       if (s.bankruptSecs <= 0.1) this.warnedBankrupt = false;
     }
 
-    if (s.temptation >= 99.9) {
+    if (!s.otherSide && s.temptation >= 99.9) {
       s.takeoverSecs += dt;
       if (s.takeoverSecs >= 1.5 && !this.warnedTakeover) {
         this.warnedTakeover = true;
@@ -685,6 +708,19 @@ class Game {
     } else {
       s.emptySecs = Math.max(0, s.emptySecs - dt * 2);
       if (s.emptySecs <= 0.1) this.warnedEmpty = false;
+    }
+
+    // Rival neighbor church grows across the highway in "The Other Side" mode.
+    if (s.otherSide && s.rival) {
+      const grow = (0.06 + Math.log10(1 + s.rival.flock) * 0.14) * dt;
+      s.rival.flock = Math.min(25_000, s.rival.flock + grow);
+      s.rival.faith = clamp(s.rival.faith + (74 - s.rival.faith) * 0.005 * dt, 15, 95);
+    }
+
+    // Satirical Year-10 "Collection Plate" one-time preview prompt.
+    if (st.year >= 10 && !cosmetics.s.plateShown && !s.modal) {
+      s.modal = { kind: 'plate_pitch' };
+      return;
     }
 
     for (const [yr, text] of AGING) {
@@ -1677,6 +1713,59 @@ class Game {
 
   // ---------- ending ----------
 
+  get otherSideUnlocked(): boolean {
+    void this.s.ended;
+    return this.s.otherSide || isOtherSideUnlocked();
+  }
+
+  poachCost(move: PoachMove): number {
+    return Math.max(move.minCost, Math.round(Math.max(this.stats.gross, 1) * move.costSecs));
+  }
+
+  canPoach(move: PoachMove): boolean {
+    if (!this.s.otherSide || !this.s.rival || this.s.ended || this.s.modal) return false;
+    if (this.s.rival.flock < 10) return false;
+    if (this.cooldownLeft(`poach_${move.id}`) > 0) return false;
+    return this.s.cash >= this.poachCost(move);
+  }
+
+  poachRival(move: PoachMove): string | null {
+    const s = this.s;
+    if (!this.canPoach(move) || !s.rival) return null;
+    const cost = this.poachCost(move);
+    if (!this.cooldownOk(`poach_${move.id}`, move.cooldown)) return null;
+    s.cash -= cost;
+    const stolen = Math.max(2, Math.round(s.rival.flock * move.stealPct));
+    s.rival.flock = Math.max(5, s.rival.flock - stolen);
+    s.rival.faith = clamp(s.rival.faith - 8, 15, 95);
+    s.rival.stolenTotal += stolen;
+    const bonusSouls = stolen * (12 + this.stats.soulsPerTap * 2);
+    this.apply({
+      congregation: stolen,
+      souls: bonusSouls,
+      heat: move.heat,
+      ledger: move.ledger,
+      temptation: move.temptation,
+      harmed: Math.ceil(stolen * 0.15),
+    });
+    sound.buy();
+    sound.scandal();
+    this.post(`🔱 ${move.name} vs ${s.rival.name}: ${move.line} (+${stolen} poached · +${Math.round(bonusSouls).toLocaleString()} souls)`);
+    return `+${stolen} poached!`;
+  }
+
+  plantSeedPreview() {
+    cosmetics.plantSeed(this.displayName);
+    this.s.modal = null;
+    this.post('💌 You planted a symbolic $0.99 seed! Unlocked the Megachurch Neon Halo & your official Thank-You Note (Pastor → Blessings).');
+  }
+
+  passCollectionPlate() {
+    cosmetics.passPlate();
+    this.s.modal = null;
+    this.post('The usher makes eye contact for one beat too long, then quietly moves to row four. (Blessings Store is always open under Pastor → Blessings.)');
+  }
+
   get canRetire(): boolean {
     return !this.s.ended && this.stats.year >= RETIRE_YEAR;
   }
@@ -1709,9 +1798,19 @@ class Game {
       personal: Math.round(this.netWorth),
       years: Math.floor(this.stats.year),
       scandals: s.scandals,
+      otherSide: s.otherSide,
+      blessed: cosmetics.s.supporter,
       at: Date.now(),
     });
+    if (s.ending === 'fraud' || s.ending === 'indicted' || s.ending === 'takeover') {
+      try {
+        localStorage.setItem(OTHER_SIDE_KEY, '1');
+      } catch {
+        // ignore
+      }
+    }
     localStorage.setItem(HALL_KEY, JSON.stringify(hall.slice(0, 20)));
+    void submitScore(hall[0]);
     this.save();
   }
 
@@ -1730,6 +1829,7 @@ class Game {
     const s = this.s;
     const rich = s.lifetimeCash >= RICH_THRESHOLD;
     const skimmed = this.netWorth >= SKIM_THRESHOLD;
+    if (s.otherSide) return s.ledger >= 400 && !skimmed ? 'redeemed' : 'overlord';
     if (s.scandals >= 3 || (s.scandals >= 2 && s.ledger <= LEDGER_BAD * 2)) return 'fraud';
     if (s.ledger >= LEDGER_GOOD && !skimmed) return rich && s.ledger >= LEDGER_REAL_DEAL ? 'realdeal' : 'saint';
     if (s.ledger <= LEDGER_BAD || skimmed) return 'televangelist';
@@ -1740,7 +1840,7 @@ class Game {
     return ENDINGS.find((e) => e.id === this.s.ending);
   }
 
-  bornAgain(showLedger: boolean) {
+  bornAgain(showLedger: boolean, otherSide = false) {
     const { title, pastorName, perks, bestBoomTaps, bestBoomSouls, bestCps } = this.s;
     Object.assign(this.s, fresh(true, showLedger));
     this.s.title = title;
@@ -1749,11 +1849,22 @@ class Game {
     this.s.bestBoomTaps = bestBoomTaps;
     this.s.bestBoomSouls = bestBoomSouls;
     this.s.bestCps = bestCps;
+    this.s.otherSide = otherSide;
+    if (otherSide) {
+      const nb = pick(NEIGHBOR_CHURCHES);
+      this.s.churchName = pick(OTHER_SIDE_NAMES);
+      this.s.temptation = 20;
+      this.s.rival = { name: nb.name, pastor: nb.pastor, flock: 65, faith: 74, stolenTotal: 0 };
+    }
     this.s.modal = null;
     this.warnedBankrupt = false;
     this.warnedTakeover = false;
     this.warnedEmpty = false;
-    this.post(`You wake up. You are young again. You remember everything. ${this.s.churchName} opens its doors.`);
+    if (otherSide && this.s.rival) {
+      this.post(`🔱 You crossed the highway. ${this.s.churchName} opens its doors right across from ${this.s.rival.name} (${this.s.rival.pastor}). Poach their flock!`);
+    } else {
+      this.post(`You wake up. You are young again. You remember everything. ${this.s.churchName} opens its doors.`);
+    }
     this.save();
   }
 

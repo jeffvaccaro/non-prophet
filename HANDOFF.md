@@ -179,11 +179,38 @@ reads at the end.
     - Replaced passive `log10(capacity)` tier flipping with explicit venue
       upgrades (**Strip-Mall Storefront → Neighborhood Chapel → Brick Community
       Church → The Megachurch → Global Campus**).
-    - Each tier has a **Move up** card in **Build → Church** with live
-      Congregation, Oratory/Chair, and Cash checklist, lifts fire-code seating
-      caps (`120 → 480 → 1,800 → 8,000 → unlimited`), unlocks higher-tier Church
-      items, adds base seating & draw bonus, and upgrades Sanctuary art + organ
-      richness. Legacy saves auto-migrate and self-repair on load.
+    - Earned 5-tier Church Building progression (`BUILDING_TIERS`), 4 lose
+      conditions, churchy audio, swoopers, VIP SUV, residence art, and GitHub
+      Pages auto-deploy at https://jeffvaccaro.github.io/non-prophet/.
+
+### Session 2 (Wave 3) — Dec 15, 2026 ("The Other Side", Leaderboard, Blessings Store)
+25. **New Game+ — "The Other Side" (Rival Mode):**
+    - Unlocks permanently after ending a life as **The Fraud**, **The
+      Indictment**, or **Hostile Takeover** (launchable from the Reckoning
+      screen or Pastor → Profile).
+    - Run the flashy rival dome across the highway against an AI neighbor church
+      (`Pastor Ruth`, `Rev. Miller`, `Sister Alvarez`, `Pastor Okafor`), with 3
+      live poaching Exodus moves (`Highway Billboard`, `Counter-Program`, `Poach
+      Band`), crimson-obsidian theme, Temptation boosting draw instead of
+      draining/taking over, and 2 bespoke endings (**Regional Vice President**
+      and **The Prodigal Rival**).
+26. **Shared Leaderboard + Shareable Result Cards + Backend Kit:**
+    - Added **Pastor → Board** (`src/components/Leaderboard.svelte`,
+      `src/game/leaderboard.ts`) with 5 categories (*Most Saved*, *Real Deals*,
+      *Most Kept*, *Most Lost*, *Fastest Crash*), Weekly / All-Time toggle,
+      anonymous device ID, local + community-seeded fallback, and one-click
+      clipboard **Share** cards on Reckoning, Hall of Pastors, and Leaderboard.
+    - Added plug-and-play backend templates in `backend/` (`supabase-schema.sql`,
+      `cloudflare-worker.ts`, `README.md`) wired to GitHub Actions env vars.
+27. **Blessings Store & Year-10 Collection Plate (Zero Pay-to-Win):**
+    - Added **Pastor → Blessings** (`src/components/Blessings.svelte`,
+      `src/game/cosmetics.svelte.ts`) with live-equipping **Halo Styles**
+      (Classic, Megachurch Neon, Sunburst Crown, Stained-Glass Prism),
+      **Pitchfork Skins** (Crimson, 24K Gold, Executive Obsidian), **Sanctuary
+      Accent Themes** (Warm Gold, Midnight Stained Glass, Red Velvet), and the
+      satirical **Genuine Thank-You Note** certificate (`✨` badge).
+    - Added one-time Year-10 satirical **Collection Plate** modal (free preview
+      unlock for friends; `checkoutUrl` ready for Stripe later).
 
 Things Jeff said no to or that got reverted:
 - Shortening the lifespan below 50 years.
@@ -266,23 +293,15 @@ Prioritized next steps:
 1. **Generate `public/art/home4.jpg` ("The Compound")** once image-generation
    quota resets and add `4: `${artBase}home4.jpg`` to `homeArt` in
    `Pastor.svelte` (currently uses a matching Art Deco SVG fallback).
-2. **Full human playthrough (Year 1 → Reckoning)** — feel out late-game pacing
-   with the earned Building Tiers, lose-state balance, tightened Oratory curve,
-   and audio mix at `1×` speed.
-3. **Prestige & New Game+ depth ("The Other Side").** Spiritual Gifts and
-   visible-Ledger toggle exist; nothing yet makes a *second life* feel
-   mechanically distinct. Proposal on the table: after a Fraud/Indicted ending,
-   unlock **The Other Side** (play the rival across the highway; exodus events
-   become your moves against an AI pastor).
-4. **Shared leaderboard.** Smallest viable backend: Supabase or Cloudflare
-   Worker with one table matching `HallEntry` (name, church, ending, souls,
-   lost, lives, harmed, personal, years, scandals), anonymous device id, weekly
-   boards for Most Saved / Most Lost / Most Kept / Real Deals.
-5. **Monetization.** Free through ~Year 10, then "The Collection Plate comes
-   around once" ($0.99 one-time forever unlock framed like seed faith) +
-   optional cosmetic **Blessings Store** (halo styles, steeple skins, thank-you
-   note). Hard rule: **never sell Grace, souls, or cash.**
-6. **Mobile packaging (Capacitor).** Wrap for iOS/Android, tune safe-area /
+2. **Plug in a live Supabase or Cloudflare D1 backend** using `backend/README.md`
+   to flip the Shared Leaderboard from seeded/local mode to live cross-friend
+   global rankings.
+3. **Full human playthrough (Year 1 → Reckoning + The Other Side)** — feel out
+   late-game pacing, poaching balance, and cosmetics on the live link.
+4. **Live Stripe checkout (optional)** — add Stripe Payment Link URLs to
+   `COSMETICS` in `src/game/cosmetics.svelte.ts` whenever ready to move out of
+   Free Preview mode.
+5. **Mobile packaging (Capacitor).** Wrap for iOS/Android, tune safe-area /
    haptic feedback on taps & Boom PBs, add local push notifications for offline
    collection / inbox letters, and audit touch targets on real phones.
 

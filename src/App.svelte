@@ -7,10 +7,13 @@
   import ItemList from './components/ItemList.svelte';
   import Mail from './components/Mail.svelte';
   import Pastor from './components/Pastor.svelte';
+  import Leaderboard from './components/Leaderboard.svelte';
+  import Blessings from './components/Blessings.svelte';
   import Modal from './components/Modal.svelte';
   import Toasts from './components/Toasts.svelte';
   import type { Category } from './game/types';
   import { ui } from './game/ui.svelte';
+  import { cosmetics } from './game/cosmetics.svelte';
   import { DILEMMAS, EVENTS, ITEMS, SERMONS } from './game/content';
   import { money } from './game/format';
 
@@ -30,7 +33,7 @@
   });
 </script>
 
-<div class="app">
+<div class="app theme-{cosmetics.s.theme}" class:other-side={game.s.otherSide}>
   <div class="stage">
     <Header />
     <Sanctuary />
@@ -66,7 +69,7 @@
           onclick={() => game.preach()}
           disabled={game.s.ended}
         >
-          {pev?.kind === 'hotmic' ? 'HOT MIC!' : pev?.kind === 'silence' ? 'Shhh…' : 'Preach'}
+          {pev?.kind === 'hotmic' ? 'HOT MIC!' : pev?.kind === 'silence' ? 'Shhh…' : game.s.otherSide ? 'Pitch' : 'Preach'}
         </button>
       </div>
     </div>
@@ -90,7 +93,18 @@
         <p class="cat-note">{notes[ui.spend]}</p>
         <ItemList category={ui.spend} />
       {:else if ui.tab === 'pastor'}
-        <Pastor />
+        <div class="subtabs">
+          <button class:on={ui.pastor === 'profile'} onclick={() => (ui.pastor = 'profile')}>Profile</button>
+          <button class:on={ui.pastor === 'board'} onclick={() => (ui.pastor = 'board')}>Board</button>
+          <button class:on={ui.pastor === 'blessings'} onclick={() => (ui.pastor = 'blessings')}>Blessings</button>
+        </div>
+        {#if ui.pastor === 'profile'}
+          <Pastor />
+        {:else if ui.pastor === 'board'}
+          <Leaderboard />
+        {:else}
+          <Blessings />
+        {/if}
       {:else}
         <Mail />
       {/if}

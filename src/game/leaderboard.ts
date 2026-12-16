@@ -1,0 +1,375 @@
+import type { EndingId } from './types';
+import { ENDINGS } from './content';
+
+export type BoardCategory = 'saved' | 'lost' | 'kept' | 'realdeals' | 'crash';
+export type BoardPeriod = 'weekly' | 'alltime';
+
+export interface BoardRow {
+  id: string;
+  deviceId?: string;
+  name: string;
+  church: string;
+  ending: EndingId;
+  souls: number;
+  soulsLost: number;
+  lives: number;
+  harmed: number;
+  personal: number;
+  years: number;
+  scandals: number;
+  otherSide?: boolean;
+  blessed?: boolean;
+  at: number;
+  isYou?: boolean;
+}
+
+const DEVICE_KEY = 'non-prophet-device';
+const HALL_KEY = 'non-prophet-hall';
+
+export function getDeviceId(): string {
+  try {
+    let id = localStorage.getItem(DEVICE_KEY);
+    if (!id) {
+      id = 'np_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem(DEVICE_KEY, id);
+    }
+    return id;
+  } catch {
+    return 'np_anon';
+  }
+}
+
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, '') || '';
+const SUPABASE_ANON = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || '';
+const WORKER_API = (import.meta.env.VITE_LEADERBOARD_API as string | undefined)?.replace(/\/$/, '') || '';
+
+export const isRemoteLeaderboardConfigured = Boolean((SUPABASE_URL && SUPABASE_ANON) || WORKER_API);
+
+const now = Date.now();
+const DAY = 86_400_000;
+
+/** Curated satirical community benchmark entries shown alongside your local runs until a live backend is connected. */
+const SEED_ROWS: BoardRow[] = [
+  {
+    id: 'seed-1',
+    name: 'Bishop Chet Vance',
+    church: 'The Glory Dome',
+    ending: 'televangelist',
+    souls: 1_840_000,
+    soulsLost: 62_400,
+    lives: 42,
+    harmed: 3_180,
+    personal: 24_600_000,
+    years: 58,
+    scandals: 2,
+    at: now - 1.2 * DAY,
+  },
+  {
+    id: 'seed-2',
+    name: 'Mother Evelyn Grace',
+    church: 'The Well (A Church)',
+    ending: 'realdeal',
+    souls: 412_000,
+    soulsLost: 120,
+    lives: 14_820,
+    harmed: 0,
+    personal: 148_000,
+    years: 61,
+    scandals: 0,
+    blessed: true,
+    at: now - 2.1 * DAY,
+  },
+  {
+    id: 'seed-3',
+    name: 'Apostle Rex Thunder',
+    church: 'Triumph & Thunder World Outreach',
+    ending: 'fraud',
+    souls: 3_920_000,
+    soulsLost: 485_000,
+    lives: 19,
+    harmed: 9_440,
+    personal: 61_200_000,
+    years: 52,
+    scandals: 4,
+    at: now - 0.8 * DAY,
+  },
+  {
+    id: 'seed-4',
+    name: 'Sister Miriam',
+    church: 'New Dawn Fellowship',
+    ending: 'saint',
+    souls: 98_500,
+    soulsLost: 0,
+    lives: 6_340,
+    harmed: 0,
+    personal: 12_400,
+    years: 64,
+    scandals: 0,
+    at: now - 4.0 * DAY,
+  },
+  {
+    id: 'seed-5',
+    name: 'Dr. Sterling Pike',
+    church: 'Abundance Chapel International',
+    ending: 'indicted',
+    souls: 615_000,
+    soulsLost: 118_000,
+    lives: 8,
+    harmed: 2_190,
+    personal: 8_950_000,
+    years: 11,
+    scandals: 3,
+    at: now - 0.4 * DAY,
+  },
+  {
+    id: 'seed-6',
+    name: 'Rev. Dusty Carmichael',
+    church: 'The Velvet Dome Experience',
+    ending: 'overlord',
+    souls: 2_450_000,
+    soulsLost: 890_000,
+    lives: 12,
+    harmed: 7_820,
+    personal: 38_400_000,
+    years: 55,
+    scandals: 2,
+    otherSide: true,
+    at: now - 3.3 * DAY,
+  },
+  {
+    id: 'seed-7',
+    name: 'Brother Dale Jr.',
+    church: 'Overflow Church',
+    ending: 'foreclosed',
+    souls: 24_200,
+    soulsLost: 4_100,
+    lives: 95,
+    harmed: 140,
+    personal: 4_200,
+    years: 5,
+    scandals: 1,
+    at: now - 1.9 * DAY,
+  },
+  {
+    id: 'seed-8',
+    name: 'Pastor Brenda Holloway',
+    church: 'Harvest Victory Center',
+    ending: 'mediocrity',
+    souls: 184_000,
+    soulsLost: 9_800,
+    lives: 410,
+    harmed: 62,
+    personal: 295_000,
+    years: 59,
+    scandals: 0,
+    at: now - 12 * DAY,
+  },
+  {
+    id: 'seed-9',
+    name: 'Prophetess Leona Bright',
+    church: 'Blessed & Highly Favored Center',
+    ending: 'takeover',
+    souls: 890_000,
+    soulsLost: 312_000,
+    lives: 5,
+    harmed: 4_110,
+    personal: 14_300_000,
+    years: 16,
+    scandals: 2,
+    at: now - 2.6 * DAY,
+  },
+  {
+    id: 'seed-10',
+    name: 'Elder Marcus Vance',
+    church: 'Greater Works Global',
+    ending: 'realdeal',
+    souls: 740_000,
+    soulsLost: 440,
+    lives: 22_900,
+    harmed: 0,
+    personal: 210_000,
+    years: 63,
+    scandals: 0,
+    blessed: true,
+    at: now - 18 * DAY,
+  },
+];
+
+function isLossEnding(id: EndingId): boolean {
+  return Boolean(ENDINGS.find((e) => e.id === id)?.loss);
+}
+
+function loadLocalRows(): BoardRow[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HALL_KEY) ?? '[]') as Partial<BoardRow>[];
+    const dev = getDeviceId();
+    return raw.map((h, i) => ({
+      id: `local-${h.at ?? i}`,
+      deviceId: dev,
+      name: h.name ?? 'Pastor',
+      church: h.church ?? 'New Dawn Fellowship',
+      ending: (h.ending ?? 'mediocrity') as EndingId,
+      souls: h.souls ?? 0,
+      soulsLost: h.soulsLost ?? 0,
+      lives: h.lives ?? 0,
+      harmed: h.harmed ?? 0,
+      personal: h.personal ?? 0,
+      years: h.years ?? 1,
+      scandals: h.scandals ?? 0,
+      otherSide: h.otherSide,
+      blessed: h.blessed,
+      at: h.at ?? Date.now(),
+      isYou: true,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function sortBoardRows(rows: BoardRow[], cat: BoardCategory, period: BoardPeriod): BoardRow[] {
+  const cutoff = period === 'weekly' ? Date.now() - 7 * DAY : 0;
+  let filtered = rows.filter((r) => r.at >= cutoff);
+  if (cat === 'crash') {
+    filtered = filtered.filter((r) => isLossEnding(r.ending));
+    filtered.sort((a, b) => a.years - b.years || b.scandals - a.scandals);
+  } else if (cat === 'saved') {
+    filtered.sort((a, b) => b.souls - a.souls);
+  } else if (cat === 'lost') {
+    filtered.sort((a, b) => b.soulsLost - a.soulsLost);
+  } else if (cat === 'kept') {
+    filtered.sort((a, b) => b.personal - a.personal);
+  } else {
+    // realdeals: lives changed, prioritizing non-skimmers / positive outcomes
+    filtered.sort((a, b) => b.lives - a.lives || a.harmed - b.harmed);
+  }
+  return filtered.slice(0, 25);
+}
+
+export async function fetchLeaderboard(cat: BoardCategory, period: BoardPeriod): Promise<{ rows: BoardRow[]; remote: boolean }> {
+  const local = loadLocalRows();
+  const dev = getDeviceId();
+
+  if (SUPABASE_URL && SUPABASE_ANON) {
+    try {
+      const orderMap: Record<BoardCategory, string> = {
+        saved: 'souls.desc',
+        lost: 'souls_lost.desc',
+        kept: 'personal.desc',
+        realdeals: 'lives.desc',
+        crash: 'years.asc',
+      };
+      const filters: string[] = [`order=${orderMap[cat]}`, 'limit=25'];
+      if (period === 'weekly') filters.push(`created_at=gte.${new Date(Date.now() - 7 * DAY).toISOString()}`);
+      if (cat === 'crash') filters.push('ending=in.(indicted,foreclosed,takeover,abandoned)');
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/leaderboard?select=*&${filters.join('&')}`, {
+        headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` },
+      });
+      if (res.ok) {
+        const data = (await res.json()) as Record<string, unknown>[];
+        const rows: BoardRow[] = data.map((d) => ({
+          id: String(d.id),
+          deviceId: String(d.device_id ?? ''),
+          name: String(d.name ?? 'Pastor'),
+          church: String(d.church ?? ''),
+          ending: String(d.ending ?? 'mediocrity') as EndingId,
+          souls: Number(d.souls ?? 0),
+          soulsLost: Number(d.souls_lost ?? 0),
+          lives: Number(d.lives ?? 0),
+          harmed: Number(d.harmed ?? 0),
+          personal: Number(d.personal ?? 0),
+          years: Number(d.years ?? 1),
+          scandals: Number(d.scandals ?? 0),
+          otherSide: Boolean(d.other_side),
+          blessed: Boolean(d.blessed),
+          at: new Date(String(d.created_at ?? Date.now())).getTime(),
+          isYou: String(d.device_id ?? '') === dev,
+        }));
+        return { rows, remote: true };
+      }
+    } catch {
+      // fall through to local + seed board
+    }
+  } else if (WORKER_API) {
+    try {
+      const res = await fetch(`${WORKER_API}/scores?board=${cat}&period=${period}`);
+      if (res.ok) {
+        const data = (await res.json()) as BoardRow[];
+        return { rows: data.map((r) => ({ ...r, isYou: r.deviceId === dev })), remote: true };
+      }
+    } catch {
+      // fall through
+    }
+  }
+
+  return { rows: sortBoardRows([...local, ...SEED_ROWS], cat, period), remote: false };
+}
+
+export async function submitScore(entry: Omit<BoardRow, 'id' | 'isYou'>): Promise<void> {
+  const deviceId = getDeviceId();
+  if (SUPABASE_URL && SUPABASE_ANON) {
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/leaderboard`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON,
+          Authorization: `Bearer ${SUPABASE_ANON}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify({
+          device_id: deviceId,
+          name: entry.name.slice(0, 48),
+          church: entry.church.slice(0, 48),
+          ending: entry.ending,
+          souls: Math.round(entry.souls),
+          souls_lost: Math.round(entry.soulsLost),
+          lives: Math.round(entry.lives),
+          harmed: Math.round(entry.harmed),
+          personal: Math.round(entry.personal),
+          years: Math.max(1, Math.round(entry.years)),
+          scandals: Math.round(entry.scandals),
+          other_side: Boolean(entry.otherSide),
+          blessed: Boolean(entry.blessed),
+        }),
+      });
+    } catch {
+      // offline or blocked; local Hall of Pastors still keeps it
+    }
+  } else if (WORKER_API) {
+    try {
+      await fetch(`${WORKER_API}/scores`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...entry, deviceId }),
+      });
+    } catch {
+      // ignore offline
+    }
+  }
+}
+
+/** Build a Wordle-style copyable summary card for group chats. */
+export function buildShareText(entry: {
+  name: string;
+  church: string;
+  ending: EndingId;
+  souls: number;
+  soulsLost: number;
+  lives: number;
+  harmed: number;
+  personal: number;
+  years: number;
+  otherSide?: boolean;
+}): string {
+  const end = ENDINGS.find((e) => e.id === entry.ending);
+  const title = end?.title ?? entry.ending;
+  const icon = entry.otherSide ? '🔱' : end?.loss ? '🚨' : entry.ending === 'realdeal' || entry.ending === 'saint' ? '😇' : '⛪';
+  const fmtN = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
+  return [
+    `${icon} Non-Prophet — ${entry.name} of ${entry.church}`,
+    `Ending: ${title} (Year ${entry.years})${entry.otherSide ? ' [The Other Side]' : ''}`,
+    `✨ ${fmtN(entry.souls)} "saved" · 💚 ${Math.round(entry.lives).toLocaleString()} lives changed · 🔥 ${Math.round(entry.harmed).toLocaleString()} harmed`,
+    `💰 $${fmtN(entry.personal)} kept personally`,
+    `Play: https://jeffvaccaro.github.io/non-prophet/`,
+  ].join('\n');
+}

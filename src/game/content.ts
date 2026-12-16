@@ -2008,6 +2008,102 @@ export const ENDINGS: Ending[] = [
       'No scandal, no headline, no choir — just an empty strip-mall storefront with a faded "ALL WELCOME" decal peeling off the glass.',
     ],
   },
+  {
+    id: 'overlord',
+    title: 'Regional Vice President',
+    lines: [
+      'You took the pitchfork, built the shinier dome across the highway, and systematically drained every honest chapel in three counties.',
+      'The man in the very good suit meets you before St. Peter even finishes opening the book. He has a corner office waiting and a company car with heated seats.',
+      '"Best numbers since the nineties," he says, shaking your hand. "We\'re giving you the whole tri-state region."',
+      'St. Peter does not argue. He simply marks a neat red arrow in the margin pointing straight down.',
+    ],
+  },
+  {
+    id: 'redeemed',
+    title: 'The Prodigal Rival',
+    lines: [
+      'You signed up for The Other Side, took the flashy highway logo, and somehow spent the next fifty years feeding people and refusing to skim a dime.',
+      'The man in the very good suit is visibly furious. "You had the fog machine! You had the billboards! You ran a FREE CLINIC out of my franchise?!"',
+      'St. Peter puts down his pen and laughs until his glasses fog up.',
+      '"Honestly," he says, swinging the gate wide open, "taking their lease and turning it into a shelter might be my favorite move of the century."',
+    ],
+  },
+];
+
+export const OTHER_SIDE_NAMES = [
+  'The Velvet Dome Experience',
+  'Apex Kingdom Pavilion',
+  'Laser Cross Arena',
+  'Prosperity Heights Live',
+  'Elevation Empire Church',
+  'The Highway Megaplex',
+];
+
+export const NEIGHBOR_CHURCHES: { name: string; pastor: string }[] = [
+  { name: "St. Jude's Community Chapel", pastor: 'Pastor Ruth' },
+  { name: 'Grace Valley Fellowship', pastor: 'Rev. Miller' },
+  { name: 'Little Brick Church on Elm', pastor: 'Sister Alvarez' },
+  { name: 'First Open Door Parish', pastor: 'Pastor Okafor' },
+];
+
+export interface PoachMove {
+  id: 'billboard' | 'broadcast' | 'worship';
+  name: string;
+  icon: string;
+  desc: string;
+  costSecs: number;
+  minCost: number;
+  cooldown: number;
+  stealPct: number;
+  heat: number;
+  ledger: number;
+  temptation: number;
+  line: string;
+}
+
+export const POACH_MOVES: PoachMove[] = [
+  {
+    id: 'billboard',
+    name: 'Highway Billboard',
+    icon: '🪧',
+    desc: 'Giant LED sign right outside their parking lot: "FREE ESPRESSO & SHORTER SERMONS."',
+    costSecs: 18,
+    minCost: 60,
+    cooldown: 35,
+    stealPct: 0.08,
+    heat: 4,
+    ledger: -10,
+    temptation: 3,
+    line: 'Half their 9 AM crowd took the left turn into your lot instead.',
+  },
+  {
+    id: 'broadcast',
+    name: 'Counter-Program',
+    icon: '📺',
+    desc: 'Run a slick local TV ad during their service promising "Miracles in 45 Minutes or Less."',
+    costSecs: 45,
+    minCost: 350,
+    cooldown: 75,
+    stealPct: 0.14,
+    heat: 9,
+    ledger: -22,
+    temptation: 6,
+    line: 'Their back three rows are now sitting under your purple stage lights.',
+  },
+  {
+    id: 'worship',
+    name: 'Poach Band',
+    icon: '🎸',
+    desc: "Double their worship leader's salary and throw in a fog machine.",
+    costSecs: 95,
+    minCost: 1500,
+    cooldown: 140,
+    stealPct: 0.24,
+    heat: 16,
+    ledger: -40,
+    temptation: 10,
+    line: 'Three guys named Josh just walked across the highway median with their acoustic guitars.',
+  },
 ];
 
 export const HOT_MICS = [

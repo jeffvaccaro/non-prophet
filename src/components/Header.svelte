@@ -1,6 +1,7 @@
 <script lang="ts">
   import { game, MAX_FORCED_STRIKES } from '../game/state.svelte';
   import { BUY_SOUNDS, sound, type BuySoundId } from '../game/sound';
+  import { cosmetics } from '../game/cosmetics.svelte';
   import { fmt, money, pct, whole } from '../game/format';
 
   let audioOpen = $state(false);
@@ -27,6 +28,8 @@
 
   const s = $derived(game.s);
   const st = $derived(game.stats);
+  const forkStroke = $derived(cosmetics.s.fork === 'gold' ? '#f6d57a' : cosmetics.s.fork === 'chrome' ? '#cfd8e6' : '#e0564b');
+  const forkFace = $derived(cosmetics.s.fork === 'gold' ? '#614712' : cosmetics.s.fork === 'chrome' ? '#252932' : '#5a1d1d');
   const showEvil = $derived(s.soulsLost >= 1 || s.temptation >= 5);
   const totalSoulLoss = $derived(st.soulDrain + st.backslidePerSec);
   const soulLossLabel = $derived.by(() => {
@@ -50,7 +53,9 @@
 
 <header class="header" class:boom={st.booming}>
   <div class="church">
-    <span>{s.churchName}</span>
+    <span>
+      {s.churchName}{#if s.otherSide} <span class="other-pill">🔱 OTHER SIDE</span>{/if}
+    </span>
     <span class="church-right">
       <span class="age">Year {Math.floor(st.year)}</span>
       <span class="audio-wrap">
@@ -102,8 +107,24 @@
 
   <div class="souls-row">
     <div class="souls">
-      <svg class="halo" viewBox="0 0 60 60" aria-hidden="true">
-        <ellipse cx="30" cy="12" rx="18" ry="5" fill="none" stroke="#f6d57a" stroke-width="3" class="ring" />
+      <svg class="halo skin-{cosmetics.s.halo}" viewBox="0 0 60 60" aria-hidden="true">
+        {#if cosmetics.s.halo === 'crown'}
+          <path d="M13 15 L18 6 L24 12 L30 4 L36 12 L42 6 L47 15 Z" fill="none" stroke="#ffd86b" stroke-width="2.4" stroke-linejoin="round" class="ring" />
+        {:else if cosmetics.s.halo === 'neon'}
+          <ellipse cx="30" cy="12" rx="19" ry="5.5" fill="none" stroke="#5ef2ff" stroke-width="3.4" class="ring neon" />
+        {:else if cosmetics.s.halo === 'prism'}
+          <ellipse cx="30" cy="12" rx="19" ry="5.5" fill="none" stroke="url(#prismHalo)" stroke-width="3.4" class="ring prism" />
+          <defs>
+            <linearGradient id="prismHalo" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#ff6b9d" />
+              <stop offset="33%" stop-color="#ffd86b" />
+              <stop offset="66%" stop-color="#6ef2b8" />
+              <stop offset="100%" stop-color="#7aa2ff" />
+            </linearGradient>
+          </defs>
+        {:else}
+          <ellipse cx="30" cy="12" rx="18" ry="5" fill="none" stroke="#f6d57a" stroke-width="3" class="ring" />
+        {/if}
         <circle cx="30" cy="34" r="12" fill="#f1e9dc" opacity="0.9" />
         <path d="M14 58 q16 -22 32 0 z" fill="#f1e9dc" opacity="0.9" />
       </svg>
@@ -119,9 +140,9 @@
     </div>
     {#if showEvil}
       <div class="lost" title="Souls lost to low Faith (<30% backsliding), Temptation, or scandals. Preach & build Faith-regen to stop backsliding; Rebuke the Adversary or build Ministry to lower Temptation.">
-        <svg class="fork" viewBox="0 0 60 60" aria-hidden="true">
-          <path d="M30 58 V22 M18 8 V24 q12 10 24 0 V8 M30 6 V22" fill="none" stroke="#e0564b" stroke-width="4" stroke-linecap="round" />
-          <circle cx="30" cy="40" r="11" fill="#5a1d1d" />
+        <svg class="fork skin-{cosmetics.s.fork}" viewBox="0 0 60 60" aria-hidden="true">
+          <path d="M30 58 V22 M18 8 V24 q12 10 24 0 V8 M30 6 V22" fill="none" stroke={forkStroke} stroke-width="4" stroke-linecap="round" />
+          <circle cx="30" cy="40" r="11" fill={forkFace} />
           <path d="M22 34 l5 4 M38 34 l-5 4" stroke="#ffb3a7" stroke-width="2" />
         </svg>
         <div>
@@ -351,6 +372,31 @@
   }
   .strikes.final {
     color: #ff6a57;
+  }
+  .other-pill {
+    display: inline-block;
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #ffd0c7;
+    background: rgba(168, 34, 34, 0.45);
+    border: 1px solid rgba(224, 86, 75, 0.65);
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+  .ring.neon {
+    filter: drop-shadow(0 0 7px #5ef2ff);
+  }
+  .ring.prism {
+    filter: drop-shadow(0 0 7px #ff8fd2);
+  }
+  .fork.skin-gold {
+    filter: drop-shadow(0 0 5px rgba(246, 213, 122, 0.7));
+  }
+  .fork.skin-chrome {
+    filter: drop-shadow(0 0 4px rgba(190, 210, 240, 0.55));
   }
   .fork {
     animation: forkBob 2.6s ease-in-out infinite;

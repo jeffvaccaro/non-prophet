@@ -34,6 +34,34 @@ body {
   background: radial-gradient(ellipse at top, #241d17 0%, var(--bg) 60%);
 }
 
+/* Cosmetic Sanctuary Accent Themes (Blessings Store) */
+.app.theme-stained {
+  --bg: #0f131c;
+  --panel: #161d2b;
+  --panel-2: #1f293d;
+  --line: #2d3d5c;
+  --gold: #f0c75e;
+  --gold-dim: #96772a;
+}
+.app.theme-velvet {
+  --bg: #170e12;
+  --panel: #24141a;
+  --panel-2: #331c24;
+  --line: #4d2935;
+  --gold: #f0be59;
+  --gold-dim: #946825;
+}
+/* New Game+ "The Other Side" subtle crimson-obsidian accent */
+.app.other-side {
+  --line: #4f2524;
+  --gold-dim: #9e3d32;
+}
+.app.other-side .preach {
+  background: radial-gradient(circle at 35% 30%, #ff7a59, #a8241d 60%, #521010);
+  color: #fff3ee;
+  border-color: #ff6a57;
+}
+
 button {
   font: inherit;
   color: inherit;

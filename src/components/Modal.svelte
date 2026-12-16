@@ -1,6 +1,7 @@
 <script lang="ts">
   import { dilemmaById, game, GRACE_BONUS, MAX_FORCED_STRIKES, occasionById, sermonById } from '../game/state.svelte';
   import { COMEBACKS, STAGE_NAMES, TITLES } from '../game/content';
+  import { buildShareText } from '../game/leaderboard';
   import { money, whole } from '../game/format';
   import type { Tone } from '../game/types';
 
@@ -9,6 +10,31 @@
   let title = $state('Pastor');
   let titleOpen = $state(false);
   let showLedger = $state(true);
+  let shared = $state(false);
+
+  async function shareEnding() {
+    const s = game.s;
+    if (!s.ending) return;
+    const txt = buildShareText({
+      name: game.displayName,
+      church: s.churchName,
+      ending: s.ending,
+      souls: Math.round(s.souls),
+      soulsLost: Math.round(s.soulsLost),
+      lives: Math.round(s.lives),
+      harmed: Math.round(s.harmed),
+      personal: Math.round(game.netWorth),
+      years: Math.floor(game.stats.year),
+      otherSide: s.otherSide,
+    });
+    try {
+      await navigator.clipboard.writeText(txt);
+      shared = true;
+      setTimeout(() => (shared = false), 2000);
+    } catch {
+      prompt('Copy your Non-Prophet result:', txt);
+    }
+  }
 
   function randomName() {
     name = STAGE_NAMES[Math.floor(Math.random() * STAGE_NAMES.length)];
@@ -252,6 +278,24 @@
           <button class="primary" onclick={() => game.closeModal()}>Praise be</button>
         </div>
 
+      {:else if m.kind === 'plate_pitch'}
+        <div class="kicker">Year 10 · Special Offering</div>
+        <h2>The Collection Plate Comes Around.</h2>
+        <p>
+          You've made it a decade in the pulpit. In the spirit of complete transparency: Non-Prophet has
+          <b>no energy timers, no ads, and will never sell Grace, souls, or cash</b>. Buying your way to heaven
+          would defeat the entire joke.
+        </p>
+        <p>
+          In the full release, we ask once here to <b>plant a seed of $0.99</b>. Since you're playing the
+          friends web preview, it's <b>$0.00 today</b> — and planting a symbolic seed unlocks the
+          <b>Megachurch Neon Halo</b> plus a wildly unnecessary official Thank-You Note.
+        </p>
+        <div class="actions">
+          <button onclick={() => game.passCollectionPlate()}>Pass the plate along</button>
+          <button class="primary" onclick={() => game.plantSeedPreview()}>Plant a $0.99 seed (Free)</button>
+        </div>
+
       {:else if m.kind === 'reckoning'}
         {@const e = game.endingData!}
         {@const s = game.s}
@@ -285,7 +329,11 @@
           Next life, let me see the Ledger
         </label>
         <div class="actions">
-          <button class="primary" onclick={() => game.bornAgain(showLedger)}>{e.loss ? 'Start a new life' : 'Be born again'}</button>
+          <button onclick={shareEnding}>{shared ? '✓ Copied!' : '📋 Share'}</button>
+          {#if game.otherSideUnlocked}
+            <button class="crimson-btn" onclick={() => game.bornAgain(showLedger, true)}>🔱 Play The Other Side</button>
+          {/if}
+          <button class="primary" onclick={() => game.bornAgain(showLedger, false)}>{e.loss ? 'Start a new life' : 'Be born again'}</button>
         </div>
       {/if}
     </div>
@@ -530,6 +578,11 @@
     border: 1px solid rgba(224, 86, 75, 0.45);
     border-radius: 8px;
     padding: 8px 10px;
+  }
+  .crimson-btn {
+    background: #7c1f1f;
+    border-color: #c9473d;
+    color: #fff;
   }
   .scandal {
     border-color: var(--heat);
