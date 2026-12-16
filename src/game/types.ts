@@ -224,6 +224,16 @@ export interface RivalChurch {
   stolenTotal: number;
 }
 
+/** Concrete record of what the player actually did this life (for the dynamic Reckoning biography). */
+export interface Deeds {
+  toys: string[];
+  community: string[];
+  choices: string[];
+  apologies: number;
+  maxTier: number;
+  maxCut: number;
+}
+
 export interface Ending {
   id: EndingId;
   title: string;

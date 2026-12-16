@@ -14,7 +14,7 @@
     [0, 'Studio over the laundromat', 'The radiator talks. You talk back.'],
     [20_000, 'Starter home', 'Two bedrooms. One is the "study." The study is where the treadmill lives.'],
     [150_000, 'Suburban colonial', 'A pool. A boat you do not use. Neighbors who have stopped asking what you do.'],
-    [800_000, 'Gated estate', 'The gate has a guard. The guard has a Bible. He has not opened it.'],
+    [800_000, 'Gated estate', 'The gate has a guard. The guard has a copy of your hardcover book. He has not opened it.'],
     [4_000_000, 'The Compound', 'Three houses, a runway, a chapel that is a home theater. "For the ministry."'],
     [20_000_000, 'Undisclosed location', 'You are no longer sure which country you are in. Neither is the IRS.'],
   ] as const;
@@ -135,7 +135,7 @@
         <div class="truth">{Math.floor(s.harmed) === 1 ? 'person' : 'people'} actually harmed{#if st.harmPerSec > 0} · +{(st.harmPerSec * 60).toFixed(1)}/yr{/if}</div>
       </div>
     </div>
-    <div class="truth">Fed, housed, counseled, bled, or buried. These numbers do not appear on the Jumbotron. St. Peter reads them twice.</div>
+    <div class="truth">Fed, housed, counseled, bled, or buried. These numbers do not appear on the Jumbotron. The Gatekeeper reads them twice.</div>
   </div>
 
   <div class="card">

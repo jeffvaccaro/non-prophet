@@ -2,7 +2,6 @@
   import { dilemmaById, game, GRACE_BONUS, MAX_FORCED_STRIKES, occasionById, sermonById } from '../game/state.svelte';
   import { COMEBACKS, STAGE_NAMES, TITLES } from '../game/content';
   import { buildShareText } from '../game/leaderboard';
-  import { cosmetics } from '../game/cosmetics.svelte';
   import { ui } from '../game/ui.svelte';
   import { money, whole } from '../game/format';
   import type { Tone } from '../game/types';
@@ -200,7 +199,7 @@
         <p>{m.text}</p>
         {#if m.sub}<p class="sub">{m.sub}</p>{/if}
         <div class="actions">
-          <button class="primary" onclick={() => game.closeModal()}>Amen</button>
+          <button class="primary" onclick={() => game.closeModal()}>So be it</button>
         </div>
 
       {:else if m.kind === 'news'}
@@ -209,7 +208,7 @@
         <p>{m.text}</p>
         <p class="sub">{m.summary}</p>
         <div class="actions">
-          <button class="primary" onclick={() => game.closeModal()}>{m.scandal ? 'No comment' : 'Praise be'}</button>
+          <button class="primary" onclick={() => game.closeModal()}>{m.scandal ? 'No comment' : 'Magnificent'}</button>
         </div>
 
       {:else if m.kind === 'forgive'}
@@ -254,7 +253,7 @@
           <b>{m.grace} Grace</b>. You are, somehow, stronger than before.
         </p>
         <div class="actions">
-          <button class="primary" onclick={() => game.openComeback()}>Hallelujah</button>
+          <button class="primary" onclick={() => game.openComeback()}>Onward</button>
         </div>
 
       {:else if m.kind === 'comeback'}
@@ -277,7 +276,7 @@
           you there, which is either a tribute to your systems or a comment on your sermons.
         </p>
         <div class="actions">
-          <button class="primary" onclick={() => game.closeModal()}>Praise be</button>
+          <button class="primary" onclick={() => game.closeModal()}>Back to work</button>
         </div>
 
       {:else if m.kind === 'plate_pitch'}
@@ -302,10 +301,10 @@
       {:else if m.kind === 'reckoning'}
         {@const e = game.endingData!}
         {@const s = game.s}
-        <div class="kicker" class:loss-kicker={e.loss}>Year {Math.floor(game.stats.year)} · {e.loss ? 'Ministry Ended' : 'The Gates'}</div>
+        <div class="kicker" class:loss-kicker={e.loss}>Year {Math.floor(game.stats.year)} · {e.loss ? 'Movement Ended' : 'The Final Audit'}</div>
         <h2>{e.title}</h2>
         <p>
-          {#if e.loss}Your ministry ended early. Here is what it actually added up to:{:else}St. Peter is holding two books. One is a sticky note. The other takes both hands.{/if}
+          {#if e.loss}Your career ended early. Here is what it actually added up to:{:else}The Gatekeeper is holding two books. One is a sticky note. The other takes both hands.{/if}
         </p>
         <div class="book">
           <div class="sticky">
@@ -323,12 +322,9 @@
             {s.pastNames.length + 1} church{s.pastNames.length ? 'es' : ''}
           </div>
         </div>
-        <p class="sub">{#if e.loss}Your Spiritual Gifts carry into the next life.{:else}He sets the sticky note down without comment. He reads the other two numbers twice.{/if}</p>
+        <p class="sub">{#if e.loss}Your Spiritual Gifts carry into the next life.{:else}They set the sticky note down without comment, and read the other two numbers twice.{/if}</p>
         <div class="lines">
-          {#each e.lines as line}<p>{line}</p>{/each}
-          {#if cosmetics.hasPaidBlessing && !e.loss}
-            <p><em>"I also see you picked up a few earthly perks from the Blessings Store," St. Peter adds. "Very tasteful. Doesn't move the Ledger, though."</em></p>
-          {/if}
+          {#each game.reckoningLines as line}<p>{line}</p>{/each}
         </div>
         <label style="display:flex;gap:8px;align-items:center;font-size:0.85rem;margin-top:8px">
           <input type="checkbox" bind:checked={showLedger} style="width:auto;margin:0" />

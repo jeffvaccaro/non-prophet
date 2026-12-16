@@ -9,30 +9,30 @@
 
 ---
 
-## Phase 1 — Dynamic, Truthful Reckoning Biography
+## Phase 1 — Dynamic, Truthful Reckoning Biography ✅ DONE
 *Replace canned ending scripts with a real biography generated from the player's actual run.*
 
-- [ ] Track `deeds` on `State` (`src/game/state.svelte.ts`):
-  - `boughtToys: string[]` (which luxury items you actually purchased across the entire life, even across prestiges: `watch`, `parsonage`, `suvs`, `jet`, `yacht`)
-  - `builtCommunity: string[]` (which real community programs you actually funded: `soup`, `pantry`, `shelter`, `recovery`, `childcare`, `counsel`, `clinic`, `scholarship`, `hospital`)
-  - `notableChoices: string[]` (short deadpan memory tags recorded when you make memorable Dilemma/Inbox choices — e.g., `"turned down the developer to keep the pantry"`, `"signed the streaming docuseries"`, `"drove the kid to the hospital"`, `"funded Dale's garage seltzer"`)
-  - `apologies: number`, `maxTier: number`, `skimmedPeak: number`, `poachedCount` / `trapsTriggered`
-- [ ] Build `composeReckoningLines(s, ending, netWorth)` in `src/game/content.ts`:
-  - Dynamically weaves in **only** the actual toys you bought (never says *"Nice jet"* unless you owned a jet!), the actual community programs you built, up to 2–3 real dilemma moments from your run, your real apology/scandal count, and whether you skimmed the housing allowance.
-- [ ] Update `Modal.svelte` to display the dynamic Gatekeeper biography cleanly (for both full-life endings and early-loss endings).
-- [ ] Verify with `npm run check` and test multiple ending profiles.
+- [x] Track `deeds` on `State` (`src/game/state.svelte.ts`):
+  - `toys: string[]` (which luxury items you actually purchased across the entire life, even across prestiges: `watch`, `parsonage`, `suvs`, `jet`, `yacht`)
+  - `community: string[]` (which real community programs you actually funded: `soup`, `pantry`, `shelter`, `recovery`, `childcare`, `counsel`, `clinic`, `scholarship`, `hospital`)
+  - `choices: string[]` (short deadpan memory tags recorded when you make memorable Dilemma choices)
+  - `apologies: number`, `maxTier: number`, `maxCut: number`
+- [x] Build `composeReckoningLines(input)` in `src/game/content.ts`:
+  - Dynamically weaves in **only** the actual toys you bought (never says *"Nice jet"* unless you owned a jet!), the actual community programs you built, up to 2 real dilemma moments from your run, your real apology/scandal count, and whether you skimmed the housing allowance.
+- [x] Update `Modal.svelte` to display the dynamic Gatekeeper biography cleanly (for both full-life endings and early-loss endings).
+- [x] Verify with `npm run check` and `npm run build` (0 errors, 0 warnings).
 
 ---
 
-## Phase 2 — Universal "Spiritual Empire" Tone Pass
+## Phase 2 — Universal "Spiritual Empire" Tone Pass ✅ DONE
 *Broaden the satire beyond Christianity to prosperity movements, wellness gurus, stadium awakenings, and tax-exempt empires — keeping the heart, punch, and App-Store safety.*
 
-- [ ] Audit & generalize `src/game/content.ts`:
-  - Replace real Bible chapter/verse citations (`Malachi 3:10`, `Luke 6:38`, `Romans 13:1`, `Matthew 24:36`, etc.) with original satirical readings/aphorisms (*"The Principle of Overflow, Ch. 4"*, *"The Sacred Ledger, §12"*, *"Law of Magnetic Abundance, p. 11"*, *"Ancient Wisdom (Citation Needed)"*).
-  - Replace Christian-only proper nouns & references (`St. Peter` → **The Gatekeeper** / **The Final Audit**, `Easter` / `Christmas Eve` → **Spring Awakening** / **Winter Gala**, `Lutheran` → **the quiet fellowship across town**, `Bible` → **the Good Book / the Manifesto**, `Baptistry` → **The Renewal Pool**, `Christian beef jerky` → **artisanal blessed beef jerky**, `Jesus/Christ` specific phrasing if any).
-  - Keep the beloved *Non-Prophet* name, *Sanctuary*, *Souls*, *Halo*, *Adversary*, *Flock/Congregation*, and warm community-work heart intact!
-- [ ] Audit & update `src/components/Modal.svelte`, `Pastor.svelte`, `Header.svelte`, `Mail.svelte`, `Blessings.svelte`, and `src/game/devilContent.ts` (`Amen` / `Hallelujah` buttons → `So be it` / `Onward` / `Magnificent`, `St. Peter` → `The Gatekeeper`).
-- [ ] Verify zero awkward phrasing remains and `npm run check` passes.
+- [x] Audit & generalize `src/game/content.ts`:
+  - Replaced all 56 real Bible chapter/verse citations with original satirical universal prosperity principles (*"Law of Overflow, §4"*, *"The Multiplier Principle"*, *"Manifestation 101"*, *"The Golden Rule"*, etc.).
+  - Replaced Christian-only proper nouns & references (`St. Peter` → **The Gatekeeper** / **The Final Audit**, `Easter` / `Christmas Eve` → **Spring Awakening** / **Winter Gala**, `Lutheran` → **quiet fellowship across town**, `Bible` → **ceremonial handbook / hardcover book**, `Baptistry` → **The Renewal Pool**, `Christian beef jerky` → **blessed artisan beef jerky**, `3:16` → **11:11**).
+  - Kept the beloved *Non-Prophet* name, *Sanctuary*, *Souls*, *Halo*, *Adversary*, *Flock/Congregation*, and warm community-work heart intact!
+- [x] Audit & update `src/components/Modal.svelte`, `Pastor.svelte`, `src/game/cosmetics.svelte.ts`, and `src/game/devilContent.ts` (`Amen` / `Hallelujah` / `Praise be` → `So be it` / `Onward` / `Magnificent` / `Back to work`, `St. Peter` → `The Gatekeeper`).
+- [x] Verify zero awkward phrasing remains and `npm run check` passes.
 
 ---
 

@@ -311,7 +311,7 @@ export const DEVIL_ENDINGS: Record<DevilOutcome, DevilEnding> = {
     lines: [
       'Signed, sealed, and notarized before the benediction. The pastor hands over the keys with shaky hands and asks if the severance includes the watch.',
       'Downstairs management is thrilled. You get a corner booth, an expense account, and a framed photo of their Jumbotron on your wall.',
-      'Across town, St. Peter sighs and moves another sticky note to the bottom drawer.',
+      'Across town, the Gatekeeper sighs and moves another sticky note to the bottom drawer.',
     ],
   },
   devil_quarter: {
@@ -330,7 +330,7 @@ export const DEVIL_ENDINGS: Record<DevilOutcome, DevilEnding> = {
     lines: [
       'Ten years of watch catalogs, crypto pitches, and fog machines — and the pastor never took the pen.',
       'Mrs. Alvarez walked out to the fence with a folding chair and offered you a cup of lukewarm Folgers. You decided it was time to try another zip code.',
-      'Somewhere upstairs, St. Peter smiles without looking up from his book.',
+      'Somewhere upstairs, the Gatekeeper smiles without looking up from the book.',
     ],
   },
 };

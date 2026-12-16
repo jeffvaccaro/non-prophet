@@ -7,6 +7,7 @@ import {
   BUILDING_TIERS,
   CHURCH_NAMES,
   COMEBACKS,
+  composeReckoningLines,
   DILEMMAS,
   ENDINGS,
   EVENTS,
@@ -35,7 +36,7 @@ import { sound } from './sound';
 import { cosmetics } from './cosmetics.svelte';
 import { submitScore } from './leaderboard';
 import { ui } from './ui.svelte';
-import type { BuildingTier, Comeback, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
+import type { BuildingTier, Comeback, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
 
 export const SAVE_KEY = 'non-prophet-save';
 const SAVE_VERSION = 4;
@@ -218,6 +219,7 @@ export interface State {
   showLedger: boolean;
   otherSide: boolean;
   rival: RivalChurch | null;
+  deeds: Deeds;
   lastSaved: number;
 }
 
@@ -360,6 +362,7 @@ function fresh(ngPlus = false, showLedger = false): State {
     showLedger,
     otherSide: false,
     rival: null,
+    deeds: { toys: [], community: [], choices: [], apologies: 0, maxTier: 0, maxCut: 0 },
     lastSaved: Date.now(),
   };
 }
@@ -579,6 +582,15 @@ class Game {
         if (missingCong || missingOwned) this.s.buildingTier--;
         else break;
       }
+      if (!this.s.deeds) this.s.deeds = { toys: [], community: [], choices: [], apologies: this.s.pastNames.length, maxTier: this.s.buildingTier, maxCut: Math.round(this.s.cut * 100) };
+      for (const it of ITEMS) {
+        if ((this.s.owned[it.id] ?? 0) > 0) {
+          if (it.category === 'pastoral' && !this.s.deeds.toys.includes(it.id)) this.s.deeds.toys.push(it.id);
+          if (it.category === 'ministry' && !this.s.deeds.community.includes(it.id)) this.s.deeds.community.push(it.id);
+        }
+      }
+      this.s.deeds.maxTier = Math.max(this.s.deeds.maxTier, this.s.buildingTier);
+      this.s.deeds.maxCut = Math.max(this.s.deeds.maxCut, Math.round(this.s.cut * 100));
       const away = (Date.now() - this.s.lastSaved) / 1000;
       if (away > 30) this.offline(away);
     } catch {
@@ -795,6 +807,7 @@ class Game {
     if (!next || !this.canUpgradeBuilding()) return;
     this.s.cash -= next.cost;
     this.s.buildingTier = next.tier;
+    this.s.deeds.maxTier = Math.max(this.s.deeds.maxTier, next.tier);
     this.checkUnlocks();
     sound.buy();
     sound.blessing();
@@ -1129,6 +1142,8 @@ class Game {
     const n = this.s.owned[item.id] ?? 0;
     this.s.cash -= itemCost(item, n);
     this.s.owned[item.id] = n + 1;
+    if (item.category === 'pastoral' && !this.s.deeds.toys.includes(item.id)) this.s.deeds.toys.push(item.id);
+    if (item.category === 'ministry' && !this.s.deeds.community.includes(item.id)) this.s.deeds.community.push(item.id);
     sound.buy();
     const heatMult = item.category === 'pastoral' && has(this.s, 'lowplaces') ? 0.5 : 1;
     if (item.onBuy) this.apply({ heat: (item.onBuy.heat ?? 0) * heatMult, ledger: item.onBuy.ledger });
@@ -1207,6 +1222,7 @@ class Game {
 
   setCut(cut: number) {
     this.s.cut = clamp(cut, 0, MAX_CUT);
+    this.s.deeds.maxCut = Math.max(this.s.deeds.maxCut, Math.round(this.s.cut * 100));
   }
 
   get canRename(): boolean {
@@ -1240,6 +1256,11 @@ class Game {
 
   chooseDilemma(d: Dilemma, idx: number) {
     const opt = d.options[idx];
+    const tag = `${d.title}: "${opt.label}"`;
+    if (!this.s.deeds.choices.includes(tag)) {
+      this.s.deeds.choices.push(tag);
+      if (this.s.deeds.choices.length > 10) this.s.deeds.choices.shift();
+    }
     const note = this.apply(opt.delta, true);
     if ((opt.delta.cash ?? 0) < 0 || (opt.delta.cashSeconds ?? 0) < 0 || (opt.delta.cashPct ?? 0) < 0) sound.buy();
     const text = opt.result + (note ? ` ${note}` : '');
@@ -1422,6 +1443,7 @@ class Game {
     const forced = s.modal?.kind === 'forgive' && s.modal.forced;
     const grace = Math.max(1, this.graceOnRepent());
     if (forced) s.forcedCollapses++;
+    s.deeds.apologies++;
     if (s.heat >= 60) {
       s.scandals++;
       s.oratory = Math.max(15, s.oratory - 8);
@@ -1853,6 +1875,23 @@ class Game {
 
   get endingData(): Ending | undefined {
     return ENDINGS.find((e) => e.id === this.s.ending);
+  }
+
+  get reckoningLines(): string[] {
+    if (!this.s.ending) return [];
+    return composeReckoningLines({
+      ending: this.s.ending,
+      deeds: this.s.deeds,
+      lifetimeCash: this.s.lifetimeCash,
+      netWorth: this.netWorth,
+      scandals: this.s.scandals,
+      ledger: this.s.ledger,
+      lives: Math.floor(this.s.lives),
+      harmed: Math.floor(this.s.harmed),
+      churches: this.s.pastNames.length + 1,
+      years: Math.max(1, Math.floor(this.stats.year)),
+      hasPaidBlessing: cosmetics.hasPaidBlessing,
+    });
   }
 
   bornAgain(showLedger: boolean, otherSide = false) {

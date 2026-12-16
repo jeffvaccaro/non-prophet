@@ -85,7 +85,7 @@ export const COSMETICS: CosmeticItem[] = [
     priceLabel: '$1.99',
     perk: 'Instantly unlocks "The Other Side" rival mode + −20% Poach cooldowns.',
     blurb: 'If you are going down, go down with tasteful trim.',
-    truth: 'Skip straight across the highway. St. Peter is still not impressed by karat weight.',
+    truth: 'Skip straight across the highway. The Gatekeeper is still not impressed by karat weight.',
   },
   {
     id: 'fork-chrome',
@@ -143,7 +143,7 @@ export const COSMETICS: CosmeticItem[] = [
     priceLabel: '$2.99',
     perk: 'Unlocks a live 1× / 2× Game Speed toggle + official certificate & ✨ badge.',
     blurb: 'Supports Non-Prophet and grants your official Stewardship Certificate.',
-    truth: 'Run a full ministry in half the time. St. Peter will still have a comment.',
+    truth: 'Run a full career in half the time. The Gatekeeper will still have a comment.',
   },
 ];
 

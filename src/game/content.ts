@@ -1,4 +1,4 @@
-import type { BuildingTier, Comeback, Dilemma, Ending, Gossip, InboxTemplate, Item, Perk, RandomEvent, Sermon, SundayOccasion } from './types';
+import type { BuildingTier, Comeback, Deeds, Dilemma, Ending, EndingId, Gossip, InboxTemplate, Item, Perk, RandomEvent, Sermon, SundayOccasion } from './types';
 
 export const SECONDS_PER_YEAR = 60;
 export const TAPS_PER_SERMON = 50;
@@ -209,7 +209,7 @@ export const ITEMS: Item[] = [
     name: 'Sermon Reruns',
     icon: '📼',
     blurb: 'Classic messages, on demand.',
-    truth: 'The 2014 Easter sermon has aired 300 times. Nobody has noticed. Nobody will.',
+    truth: 'The 2014 Spring Awakening keynote has aired 300 times. Nobody has noticed. Nobody will.',
     baseCost: 20000,
     growth: 1.45,
     effects: { autoTaps: 5 },
@@ -634,76 +634,76 @@ export const ITEMS: Item[] = [
 
 export const SERMONS: Sermon[] = [
   // ---- the grift ----
-  { id: 'prosperity', tone: 'grift', title: 'Prosperity Gospel', text: 'Malachi 3:10', line: '"God wants you rich. He just needs you to prove you believe it. With your wallet."', delta: { cashSeconds: 40, wallet: -0.08, ledger: -5, harmedPct: 0.004 } },
-  { id: 'seed', tone: 'grift', title: 'Seed Faith', text: 'Luke 6:38', line: '"Plant a $1,000 seed tonight and God WILL return it tenfold. He told me. Just now."', delta: { cashSeconds: 120, wallet: -0.2, heat: 12, ledger: -12, harmedPct: 0.02 } },
-  { id: 'firstfruits', tone: 'grift', title: 'First Fruits', text: 'Proverbs 3:9', line: '"Your January paycheck belongs to God. All of it. I\'ll hold it for Him."', delta: { cashSeconds: 90, wallet: -0.15, heat: 6, ledger: -8, harmedPct: 0.01 } },
-  { id: 'vow', tone: 'grift', title: 'The Vow', text: 'Ecclesiastes 5:4', line: '"Write a number on the card. Not what you can give. What you\'re believing for. Now sign it."', delta: { cashSeconds: 60, wallet: -0.1, faith: 5, ledger: -6, harmedPct: 0.006 } },
-  { id: 'enemy', tone: 'grift', title: 'The Enemy Is Among Us', text: 'Ephesians 6:12', line: '"Someone in this room has been talking to a reporter. God knows who. So do I."', delta: { faith: 12, heat: -8, ledger: -10, congregationPct: -0.02 } },
-  { id: 'buildingfund', tone: 'grift', title: 'The Building Fund', text: 'Nehemiah 2:18', line: '"The architect has drawn something extraordinary. God has drawn the invoice."', delta: { cashSeconds: 85, wallet: -0.12, heat: 5, ledger: -6, harmedPct: 0.006 } },
-  { id: 'anointedoil', tone: 'grift', title: 'Miracle Spring Water', text: 'James 5:14', line: '"Yours for a love gift of $49.99. Shipping is a separate love gift."', delta: { cashSeconds: 100, wallet: -0.14, heat: 10, ledger: -10, harmedPct: 0.01 } },
-  { id: 'aircrafttool', tone: 'grift', title: 'A Tool for the Harvest', text: 'Isaiah 40:31', line: '"Commercial airlines are full of demons. And middle seats. Mostly middle seats."', delta: { cashSeconds: 130, heat: 14, ledger: -12, temptation: 3, harmedPct: 0.008 }, requires: { owned: 'jet' } },
-  { id: 'legacygiving', tone: 'grift', title: 'Your Eternal Estate', text: 'Matthew 6:20', line: '"Your children will only argue over the house. Leave it somewhere it won\'t be argued over."', delta: { cashSeconds: 140, wallet: -0.18, heat: 9, ledger: -14, harmedPct: 0.012 }, requires: { congregationMin: 150 } },
-  { id: 'speakabundance', tone: 'grift', title: 'Speak It Into Existence', text: 'Proverbs 18:21', line: '"Stop saying you can\'t afford it. Say you\'re believing for it. Then swipe the card."', delta: { cashSeconds: 70, faith: 8, wallet: -0.1, ledger: -7, harmedPct: 0.007 } },
-  { id: 'energydrink', tone: 'grift', title: 'Living Water™ (Citrus Blast)', text: 'John 4:14', line: 'You unveil a church-branded sparkling energy drink with 280 mg of caffeine and "prophetic electrolytes." Available by the case in the lobby.', delta: { cashSeconds: 110, wallet: -0.13, heat: 9, ledger: -11, harmedPct: 0.008 } },
-  { id: 'vippass', tone: 'grift', title: 'Front-Row Anointing', text: 'Matthew 20:16 (Edited)', line: 'A velvet rope now separates "Platinum Partners" from general admission. Platinum gets padded chairs and first crack at the buffet.', delta: { cashSeconds: 135, wallet: -0.15, heat: 12, ledger: -14, congregationPct: -0.02, harmedPct: 0.009 }, requires: { congregationMin: 100 } },
+  { id: 'prosperity', tone: 'grift', title: 'The Prosperity Doctrine', text: 'Law of Overflow, §4', line: '"God wants you rich. He just needs you to prove you believe it. With your wallet."', delta: { cashSeconds: 40, wallet: -0.08, ledger: -5, harmedPct: 0.004 } },
+  { id: 'seed', tone: 'grift', title: 'Seed Faith', text: 'The Multiplier Principle', line: '"Plant a $1,000 seed tonight and God WILL return it tenfold. He told me. Just now."', delta: { cashSeconds: 120, wallet: -0.2, heat: 12, ledger: -12, harmedPct: 0.02 } },
+  { id: 'firstfruits', tone: 'grift', title: 'First Fruits', text: 'First-Share Doctrine', line: '"Your January paycheck belongs to God. All of it. I\'ll hold it for Him."', delta: { cashSeconds: 90, wallet: -0.15, heat: 6, ledger: -8, harmedPct: 0.01 } },
+  { id: 'vow', tone: 'grift', title: 'The Vow', text: 'The Pledge Card, Ch. 2', line: '"Write a number on the card. Not what you can give. What you\'re believing for. Now sign it."', delta: { cashSeconds: 60, wallet: -0.1, faith: 5, ledger: -6, harmedPct: 0.006 } },
+  { id: 'enemy', tone: 'grift', title: 'The Enemy Is Among Us', text: 'Inner Circle Memo', line: '"Someone in this room has been talking to a reporter. God knows who. So do I."', delta: { faith: 12, heat: -8, ledger: -10, congregationPct: -0.02 } },
+  { id: 'buildingfund', tone: 'grift', title: 'The Building Fund', text: 'Capital Campaign Primer', line: '"The architect has drawn something extraordinary. God has drawn the invoice."', delta: { cashSeconds: 85, wallet: -0.12, heat: 5, ledger: -6, harmedPct: 0.006 } },
+  { id: 'anointedoil', tone: 'grift', title: 'Miracle Spring Water', text: 'Wellness & Miracles Catalog', line: '"Yours for a love gift of $49.99. Shipping is a separate love gift."', delta: { cashSeconds: 100, wallet: -0.14, heat: 10, ledger: -10, harmedPct: 0.01 } },
+  { id: 'aircrafttool', tone: 'grift', title: 'A Tool for the Harvest', text: 'The Altitude Manifesto', line: '"Commercial airlines are full of demons. And middle seats. Mostly middle seats."', delta: { cashSeconds: 130, heat: 14, ledger: -12, temptation: 3, harmedPct: 0.008 }, requires: { owned: 'jet' } },
+  { id: 'legacygiving', tone: 'grift', title: 'Your Eternal Estate', text: 'Legacy Planning Brochure', line: '"Your children will only argue over the house. Leave it somewhere it won\'t be argued over."', delta: { cashSeconds: 140, wallet: -0.18, heat: 9, ledger: -14, harmedPct: 0.012 }, requires: { congregationMin: 150 } },
+  { id: 'speakabundance', tone: 'grift', title: 'Speak It Into Existence', text: 'Manifestation 101', line: '"Stop saying you can\'t afford it. Say you\'re believing for it. Then swipe the card."', delta: { cashSeconds: 70, faith: 8, wallet: -0.1, ledger: -7, harmedPct: 0.007 } },
+  { id: 'energydrink', tone: 'grift', title: 'Living Water™ (Citrus Blast)', text: 'Proprietary Blend, §7', line: 'You unveil a church-branded sparkling energy drink with 280 mg of caffeine and "prophetic electrolytes." Available by the case in the lobby.', delta: { cashSeconds: 110, wallet: -0.13, heat: 9, ledger: -11, harmedPct: 0.008 } },
+  { id: 'vippass', tone: 'grift', title: 'Front-Row Anointing', text: 'VIP Tier Handbook (Edited)', line: 'A velvet rope now separates "Platinum Partners" from general admission. Platinum gets padded chairs and first crack at the buffet.', delta: { cashSeconds: 135, wallet: -0.15, heat: 12, ledger: -14, congregationPct: -0.02, harmedPct: 0.009 }, requires: { congregationMin: 100 } },
 
   // ---- fear ----
-  { id: 'hellfire', tone: 'fear', title: 'Hellfire', text: 'Revelation 20:15', line: '"I\'m not saying your neighbor is going to Hell. I\'m saying look at his lawn."', delta: { faith: 25, heat: 3, ledger: -1 } },
-  { id: 'endtimes', tone: 'fear', title: 'The End Is Near', text: 'Matthew 24:36', line: '"The signs are everywhere. Gas prices. The weather. That new building downtown. Be ready. Be generous."', delta: { faith: 18, cashSeconds: 30, wallet: -0.04, ledger: -4 } },
-  { id: 'persecution', tone: 'fear', title: 'They Hate Us', text: 'John 15:18', line: '"The world is against this church. The paper. The IRS. The HOA. Stand with me."', delta: { faith: 20, heat: -5, loyaltyYears: 1, ledger: -3 } },
-  { id: 'purity', tone: 'fear', title: 'Purity', text: '1 Thessalonians 4:3', line: '"I will not name names. I will describe them in detail."', delta: { faith: 15, congregationPct: -0.03, ledger: -6 } },
-  { id: 'warfare', tone: 'fear', title: 'Spiritual Warfare', text: 'Ephesians 6:11', line: '"That flat tire on Tuesday? Not a nail. That weird email from HR? Not HR."', delta: { faith: 22, heat: 2, temptation: 2, ledger: -3 } },
-  { id: 'narrowgate', tone: 'fear', title: 'The Narrow Gate', text: 'Matthew 7:14', line: '"Look to your left. Look to your right. Statistically, only one of you is making it."', delta: { faith: 20, congregationPct: -0.02, souls: 350, ledger: -4 } },
-  { id: 'backsliders', tone: 'fear', title: 'The Empty Chairs', text: 'Revelation 3:16', line: '"I notice who isn\'t here today. More importantly, He notices."', delta: { faith: 18, loyaltyYears: 1, ledger: -5 }, requires: { faithMax: 55 } },
-  { id: 'thearticle', tone: 'fear', title: 'A Word About the Article', text: 'Psalm 23:5', line: '"You may have seen a piece in the paper this week. That is the sound of the enemy panicking."', delta: { faith: 16, heat: -10, loyaltyYears: 1, ledger: -8 }, requires: { heatMin: 30 } },
-  { id: 'culture', tone: 'fear', title: 'Out There', text: '1 John 2:15', line: '"Everything outside this parking lot is trying to ruin your kids. Especially the podcasts. Not mine."', delta: { faith: 19, cashSeconds: 25, heat: 5, ledger: -5 } },
+  { id: 'hellfire', tone: 'fear', title: 'Hellfire', text: 'The Reckoning Warning', line: '"I\'m not saying your neighbor is going to Hell. I\'m saying look at his lawn."', delta: { faith: 25, heat: 3, ledger: -1 } },
+  { id: 'endtimes', tone: 'fear', title: 'The End Is Near', text: 'Signs of the Times', line: '"The signs are everywhere. Gas prices. The weather. That new building downtown. Be ready. Be generous."', delta: { faith: 18, cashSeconds: 30, wallet: -0.04, ledger: -4 } },
+  { id: 'persecution', tone: 'fear', title: 'They Hate Us', text: 'Us vs. Everybody', line: '"The world is against this church. The paper. The IRS. The HOA. Stand with me."', delta: { faith: 20, heat: -5, loyaltyYears: 1, ledger: -3 } },
+  { id: 'purity', tone: 'fear', title: 'Purity', text: 'The Conduct Code', line: '"I will not name names. I will describe them in detail."', delta: { faith: 15, congregationPct: -0.03, ledger: -6 } },
+  { id: 'warfare', tone: 'fear', title: 'Spiritual Warfare', text: 'Invisible Forces, Vol. 2', line: '"That flat tire on Tuesday? Not a nail. That weird email from HR? Not HR."', delta: { faith: 22, heat: 2, temptation: 2, ledger: -3 } },
+  { id: 'narrowgate', tone: 'fear', title: 'The Narrow Gate', text: 'The Narrow Path', line: '"Look to your left. Look to your right. Statistically, only one of you is making it."', delta: { faith: 20, congregationPct: -0.02, souls: 350, ledger: -4 } },
+  { id: 'backsliders', tone: 'fear', title: 'The Empty Chairs', text: 'Attendance Audit', line: '"I notice who isn\'t here today. More importantly, He notices."', delta: { faith: 18, loyaltyYears: 1, ledger: -5 }, requires: { faithMax: 55 } },
+  { id: 'thearticle', tone: 'fear', title: 'A Word About the Article', text: 'Crisis Response, Ch. 1', line: '"You may have seen a piece in the paper this week. That is the sound of the enemy panicking."', delta: { faith: 16, heat: -10, loyaltyYears: 1, ledger: -8 }, requires: { heatMin: 30 } },
+  { id: 'culture', tone: 'fear', title: 'Out There', text: 'The World Outside', line: '"Everything outside this parking lot is trying to ruin your kids. Especially the podcasts. Not mine."', delta: { faith: 19, cashSeconds: 25, heat: 5, ledger: -5 } },
 
   // ---- the show ----
-  { id: 'miracle', tone: 'show', title: 'Expect a Miracle', text: 'Mark 11:24', line: '"Somebody in this room is about to be healed. I feel it. Camera three, be ready."', delta: { faith: 15, souls: 300, cashSeconds: 25, heat: 4, ledger: -4 } },
-  { id: 'testimony', tone: 'show', title: 'A Testimony', text: 'Psalm 66:16', line: 'A man you met twenty minutes ago describes how this church saved his marriage. It is very moving. It is also his third church this month.', delta: { faith: 12, souls: 200, ledger: -2 } },
-  { id: 'vision', tone: 'show', title: 'The Vision', text: 'Habakkuk 2:2', line: '"God showed me a building. Forty thousand seats. A food court. He was very specific about the food court."', delta: { faith: 10, cashSeconds: 50, ledger: -3 } },
-  { id: 'altarcall', tone: 'show', title: 'Altar Call', text: 'Romans 10:9', line: 'The band plays the same four chords for eleven minutes. People come forward. You count them out loud.', delta: { souls: 600, faith: 8 } },
-  { id: 'prophecy', tone: 'show', title: 'A Word for Someone Here', text: 'Joel 2:28', line: '"Someone in this room has a back problem. And a cousin named Dave. Stand up. Receive it."', delta: { faith: 14, souls: 500, cashSeconds: 30, heat: 4, ledger: -3 } },
-  { id: 'banquet', tone: 'show', title: 'The Breakthrough Series', text: 'Isaiah 43:19', line: 'Fog rolls off the stage. A countdown clock hits zero. The sermon has a trailer and a hashtag.', delta: { faith: 12, souls: 750, congregation: 10, cashSeconds: 35, heat: 3, ledger: -2 }, requires: { owned: 'jumbotron' } },
-  { id: 'livestream', tone: 'show', title: 'Hello to Everyone Watching', text: 'Acts 1:8', line: 'You speak directly into camera two for forty minutes. The people in the actual room watch you on the screen.', delta: { souls: 1200, cashSeconds: 45, faith: 6, ledger: -3 }, requires: { owned: 'tv' } },
-  { id: 'celebrity', tone: 'show', title: 'A Very Special Guest', text: 'Hebrews 13:2', line: 'A retired backup quarterback tells a story about faith and a brand of protein powder. Standing ovation.', delta: { congregation: 14, souls: 800, cashSeconds: 40, heat: 4, ledger: -2 }, requires: { congregationMin: 120 } },
-  { id: 'worshipnight', tone: 'show', title: 'Encore Sunday', text: 'Psalm 150:4', line: 'You skip the sermon entirely and let the Joshes play for fifty minutes. Attendance spikes next week.', delta: { faith: 16, congregation: 8, souls: 450 }, requires: { owned: 'band' } },
-  { id: 'zipline', tone: 'show', title: 'The Rafters Entrance', text: 'Acts 1:9 (Loose)', line: 'You descend from the catwalk in a white velvet jacket and a climbing harness. The pulley jams twelve feet above the choir. You finish all three points spinning slowly.', delta: { faith: 15, souls: 950, cashSeconds: 45, heat: 8, ledger: -4 }, requires: { congregationMin: 150 } },
-  { id: 'monstertruck', tone: 'show', title: 'Crushing Doubt (Literally)', text: 'Joshua 6:20', line: 'A borrowed monster truck flattens a 1998 Honda Civic spray-painted "ANXIETY" in the parking lot. The altar call smells like burnt clutch.', delta: { faith: 18, souls: 1100, congregation: 16, cashSeconds: 50, heat: 7, ledger: -4 }, requires: { owned: 'parking' } },
-  { id: 'hologram', tone: 'show', title: 'The Duet', text: '2 Corinthians 5:17', line: 'The tech booth projects a twelve-foot hologram of you from 2004 so you can harmonize with your younger self. The younger you has way more hair.', delta: { faith: 13, souls: 1400, cashSeconds: 60, heat: 6, ledger: -5 }, requires: { owned: 'jumbotron' } },
-  { id: 'sneakers', tone: 'show', title: 'Walk in Favor', text: 'Ephesians 6:15', line: 'You spend twenty minutes explaining why Heaven specifically wanted you in $3,800 limited-edition high-tops. Camera two zooms in on the soles.', delta: { faith: 10, souls: 700, cashSeconds: 65, heat: 10, ledger: -9 } },
+  { id: 'miracle', tone: 'show', title: 'Expect a Miracle', text: 'Expectation Seminar', line: '"Somebody in this room is about to be healed. I feel it. Camera three, be ready."', delta: { faith: 15, souls: 300, cashSeconds: 25, heat: 4, ledger: -4 } },
+  { id: 'testimony', tone: 'show', title: 'A Testimony', text: 'Spotlight Segment', line: 'A man you met twenty minutes ago describes how this church saved his marriage. It is very moving. It is also his third church this month.', delta: { faith: 12, souls: 200, ledger: -2 } },
+  { id: 'vision', tone: 'show', title: 'The Vision', text: 'The Master Plan', line: '"God showed me a building. Forty thousand seats. A food court. He was very specific about the food court."', delta: { faith: 10, cashSeconds: 50, ledger: -3 } },
+  { id: 'altarcall', tone: 'show', title: 'Altar Call', text: 'The Closing Pitch', line: 'The band plays the same four chords for eleven minutes. People come forward. You count them out loud.', delta: { souls: 600, faith: 8 } },
+  { id: 'prophecy', tone: 'show', title: 'A Word for Someone Here', text: 'Audience Reading', line: '"Someone in this room has a back problem. And a cousin named Dave. Stand up. Receive it."', delta: { faith: 14, souls: 500, cashSeconds: 30, heat: 4, ledger: -3 } },
+  { id: 'banquet', tone: 'show', title: 'The Breakthrough Series', text: 'Season Premiere', line: 'Fog rolls off the stage. A countdown clock hits zero. The sermon has a trailer and a hashtag.', delta: { faith: 12, souls: 750, congregation: 10, cashSeconds: 35, heat: 3, ledger: -2 }, requires: { owned: 'jumbotron' } },
+  { id: 'livestream', tone: 'show', title: 'Hello to Everyone Watching', text: 'Global Broadcast', line: 'You speak directly into camera two for forty minutes. The people in the actual room watch you on the screen.', delta: { souls: 1200, cashSeconds: 45, faith: 6, ledger: -3 }, requires: { owned: 'tv' } },
+  { id: 'celebrity', tone: 'show', title: 'A Very Special Guest', text: 'Celebrity Endorsement', line: 'A retired backup quarterback tells a story about faith and a brand of protein powder. Standing ovation.', delta: { congregation: 14, souls: 800, cashSeconds: 40, heat: 4, ledger: -2 }, requires: { congregationMin: 120 } },
+  { id: 'worshipnight', tone: 'show', title: 'Encore Sunday', text: 'Acoustic Special', line: 'You skip the sermon entirely and let the Joshes play for fifty minutes. Attendance spikes next week.', delta: { faith: 16, congregation: 8, souls: 450 }, requires: { owned: 'band' } },
+  { id: 'zipline', tone: 'show', title: 'The Rafters Entrance', text: 'Stage Direction, p. 3', line: 'You descend from the catwalk in a white velvet jacket and a climbing harness. The pulley jams twelve feet above the choir. You finish all three points spinning slowly.', delta: { faith: 15, souls: 950, cashSeconds: 45, heat: 8, ledger: -4 }, requires: { congregationMin: 150 } },
+  { id: 'monstertruck', tone: 'show', title: 'Crushing Doubt (Literally)', text: 'Visual Metaphor', line: 'A borrowed monster truck flattens a 1998 Honda Civic spray-painted "ANXIETY" in the parking lot. The altar call smells like burnt clutch.', delta: { faith: 18, souls: 1100, congregation: 16, cashSeconds: 50, heat: 7, ledger: -4 }, requires: { owned: 'parking' } },
+  { id: 'hologram', tone: 'show', title: 'The Duet', text: 'A/V Production Notes', line: 'The tech booth projects a twelve-foot hologram of you from 2004 so you can harmonize with your younger self. The younger you has way more hair.', delta: { faith: 13, souls: 1400, cashSeconds: 60, heat: 6, ledger: -5 }, requires: { owned: 'jumbotron' } },
+  { id: 'sneakers', tone: 'show', title: 'Walk in Favor', text: 'Dressed for Abundance', line: 'You spend twenty minutes explaining why Heaven specifically wanted you in $3,800 limited-edition high-tops. Camera two zooms in on the soles.', delta: { faith: 10, souls: 700, cashSeconds: 65, heat: 10, ledger: -9 } },
 
   // ---- the real thing ----
-  { id: 'neighbor', tone: 'sincere', title: 'Love Thy Neighbor', text: 'Luke 10:27', line: '"This week, skip the plate. Give it to someone who needs it."', delta: { faith: 15, cashSeconds: -15, ledger: 6 } },
-  { id: 'comfort', tone: 'sincere', title: 'Sit With Them', text: 'Job 2:13', line: '"I don\'t have a verse for this one. I\'m just going to sit here with you for a while."', delta: { faith: 8, ledger: 5, loyaltyYears: 1 } },
-  { id: 'doubt', tone: 'sincere', title: 'Honest Doubt', text: 'Mark 9:24', line: '"I don\'t know. I\'ve never known. I think maybe that\'s the point."', delta: { faith: -10, ledger: 8, loyaltyYears: 2 } },
-  { id: 'forgive', tone: 'sincere', title: 'Seventy Times Seven', text: 'Matthew 18:22', line: '"Somebody here needs to make a phone call this week. You know who you are. So does the person you need to call."', delta: { faith: 10, heat: -4, ledger: 6 } },
-  { id: 'widowsmite', tone: 'sincere', title: "The Widow's Mite", text: 'Mark 12:42', line: '"If you gave until it hurt this month — stop. That\'s not what this is. Keep your rent."', delta: { wallet: 0.1, cashSeconds: -20, faith: 10, ledger: 8, lives: 3 } },
-  { id: 'sabbath', tone: 'sincere', title: 'Rest', text: 'Exodus 20:8', line: '"Go home. Take a nap. That\'s the sermon. That\'s the whole sermon."', delta: { faith: 6, congregation: 3, ledger: 3 } },
-  { id: 'camel', tone: 'sincere', title: 'The Camel and the Needle', text: 'Matthew 19:24', line: 'You preach it straight. The donors in the front row shift in their seats. You do not look away from them.', delta: { faith: 8, cashSeconds: -30, heat: -6, ledger: 12 } },
-  { id: 'samaritan', tone: 'sincere', title: 'Who Is My Neighbor?', text: 'Luke 10:29', line: 'You name the shelter across town. You name the people sleeping under the overpass. Nobody claps. Everyone listens.', delta: { faith: 10, cashSeconds: -15, ledger: 10, lives: 4 } },
-  { id: 'prodigal', tone: 'sincere', title: 'The Porch Light', text: 'Luke 15:20', line: '"Whatever you did, whoever told you not to come back — they were wrong. There is a chair for you."', delta: { faith: 12, congregation: 6, ledger: 8, lives: 2 } },
-  { id: 'moneychangers', tone: 'sincere', title: 'The Tables in the Courtyard', text: 'Matthew 21:12', line: 'You talk about what happens when a house of prayer turns into a business. The bookstore closes early.', delta: { faith: 9, cashSeconds: -25, heat: -8, ledger: 14 } },
-  { id: 'jobsfriends', tone: 'sincere', title: 'Bad Advice for Good People', text: 'Job 16:2', line: '"Sometimes things fall apart and it isn\'t a lesson. Stop telling grieving people it\'s part of a plan."', delta: { faith: 7, ledger: 9, loyaltyYears: 2, lives: 3 } },
-  { id: 'salt', tone: 'sincere', title: 'Small Things', text: 'Matthew 5:13', line: '"Nobody is going to write a book about driving your neighbor to chemo. Do it anyway."', delta: { faith: 10, ledger: 8, lives: 5 } },
+  { id: 'neighbor', tone: 'sincere', title: 'Love Thy Neighbor', text: 'The Golden Rule', line: '"This week, skip the plate. Give it to someone who needs it."', delta: { faith: 15, cashSeconds: -15, ledger: 6 } },
+  { id: 'comfort', tone: 'sincere', title: 'Sit With Them', text: 'The Quiet Hour', line: '"I don\'t have a verse for this one. I\'m just going to sit here with you for a while."', delta: { faith: 8, ledger: 5, loyaltyYears: 1 } },
+  { id: 'doubt', tone: 'sincere', title: 'Honest Doubt', text: 'Unscripted', line: '"I don\'t know. I\'ve never known. I think maybe that\'s the point."', delta: { faith: -10, ledger: 8, loyaltyYears: 2 } },
+  { id: 'forgive', tone: 'sincere', title: 'Seventy Times Seven', text: 'The Forgiveness Rule', line: '"Somebody here needs to make a phone call this week. You know who you are. So does the person you need to call."', delta: { faith: 10, heat: -4, ledger: 6 } },
+  { id: 'widowsmite', tone: 'sincere', title: "The Widow's Mite", text: 'Enough Is Enough', line: '"If you gave until it hurt this month — stop. That\'s not what this is. Keep your rent."', delta: { wallet: 0.1, cashSeconds: -20, faith: 10, ledger: 8, lives: 3 } },
+  { id: 'sabbath', tone: 'sincere', title: 'Rest', text: 'Day of Rest', line: '"Go home. Take a nap. That\'s the sermon. That\'s the whole sermon."', delta: { faith: 6, congregation: 3, ledger: 3 } },
+  { id: 'camel', tone: 'sincere', title: 'The Camel and the Needle', text: 'The Hard Truth', line: 'You preach it straight. The donors in the front row shift in their seats. You do not look away from them.', delta: { faith: 8, cashSeconds: -30, heat: -6, ledger: 12 } },
+  { id: 'samaritan', tone: 'sincere', title: 'Who Is My Neighbor?', text: 'Across the Street', line: 'You name the shelter across town. You name the people sleeping under the overpass. Nobody claps. Everyone listens.', delta: { faith: 10, cashSeconds: -15, ledger: 10, lives: 4 } },
+  { id: 'prodigal', tone: 'sincere', title: 'The Porch Light', text: 'Open Door Policy', line: '"Whatever you did, whoever told you not to come back — they were wrong. There is a chair for you."', delta: { faith: 12, congregation: 6, ledger: 8, lives: 2 } },
+  { id: 'moneychangers', tone: 'sincere', title: 'The Tables in the Courtyard', text: 'Housekeeping', line: 'You talk about what happens when a house of prayer turns into a business. The bookstore closes early.', delta: { faith: 9, cashSeconds: -25, heat: -8, ledger: 14 } },
+  { id: 'jobsfriends', tone: 'sincere', title: 'Bad Advice for Good People', text: 'No Easy Answers', line: '"Sometimes things fall apart and it isn\'t a lesson. Stop telling grieving people it\'s part of a plan."', delta: { faith: 7, ledger: 9, loyaltyYears: 2, lives: 3 } },
+  { id: 'salt', tone: 'sincere', title: 'Small Things', text: 'Quiet Work', line: '"Nobody is going to write a book about driving your neighbor to chemo. Do it anyway."', delta: { faith: 10, ledger: 8, lives: 5 } },
 
   // ---- wildcards ----
-  { id: 'rambling', tone: 'wild', title: 'The One About the Boat', text: 'Jonah 1:4', line: 'You lose the thread around minute twelve. You find a different thread. It\'s about your father. Nobody is sure how it ended, but three people are crying.', delta: { faith: 5, souls: 100, congregation: 2 } },
-  { id: 'guestpreach', tone: 'wild', title: 'Hand It Off', text: '1 Corinthians 12:4', line: 'You give the pulpit to a volunteer. She\'s nervous. She\'s better than you. People notice both.', delta: { faith: 12, ledger: 4, congregation: 4 } },
-  { id: 'politics', tone: 'wild', title: 'The Election Sermon', text: 'Romans 13:1', line: '"I\'m not allowed to tell you who to vote for. But I can tell you who God would vote for. It rhymes with—"', delta: { faith: 15, cashSeconds: 60, heat: 15, congregationPct: -0.04, ledger: -8 } },
-  { id: 'qa', tone: 'wild', title: 'Open Mic Q&A', text: 'Proverbs 15:22', line: 'You put a microphone in the aisle. Question one is about grace. Question two is about dinosaurs. Question three is forty minutes long.', delta: { faith: 8, congregation: 5, souls: 200, ledger: 3 } },
-  { id: 'figtree', tone: 'wild', title: 'The Fig Tree Incident', text: 'Mark 11:13', line: 'You spend thirty minutes defending a tree that wasn\'t even in season. Half the room thinks it\'s profound. The other half thinks you\'re tired.', delta: { faith: 6, souls: 180, ledger: 2 } },
-  { id: 'parkingsermon', tone: 'wild', title: 'The Merger Lane', text: 'Philippians 2:3', line: 'You gently address the Sunday-morning traffic jam on Oak Street. Four deacons visibly repent.', delta: { faith: 10, congregation: 4, heat: -3, ledger: 4 }, requires: { owned: 'parking' } },
-  { id: 'algorithm', tone: 'wild', title: 'Put the Phone Down', text: 'Psalm 46:10', line: 'You tell everyone to delete their apps, including possibly yours. The livestream chat loses its mind.', delta: { faith: 11, heat: -5, ledger: 7, souls: 250 }, requires: { owned: 'podcast' } },
-  { id: 'powerout', tone: 'wild', title: 'No Mic, No Slides', text: '1 Kings 19:12', line: 'The breaker trips before the first hymn. You step down from the stage and just talk. Nobody checks the time once.', delta: { faith: 14, ledger: 8, loyaltyYears: 1, congregation: 4 } },
-  { id: 'wrestling', tone: 'wild', title: 'Body-Slamming Doubt', text: 'Genesis 32:24', line: 'A semi-pro wrestler in gold spandex suplexes a volunteer dressed as "LUKEWARM FAITH" onto a gym mat beside the lectern. Nobody knows what to do with their hands.', delta: { faith: 14, souls: 850, congregation: 10, heat: 5, ledger: -2 } },
-  { id: 'rapvideo', tone: 'wild', title: 'The Music Video Premiere', text: 'Psalm 98:1', line: 'You debut a four-minute hip-hop video shot in the parking lot with a rented Lamborghini. The choir does the hook. Your youth pastor produced the beat.', delta: { faith: 11, souls: 1200, cashSeconds: 40, heat: 9, ledger: -5 }, requires: { owned: 'youthpastor' } },
+  { id: 'rambling', tone: 'wild', title: 'The One About the Boat', text: 'Off the Notes', line: 'You lose the thread around minute twelve. You find a different thread. It\'s about your father. Nobody is sure how it ended, but three people are crying.', delta: { faith: 5, souls: 100, congregation: 2 } },
+  { id: 'guestpreach', tone: 'wild', title: 'Hand It Off', text: 'Passing the Mic', line: 'You give the pulpit to a volunteer. She\'s nervous. She\'s better than you. People notice both.', delta: { faith: 12, ledger: 4, congregation: 4 } },
+  { id: 'politics', tone: 'wild', title: 'The Election Sermon', text: 'Tax-Exempt Tightrope', line: '"I\'m not allowed to tell you who to vote for. But I can tell you who God would vote for. It rhymes with—"', delta: { faith: 15, cashSeconds: 60, heat: 15, congregationPct: -0.04, ledger: -8 } },
+  { id: 'qa', tone: 'wild', title: 'Open Mic Q&A', text: 'Unfiltered', line: 'You put a microphone in the aisle. Question one is about grace. Question two is about dinosaurs. Question three is forty minutes long.', delta: { faith: 8, congregation: 5, souls: 200, ledger: 3 } },
+  { id: 'figtree', tone: 'wild', title: 'The Fig Tree Incident', text: 'Deep Tangent', line: 'You spend thirty minutes defending a tree that wasn\'t even in season. Half the room thinks it\'s profound. The other half thinks you\'re tired.', delta: { faith: 6, souls: 180, ledger: 2 } },
+  { id: 'parkingsermon', tone: 'wild', title: 'The Merger Lane', text: 'Civic Duty', line: 'You gently address the Sunday-morning traffic jam on Oak Street. Four deacons visibly repent.', delta: { faith: 10, congregation: 4, heat: -3, ledger: 4 }, requires: { owned: 'parking' } },
+  { id: 'algorithm', tone: 'wild', title: 'Put the Phone Down', text: 'Digital Detox', line: 'You tell everyone to delete their apps, including possibly yours. The livestream chat loses its mind.', delta: { faith: 11, heat: -5, ledger: 7, souls: 250 }, requires: { owned: 'podcast' } },
+  { id: 'powerout', tone: 'wild', title: 'No Mic, No Slides', text: 'Unplugged', line: 'The breaker trips before the first hymn. You step down from the stage and just talk. Nobody checks the time once.', delta: { faith: 14, ledger: 8, loyaltyYears: 1, congregation: 4 } },
+  { id: 'wrestling', tone: 'wild', title: 'Body-Slamming Doubt', text: 'Live Demonstration', line: 'A semi-pro wrestler in gold spandex suplexes a volunteer dressed as "LUKEWARM FAITH" onto a gym mat beside the lectern. Nobody knows what to do with their hands.', delta: { faith: 14, souls: 850, congregation: 10, heat: 5, ledger: -2 } },
+  { id: 'rapvideo', tone: 'wild', title: 'The Music Video Premiere', text: 'Viral Outreach', line: 'You debut a four-minute hip-hop video shot in the parking lot with a rented Lamborghini. The choir does the hook. Your youth pastor produced the beat.', delta: { faith: 11, souls: 1200, cashSeconds: 40, heat: 9, ledger: -5 }, requires: { owned: 'youthpastor' } },
 ];
 
 export const SUNDAY_OCCASIONS: SundayOccasion[] = [
   {
     id: 'easter',
-    title: 'Easter Sunday',
+    title: 'Spring Awakening',
     note: 'Packed house, pastel suits, twice-a-year visitors · 2× offering & crowd swing',
     favors: ['show', 'sincere'],
     punishes: ['fear'],
@@ -713,7 +713,7 @@ export const SUNDAY_OCCASIONS: SundayOccasion[] = [
   },
   {
     id: 'christmas',
-    title: 'Christmas Eve',
+    title: 'Winter Gala',
     note: 'Candlelight and full pews · warm room, generous plate',
     favors: ['sincere', 'show'],
     punishes: ['grift', 'fear'],
@@ -1226,7 +1226,7 @@ export const DILEMMAS: Dilemma[] = [
   },
   {
     id: 'hotwater',
-    title: 'The Baptistry',
+    title: 'The Renewal Pool',
     text: 'The baptismal pool needs replacing. The contractor notes that, for not much more, it could have jets. And a heater. And, technically, a swim-up bar, though he assumes not.',
     options: [
       {
@@ -1530,14 +1530,14 @@ export const SOUL_MILESTONES = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 1
 export const BOOMS = [
   'MIRACLE! The statue in the lobby is weeping. Facilities says it\'s a pipe. Facilities has been asked to stop saying that.',
   'MIRACLE! A woman stands up out of her wheelchair during the second verse. She\'s a visitor. Nobody can find her afterward.',
-  'MIRACLE! The face of Christ has appeared in the fellowship-hall drywall. Also, possibly, on a tortilla. The line is around the block.',
+  'MIRACLE! A luminous golden halo has appeared in the fellowship-hall drywall. Also, possibly, on a tortilla. The line is around the block.',
   'MIRACLE! Lightning hits the steeple and the cross is untouched. The insurance adjuster is also, briefly, a believer.',
   'MIRACLE! A child in the nursery recites the whole Sermon on the Mount. She\'s three. Her parents have never heard it.',
   'MIRACLE! The offering plate came back with more money than the room had in it. Twice. The ushers won\'t make eye contact.',
-  'MIRACLE! Every clock in the building stopped at 3:16. Including the phones. Especially the phones.',
+  'MIRACLE! Every clock in the building stopped at 11:11. Including the phones. Especially the phones.',
   'MIRACLE! A man who hasn\'t spoken since the war sang the closing hymn. All four verses. Baritone.',
   'MIRACLE! The drought broke the second the choir hit the high note. The farm bureau sent a fruit basket.',
-  'MIRACLE! The old pastor\'s Bible fell open to the same page nine Sundays running. The page is about tithing. Nobody is surprised.',
+  'MIRACLE! The ceremonial handbook fell open to the same page nine Sundays running. The page is about tithing. Nobody is surprised.',
   'MIRACLE! The lobby espresso machine ran out of beans at 8:15 and still pulled forty-two oat-milk lattes.',
   'MIRACLE! The 1997 church van passed state emissions inspection on the first try. The mechanic asked for a brochure.',
   'MIRACLE! Every front-row parking space opened up the exact second your SUV turned off the highway.',
@@ -1637,7 +1637,7 @@ export const EVENTS: RandomEvent[] = [
     id: 'embezzle',
     kind: 'scandal',
     title: 'The treasurer has moved to Belize',
-    text: 'He left a note. The note is a Bible verse about forgiveness. The account is a Bible verse about nothing; it\'s empty.',
+    text: 'He left a note. The note is a motivational quote about forgiveness. The bank account is a quote about nothing; it\'s empty.',
     delta: { cashPct: -0.3, heat: 6 },
     weight: 1,
   },
@@ -1895,7 +1895,7 @@ export const LEAKS = {
   bad: [
     'Local news: "Area family files for bankruptcy after \'seed faith\' donations."',
     'A letter, unsigned: "I gave you my rent money. I hope it was worth it."',
-    'Someone keyed "LUKE 18:25" into the side of the car.',
+    'Someone keyed "WHO PAID FOR THIS?" into the side of the car.',
     'A former member\'s obituary. You recognize the name. You don\'t remember the face.',
     'A kid in the lobby asks his mom why the pastor\'s watch costs more than their house.',
     'The soup kitchen downtown — the other one — put up a sign: "No, we are not affiliated."',
@@ -1913,7 +1913,7 @@ export const ENDINGS: Ending[] = [
     id: 'realdeal',
     title: 'The Real Deal',
     lines: [
-      'St. Peter opens the Ledger. He reads for a long time. He flips back a few pages and reads a part again.',
+      'The Gatekeeper opens the Ledger. He reads for a long time. He flips back a few pages and reads a part again.',
       '"Huh."',
       '"You built the big building. You had the broadcast. You had the money." He taps the page. "And you did this with it."',
       '"I\'ll be honest with you. I didn\'t think this one was possible. Hardly anyone finds this door."',
@@ -1924,7 +1924,7 @@ export const ENDINGS: Ending[] = [
     id: 'saint',
     title: 'The Saint',
     lines: [
-      'St. Peter opens the Ledger. He reads. At one point he takes off his glasses and rubs his eyes.',
+      'The Gatekeeper opens the Ledger. He reads. At one point he takes off his glasses and rubs his eyes.',
       '"Soup kitchen. Shelter. Drove the Okafor kid to the hospital yourself."',
       '"You never had a building worth photographing. You never had a jet. You died with" — he checks — "basically nothing."',
       '"That was the assignment. Most people miss it." He is genuinely moved. He is also, visibly, slightly surprised.',
@@ -1935,7 +1935,7 @@ export const ENDINGS: Ending[] = [
     id: 'fraud',
     title: 'The Fraud',
     lines: [
-      'St. Peter doesn\'t open the Ledger. He doesn\'t need to. It\'s already open to the page with the tabs.',
+      'The Gatekeeper doesn\'t open the Ledger. He doesn\'t need to. It\'s already open to the page with the tabs.',
       '"Three scandals. Four apologies. Every one of them forgiven, you said. By whom, exactly?"',
       'He picks up the sticky note with your Souls Saved number on it. He looks at it. He looks at you.',
       '"These are people. You counted them. You didn\'t do anything else with them."',
@@ -1946,7 +1946,7 @@ export const ENDINGS: Ending[] = [
     id: 'televangelist',
     title: 'The Televangelist',
     lines: [
-      'St. Peter opens the Ledger. He skims. There isn\'t much to read, honestly. A lot of blank pages.',
+      'The Gatekeeper opens the Ledger. He skims. There isn\'t much to read, honestly. A lot of blank pages.',
       '"Very successful. Very clean. Kept the heat down, kept the plate full, kept everything you made."',
       'He looks at the sticky note with your Souls Saved number. He sets it down without comment.',
       '"Nice jet," he says. "It stays here."',
@@ -1957,7 +1957,7 @@ export const ENDINGS: Ending[] = [
     id: 'mediocrity',
     title: 'The Mediocrity',
     lines: [
-      'St. Peter opens the Ledger. He turns a few pages. He turns a few more.',
+      'The Gatekeeper opens the Ledger. He turns a few pages. He turns a few more.',
       '"You... had a church."',
       '"You didn\'t rob anyone, exactly. You didn\'t help anyone, exactly. You restriped the parking lot a lot."',
       'He checks his watch. It is a very nice watch. Nicer than yours.',
@@ -1972,7 +1972,7 @@ export const ENDINGS: Ending[] = [
       'Three collapses. Two tearful apologies. On the third, nobody brings a tissue box — they bring six cardboard banker\'s boxes and a federal warrant.',
       'The wire-fraud counts take twenty minutes just to read aloud. The judge does not seem moved by your opening scripture.',
       'The watch, the jet, and the "relief fund" all get numbered evidence stickers. Your mugshot trends higher than any Sunday broadcast ever did.',
-      'In the back of the courtroom, St. Peter closes a small notebook and quietly leaves before sentencing.',
+      'In the back of the courtroom, The Gatekeeper closes a small notebook and quietly leaves before sentencing.',
     ],
   },
   {
@@ -2003,7 +2003,7 @@ export const ENDINGS: Ending[] = [
     loss: true,
     lines: [
       'You step up to the pulpit, tap the microphone, and hear nothing but the hum of the vending machine in the lobby.',
-      'Even Mrs. Alvarez finally switched to the Lutheran church across town. Word is they have better coffee and a pastor who shows up.',
+      'Even Mrs. Alvarez finally switched to the quiet fellowship across town. Word is they have better coffee and a pastor who shows up.',
       'The landlord changes the locks on Tuesday. Nobody asks where the folding chairs went.',
       'No scandal, no headline, no choir — just an empty strip-mall storefront with a faded "ALL WELCOME" decal peeling off the glass.',
     ],
@@ -2013,9 +2013,9 @@ export const ENDINGS: Ending[] = [
     title: 'Regional Vice President',
     lines: [
       'You took the pitchfork, built the shinier dome across the highway, and systematically drained every honest chapel in three counties.',
-      'The man in the very good suit meets you before St. Peter even finishes opening the book. He has a corner office waiting and a company car with heated seats.',
+      'The man in the very good suit meets you before The Gatekeeper even finishes opening the book. He has a corner office waiting and a company car with heated seats.',
       '"Best numbers since the nineties," he says, shaking your hand. "We\'re giving you the whole tri-state region."',
-      'St. Peter does not argue. He simply marks a neat red arrow in the margin pointing straight down.',
+      'The Gatekeeper does not argue. He simply marks a neat red arrow in the margin pointing straight down.',
     ],
   },
   {
@@ -2024,7 +2024,7 @@ export const ENDINGS: Ending[] = [
     lines: [
       'You signed up for The Other Side, took the flashy highway logo, and somehow spent the next fifty years feeding people and refusing to skim a dime.',
       'The man in the very good suit is visibly furious. "You had the fog machine! You had the billboards! You ran a FREE CLINIC out of my franchise?!"',
-      'St. Peter puts down his pen and laughs until his glasses fog up.',
+      'The Gatekeeper puts down his pen and laughs until his glasses fog up.',
       '"Honestly," he says, swinging the gate wide open, "taking their lease and turning it into a shelter might be my favorite move of the century."',
     ],
   },
@@ -2397,7 +2397,7 @@ export const INBOX_TEMPLATES: InboxTemplate[] = [
       },
       {
         label: 'Gently confiscate his whiteboard',
-        result: 'Dale is heartbroken for twenty minutes, then starts sketching a line of Christian beef jerky.',
+        result: 'Dale is heartbroken for twenty minutes, then starts sketching a line of blessed artisan beef jerky.',
         delta: { ledger: 6, faith: 2 },
       },
     ],
@@ -2416,7 +2416,7 @@ export const INBOX_TEMPLATES: InboxTemplate[] = [
       },
       {
         label: 'Cancel it. Stick to normal wool.',
-        result: 'Vittorio is devastated. You look like someone who actually owns a Bible.',
+        result: 'Vittorio is devastated. You look like someone who actually reads their own handbook.',
         delta: { ledger: 8, heat: -3 },
       },
     ],
@@ -2441,3 +2441,156 @@ export const INBOX_TEMPLATES: InboxTemplate[] = [
     ],
   },
 ];
+
+
+const TOY_LABELS: Record<string, string> = {
+  watch: 'the luxury watch',
+  parsonage: 'the tax-exempt mansion',
+  suvs: 'the matte-black SUV fleet',
+  jet: 'the private jet',
+  yacht: 'the seventy-eight-foot yacht',
+};
+
+const COMMUNITY_LABELS: Record<string, string> = {
+  soup: 'the soup kitchen',
+  pantry: 'the food pantry',
+  shelter: 'the night shelter',
+  recovery: 'the recovery group',
+  childcare: 'free childcare',
+  counsel: 'grief counseling',
+  clinic: 'the free clinic',
+  scholarship: 'the scholarship fund',
+  hospital: 'the community health wing',
+};
+
+function joinList(items: string[]): string {
+  if (items.length === 0) return '';
+  if (items.length === 1) return items[0];
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+}
+
+export interface ReckoningInput {
+  ending: EndingId;
+  deeds: Deeds;
+  lifetimeCash: number;
+  netWorth: number;
+  scandals: number;
+  ledger: number;
+  lives: number;
+  harmed: number;
+  churches: number;
+  years: number;
+  hasPaidBlessing: boolean;
+}
+
+/** Build a truthful, dynamic Final Audit biography strictly from what the player actually did. */
+export function composeReckoningLines(input: ReckoningInput): string[] {
+  const { ending, deeds, lifetimeCash, netWorth, scandals, lives, harmed, churches, years, hasPaidBlessing } = input;
+  const toys = deeds.toys.map((id) => TOY_LABELS[id]).filter(Boolean);
+  const community = deeds.community.map((id) => COMMUNITY_LABELS[id]).filter(Boolean);
+  const peakVenue = BUILDING_TIERS[Math.min(BUILDING_TIERS.length - 1, deeds.maxTier ?? 0)]?.name ?? 'Strip-Mall Storefront';
+  const lines: string[] = [];
+
+  // Early-loss endings get bespoke factual fallout + real deed summary.
+  if (ending === 'indicted') {
+    const toyNote = toys.length
+      ? `${joinList(toys).replace(/^[a-z]/, (c) => c.toUpperCase())} all received numbered evidence stickers.`
+      : 'Even without a fleet of luxury toys, the wire-fraud counts still took twenty minutes to read aloud.';
+    lines.push(
+      `${scandals} major scandal${scandals === 1 ? '' : 's'}. ${deeds.apologies} tearful apolog${deeds.apologies === 1 ? 'y' : 'ies'}. By the final collapse, nobody brought tissues — they brought six banker's boxes and a federal warrant.`,
+      toyNote,
+      `Your run ended in Year ${years} after reaching ${peakVenue}. In the back of the courtroom, the Gatekeeper closes a small notebook and quietly leaves before sentencing.`
+    );
+  } else if (ending === 'foreclosed') {
+    lines.push(
+      `The bank did not wait for the weekend. By Friday morning there was a heavy brass chain on the doors of your ${peakVenue} and a vinyl banner zip-tied over the sign.`,
+      'Coming Soon: Seasonal Costume Emporium. They are keeping the fog machine.',
+      toys.length
+        ? `Keeping up with ${joinList(toys)} drained the plate faster than the flock could fill it.`
+        : 'You spent faster than the community could give, and the math finally caught up to the miracle.'
+    );
+  } else if (ending === 'takeover') {
+    lines.push(
+      'The man in the very good suit walks straight past the ushers, sets a brass nameplate on your desk, and hands you a laminated lanyard.',
+      `"Terrific ${years} years," he says, admiring your ${peakVenue}. "We're exercising our option on the deed."`,
+      `"Don't look so glum," he says, holding the elevator door. "You're regional management now. Basement level."`
+    );
+  } else if (ending === 'abandoned') {
+    lines.push(
+      `You step onto the stage of your ${peakVenue}, tap the microphone, and hear nothing but the hum of the lobby vending machine.`,
+      'Even Mrs. Alvarez finally switched to the quiet fellowship across town. Word is they have better coffee and a leader who shows up.',
+      'No scandal, no headline, no crowd — just a faded "ALL WELCOME" decal peeling off the glass.'
+    );
+  } else if (ending === 'realdeal') {
+    lines.push(
+      'The Gatekeeper opens the Ledger. They read for a long time, flip back a few pages, and read a section twice.',
+      `"You built all the way to ${peakVenue}, raised $${Math.round(lifetimeCash).toLocaleString()}, and still kept your personal take to $${Math.round(netWorth).toLocaleString()}."`,
+      community.length
+        ? `"You actually funded ${joinList(community.slice(0, 4))} — ${lives.toLocaleString()} real ${lives === 1 ? 'life' : 'lives'} genuinely changed."`
+        : `"${lives.toLocaleString()} real ${lives === 1 ? 'life' : 'lives'} genuinely changed, and not a single luxury toy on the invoice."`,
+      '"I will be honest with you. Hardly anyone finds this door." The Gatekeeper holds it open.'
+    );
+  } else if (ending === 'saint') {
+    lines.push(
+      'The Gatekeeper opens the Ledger and reads quietly. At one point they take off their glasses and rub their eyes.',
+      community.length
+        ? `"You put the collection straight into ${joinList(community.slice(0, 4))} — changing ${lives.toLocaleString()} real ${lives === 1 ? 'life' : 'lives'}."`
+        : `"You stayed humble through ${years} years at ${peakVenue} and left with almost nothing in your own pocket."`,
+      toys.length
+        ? `"You did buy ${joinList(toys)}, which we are going to pretend not to notice given the rest of the book."`
+        : '"No watch, no mansion, no private plane. That was the assignment. Most people miss it."',
+      `"Go on in. Somebody saved you a seat. Folding chair, I'm afraid."`
+    );
+  } else if (ending === 'fraud') {
+    lines.push(
+      'The Gatekeeper does not need to search for your page. It already has colored tabs sticking out of it.',
+      `"${scandals} scandal${scandals === 1 ? '' : 's'}, ${deeds.apologies} public apolog${deeds.apologies === 1 ? 'y' : 'ies'}, and ${churches} different building name${churches === 1 ? '' : 's'}. Every time you said you were forgiven. By whom, exactly?"`,
+      toys.length
+        ? `"Meanwhile the receipts show ${joinList(toys)} — and ${harmed.toLocaleString()} real people hurt along the way."`
+        : `"${harmed.toLocaleString()} real people hurt while you chased the crowd numbers."`,
+      'The Gatekeeper gestures politely toward the escalator. It goes down.'
+    );
+  } else if (ending === 'televangelist') {
+    lines.push(
+      'The Gatekeeper opens the Ledger and skims. Mostly clean press, mostly blank pages where the community work should be.',
+      toys.length
+        ? `"You walked away with $${Math.round(netWorth).toLocaleString()} and ${joinList(toys)}. Very impressive. None of it fits through the gate."`
+        : deeds.maxCut > 0
+          ? `"No flashy jet or yacht, just a quiet ${deeds.maxCut}% housing allowance that left you with $${Math.round(netWorth).toLocaleString()}."`
+          : `"Raised $${Math.round(lifetimeCash).toLocaleString()} at ${peakVenue}, kept $${Math.round(netWorth).toLocaleString()}, and kept the plate full."`,
+      community.length
+        ? `"You did open ${joinList(community.slice(0, 2))}, which almost balanced the books. Almost."`
+        : '"Not a single community program on the entire invoice."',
+      'A door opens into a beige waiting room full of charismatic founders in immaculate suits. Nobody is talking.'
+    );
+  } else {
+    // mediocrity / fallback
+    lines.push(
+      'The Gatekeeper turns a few pages. Then turns a few more.',
+      `"You ran ${peakVenue} for ${years} years${churches > 1 ? ` across ${churches} rebrands` : ''}."`,
+      community.length
+        ? `"You chipped in for ${joinList(community.slice(0, 2))}, kept out of prison, and restriped the parking lot a lot."`
+        : '"You did not rob anyone, exactly. You did not save anyone, exactly. You restriped the parking lot a lot."',
+      '"Go on in. Middle section. Try not to sit near the front."'
+    );
+  }
+
+  // Weave in 1–2 actual dilemma choices the player really made!
+  if (deeds.choices.length > 0) {
+    const picked = deeds.choices.slice(-2);
+    lines.push(
+      picked.length === 1
+        ? `The Gatekeeper taps one underlined margin note: ${picked[0]}.`
+        : `The Gatekeeper pauses at two underlined margin notes: ${picked[0]} — and ${picked[1]}.`
+    );
+  }
+
+  if (hasPaidBlessing && ending !== 'indicted' && ending !== 'foreclosed' && ending !== 'takeover' && ending !== 'abandoned') {
+    lines.push(
+      '"I also see you picked up a few earthly perks from the Blessings Store," the Gatekeeper adds dryly. "Very tasteful. Does not move the Ledger, though."'
+    );
+  }
+
+  return lines;
+}
