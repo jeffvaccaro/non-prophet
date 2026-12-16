@@ -295,9 +295,12 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
 
 Prioritized next steps:
 
-1. **Full human playthrough (Normal + Devil Mode)** — feel out late-game pacing,
-   Devil Mode balance vs. Tough Saint & Juicy Televangelist leaderboard bosses,
-   and audio mix at `1×` and `2×` speed.
+1. **v2.0 Overhaul (see `V2_ROADMAP.md`):**
+   - Phase 1: Dynamic, truthful Reckoning biography (reads only actual deeds & purchases).
+   - Phase 2: Universal "Spiritual Empire" tone pass (less Christianity-specific, App-Store safe).
+   - Phase 3: Story-driven progressive feature unlocks across 5 chapters (keep all mechanics, clean onboarding).
+   - Phase 4: True mobile idle offline loop (8–12h offline cash/members/souls/inbox) & mid-game pacing.
+   - Phase 5: Beef up Devil Mode (Sinister Dilemmas + interceptable scene orbs).
 2. **Live Stripe checkout (optional)** — add Stripe Payment Link URLs to
    `COSMETICS` in `src/game/cosmetics.svelte.ts` whenever ready to move out of
    Free Preview mode.
