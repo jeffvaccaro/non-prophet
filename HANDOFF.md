@@ -295,12 +295,12 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
 
 Prioritized next steps:
 
-1. **v2.0 Overhaul (see `V2_ROADMAP.md`):**
-   - Phase 1: Dynamic, truthful Reckoning biography (reads only actual deeds & purchases).
-   - Phase 2: Universal "Spiritual Empire" tone pass (less Christianity-specific, App-Store safe).
-   - Phase 3: Story-driven progressive feature unlocks across 5 chapters (keep all mechanics, clean onboarding).
-   - Phase 4: True mobile idle offline loop (8–12h offline cash/members/souls/inbox) & mid-game pacing.
-   - Phase 5: Beef up Devil Mode (Sinister Dilemmas + interceptable scene orbs).
+1. **v2.0 Overhaul (`V2_ROADMAP.md`) — ✅ ALL 5 PHASES SHIPPED:**
+   - Phase 1 ✅ Dynamic, truthful Reckoning biography (`deeds` tracking + `composeReckoningLines()`, reads only actual purchases, community programs & dilemma choices).
+   - Phase 2 ✅ Universal "Spiritual Empire" tone pass (replaced all 56 real scripture citations + Christian-only terms with original satirical universal prosperity principles; Gatekeeper / Final Audit).
+   - Phase 3 ✅ Story-driven 5-chapter progressive feature unlocks (keeps 100% of mechanics while giving new players a crisp Ch. 1 → Ch. 5 ramp; legacy saves & NG+ auto-unlocked).
+   - Phase 4 ✅ Mobile idle offline loop (8h cap / 12h at 80% with Prism Halo awarding Cash + Members + Souls + waiting Inbox letters) & mid-game career crossroads (Years 15–48).
+   - Phase 5 ✅ Beefed up Devil Mode (9 Sinister Dilemmas + live AI Pastor callouts + interceptable swooping Golden Prayer Orbs).
 2. **Live Stripe checkout (optional)** — add Stripe Payment Link URLs to
    `COSMETICS` in `src/game/cosmetics.svelte.ts` whenever ready to move out of
    Free Preview mode.

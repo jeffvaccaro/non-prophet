@@ -65,6 +65,32 @@ export interface DevilEnding {
   lines: string[];
 }
 
+export interface DevilDilemmaOption {
+  label: string;
+  result: string;
+  influence?: number;
+  influenceSecs?: number;
+  tempt?: number;
+  heat?: number;
+  faith?: number;
+  claimPct?: number;
+}
+
+export interface DevilDilemma {
+  id: string;
+  title: string;
+  text: string;
+  options: DevilDilemmaOption[];
+}
+
+export interface PrayerOrb {
+  id: number;
+  path: string;
+  duration: number;
+  until: number;
+  heal: number;
+}
+
 export function archetypeForEnding(ending: EndingId): DevilArchetype {
   if (ending === 'saint' || ending === 'realdeal' || ending === 'redeemed') return 'saint';
   if (ending === 'televangelist' || ending === 'fraud' || ending === 'indicted' || ending === 'takeover' || ending === 'overlord') {
@@ -176,7 +202,7 @@ export const DEVIL_UPGRADES: DevilUpgrade[] = [
     id: 'dale',
     name: 'Brother Dale\'s Crypto Pitch',
     icon: '📉',
-    blurb: 'Introduce the treasurer to a "guaranteed biblical return."',
+    blurb: 'Introduce the treasurer to a "guaranteed cosmic return."',
     truth: 'Dale has a slide deck and a cousin in Belize. Drains Faith & builds Influence.',
     baseCost: 60,
     growth: 1.26,
@@ -300,6 +326,201 @@ export const EXODUS_STRIKES: ExodusStrike[] = [
     faith: -16,
     claimPct: 0.11,
     line: 'Four guys named Josh walked across the median with their acoustic guitars.',
+  },
+];
+
+export const DEVIL_DILEMMAS: DevilDilemma[] = [
+  {
+    id: 'accountant',
+    title: 'The Nervous Accountant',
+    text: 'Their assistant bookkeeper slides into your booth at the diner across the highway with a thumb drive and a very sweaty collar. "Just two years of receipts," he whispers.',
+    options: [
+      {
+        label: 'Leak it straight to Channel 4',
+        result: 'The 6 o\'clock broadcast opens with a spreadsheet zoom-in. Phones melt down at the church office.',
+        heat: 16,
+        faith: -10,
+        claimPct: 0.05,
+      },
+      {
+        label: 'Send the pastor an anonymous copy with your business card',
+        result: 'Zero press, maximum paranoia. They quietly double security and start eyeing the exit.',
+        tempt: 15,
+        influenceSecs: 18,
+      },
+      {
+        label: 'Buy him pie and put him on retainer',
+        result: 'Now you know every invoice before the ink dries. Your Influence swells.',
+        influence: 65,
+        influenceSecs: 26,
+        tempt: 5,
+      },
+    ],
+  },
+  {
+    id: 'influencer',
+    title: 'The Wellness Collab',
+    text: 'A mega-popular lifestyle influencer wants to film a "Manifesting Abundance" livestream from their sanctuary lobby — complete with promo codes for $90 electrolyte crystals.',
+    options: [
+      {
+        label: 'Broker the deal and take a silent cut',
+        result: 'The livestream hits 400K views. Half the regulars cringe; the pastor starts shopping for brighter teeth.',
+        tempt: 14,
+        heat: 8,
+        faith: -12,
+        influenceSecs: 15,
+      },
+      {
+        label: 'Tip off a snarky commentary channel first',
+        result: 'The reaction video gets triple the views of the livestream. Embarrassment does the rest.',
+        heat: 14,
+        faith: -14,
+        claimPct: 0.06,
+      },
+    ],
+  },
+  {
+    id: 'zoning',
+    title: 'The Zoning Commissioner',
+    text: 'The county zoning chief owes you a favor from a charity golf outing in 2019. The target church\'s parking-lot expansion permit comes up for a vote Thursday.',
+    options: [
+      {
+        label: 'Approve it — plus a VIP valet lane',
+        result: 'Nothing corrupts a humble room faster than velvet ropes in the parking lot.',
+        tempt: 13,
+        heat: 9,
+        faith: -8,
+      },
+      {
+        label: 'Trigger a surprise six-month environmental review',
+        result: 'Orange cones block half the lot every Sunday. Attendance bleeds out onto the street.',
+        faith: -16,
+        claimPct: 0.07,
+        heat: 6,
+      },
+    ],
+  },
+  {
+    id: 'slack',
+    title: 'The Leaked Group Chat',
+    text: 'An intern accidentally CC\'d you on 400 screenshots of the staff group chat — including a running poll on how much the pastor\'s sneakers cost.',
+    options: [
+      {
+        label: 'Print the highlights and tuck them under windshield wipers',
+        result: 'Sunday coffee hour turns into a forensic investigation. Trust evaporates.',
+        faith: -20,
+        heat: 10,
+        claimPct: 0.06,
+      },
+      {
+        label: 'Blackmail the lead audio guy into turning up the smoke machine',
+        result: 'The sanctuary now looks like a nightclub. Nobody can see the altar, only the donation QR code.',
+        tempt: 12,
+        influence: 50,
+        influenceSecs: 20,
+      },
+    ],
+  },
+  {
+    id: 'suv_loaner',
+    title: 'The 72-Hour Test Drive',
+    text: 'Your friend at the luxury dealership just got a pearlescent white flagship SUV on the lot. He asks if he should drop it off at the pastor\'s driveway "strictly as a courtesy loaner."',
+    options: [
+      {
+        label: 'Drop it off with a giant gold bow',
+        result: 'They swore they\'d return it Monday. By Wednesday they were asking about lease terms.',
+        tempt: 17,
+        heat: 7,
+      },
+      {
+        label: 'Park it in the pastor\'s reserved spot right as cameras arrive',
+        result: 'Even though it\'s a loaner, the thumbnail looks devastating.',
+        heat: 18,
+        faith: -9,
+      },
+    ],
+  },
+  {
+    id: 'jumbotron_pw',
+    title: 'The AV Tech\'s Password',
+    text: 'The sanctuary\'s AV director is fuming because his lighting budget got rerouted to the food pantry. He happens to have the master login for the lobby screens.',
+    options: [
+      {
+        label: 'Replace the welcome slide with a flashy VIP Donor Leaderboard',
+        result: 'Competitive giving shoots through the roof — and the soul of the room quietly packs its bags.',
+        tempt: 15,
+        faith: -14,
+        influenceSecs: 16,
+      },
+      {
+        label: 'Accidentally display the pastor\'s luxury resort receipt for 4 seconds',
+        result: 'Four seconds is an eternity in the age of smartphones.',
+        heat: 19,
+        claimPct: 0.05,
+      },
+    ],
+  },
+  {
+    id: 'brunch',
+    title: 'The Corner Brunch Bistro',
+    text: 'A hip sourdough-and-mimosa brunch spot is choosing between two leases: downtown, or directly across the street from your mark\'s front doors.',
+    options: [
+      {
+        label: 'Subsidize their rent across the street — with 10 AM bottomless deals',
+        result: 'Half the back row discovers brioche French toast. They never make it across the crosswalk.',
+        faith: -18,
+        claimPct: 0.08,
+      },
+      {
+        label: 'Pitch the pastor on opening an in-house $14 espresso bar to compete',
+        result: 'Now there\'s a line for oat-milk lattes during the quiet reflection.',
+        tempt: 14,
+        influence: 60,
+        influenceSecs: 18,
+      },
+    ],
+  },
+  {
+    id: 'memoir',
+    title: 'The Ghostwriter\'s Advance',
+    text: 'A major publisher wants to dangle a $400,000 advance for a leadership book titled "Humble & Unstoppable" — ghostwritten in six weeks.',
+    options: [
+      {
+        label: 'Double the advance and insist on a giant cardboard cutout in the lobby',
+        result: 'The pastor signs before reading page two. The cutout is seven feet tall and slightly glossy.',
+        tempt: 16,
+        heat: 9,
+        faith: -10,
+      },
+      {
+        label: 'Slip three wildly plagiarized paragraphs into chapter four',
+        result: 'Literary Twitter catches it forty minutes after launch.',
+        heat: 21,
+        faith: -12,
+        claimPct: 0.05,
+      },
+    ],
+  },
+  {
+    id: 'shell_gift',
+    title: 'The Restricted Mega-Gift',
+    text: 'One of your shell LLCs can drop a massive donation into their collection — legally restricted to gold-leaf lobby trim and heated marble floors.',
+    options: [
+      {
+        label: 'Send the wire transfer',
+        result: 'They try to say no for twenty minutes. Then the contractor shows them the marble samples.',
+        tempt: 18,
+        heat: 8,
+        faith: -8,
+      },
+      {
+        label: 'Send half, and tip off the local paper to trace the LLC',
+        result: 'The marble isn\'t even grouted before the headline drops.',
+        heat: 17,
+        tempt: 8,
+        claimPct: 0.05,
+      },
+    ],
   },
 ];
 

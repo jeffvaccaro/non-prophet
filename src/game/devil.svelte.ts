@@ -1,15 +1,18 @@
 import {
   CONTRACT_SECONDS,
   CONTRACT_YEARS,
+  DEVIL_DILEMMAS,
   DEVIL_ENDINGS,
   DEVIL_UPGRADES,
   EXODUS_STRIKES,
   FALLBACK_MARKS,
+  type DevilDilemma,
   type DevilEnding,
   type DevilOutcome,
   type DevilTarget,
   type DevilUpgrade,
   type ExodusStrike,
+  type PrayerOrb,
 } from './devilContent';
 import { cosmetics } from './cosmetics.svelte';
 import { submitScore } from './leaderboard';
@@ -22,6 +25,17 @@ export interface DevilFeedItem {
   t: number;
   text: string;
   kind: 'devil' | 'pastor' | 'strike';
+}
+
+export type DevilModal =
+  | { kind: 'dilemma'; id: string }
+  | { kind: 'result'; title: string; text: string; summary: string };
+
+export interface PastorCallout {
+  id: number;
+  text: string;
+  tone: 'gold' | 'crimson';
+  until: number;
 }
 
 export interface DevilState {
@@ -41,6 +55,15 @@ export interface DevilState {
   whispers: number;
   strikesFired: number;
   countersFaced: number;
+  modal: DevilModal | null;
+  nextDilemmaAt: number;
+  usedDilemmas: string[];
+  prayerOrb: PrayerOrb | null;
+  orbSeq: number;
+  nextOrbAt: number;
+  orbsIntercepted: number;
+  pastorCallout: PastorCallout | null;
+  calloutSeq: number;
   feed: DevilFeedItem[];
   ended: boolean;
   outcome: DevilOutcome | null;
@@ -82,6 +105,15 @@ function freshDevil(): DevilState {
     whispers: 0,
     strikesFired: 0,
     countersFaced: 0,
+    modal: null,
+    nextDilemmaAt: 78,
+    usedDilemmas: [],
+    prayerOrb: null,
+    orbSeq: 1,
+    nextOrbAt: 34,
+    orbsIntercepted: 0,
+    pastorCallout: null,
+    calloutSeq: 1,
     feed: [],
     ended: false,
     outcome: null,
@@ -208,6 +240,8 @@ class DevilGame {
       heat: startHeat,
       temptation: startTempt,
       nextCounterAt: target.archetype === 'saint' ? 20 : 28,
+      nextDilemmaAt: 72 + Math.random() * 24,
+      nextOrbAt: 28 + Math.random() * 14,
     });
     this.whisperAccum = 0;
     this.log(`🔱 Contract opened on ${target.name} of ${target.church}. Break them before Year ${CONTRACT_YEARS} — or claim as many souls as you can.`, 'devil');
@@ -246,7 +280,7 @@ class DevilGame {
 
   private tick(dt: number) {
     const s = this.s;
-    if (!s.target || s.ended) return;
+    if (!s.target || s.ended || s.modal) return;
     const st = this.stats;
 
     s.ageSeconds += dt;
@@ -281,6 +315,28 @@ class DevilGame {
       return this.finish(pct >= 0.3 ? 'devil_quarter' : 'devil_rebuked', 'time');
     }
 
+    // Expire pastor speech callout
+    if (s.pastorCallout && s.ageSeconds >= s.pastorCallout.until) {
+      s.pastorCallout = null;
+    }
+
+    // Prayer orb landing check (if you don't intercept it, it heals the target church's Faith!)
+    if (s.prayerOrb && s.ageSeconds >= s.prayerOrb.until) {
+      const orb = s.prayerOrb;
+      s.prayerOrb = null;
+      s.faith = clamp(s.faith + orb.heal, 0, 100);
+      this.showCallout(`🕊️ +${orb.heal} FAITH!`, 'gold');
+      this.log(`🕊️ A golden prayer wave reached ${s.target.church} (+${orb.heal} Faith — tap orbs before they land!)`, 'pastor');
+    } else if (!s.prayerOrb && s.ageSeconds >= s.nextOrbAt) {
+      this.spawnPrayerOrb();
+    }
+
+    // Sinister Devil Dilemmas (2–3 per 10-year contract)
+    if (s.ageSeconds >= s.nextDilemmaAt) {
+      this.openDilemma();
+      return;
+    }
+
     // AI Pastor counter-moves
     if (s.ageSeconds >= s.nextCounterAt) {
       this.firePastorCounter();
@@ -288,7 +344,7 @@ class DevilGame {
   }
 
   whisper(): { influence: number; souls: number } | null {
-    if (!this.s.active || !this.s.target || this.s.ended) return null;
+    if (!this.s.active || !this.s.target || this.s.ended || this.s.modal) return null;
     this.s.whispers++;
     sound.tap(false);
     return this.applyWhisper(true);
@@ -368,6 +424,126 @@ class DevilGame {
     return { claimed };
   }
 
+  private showCallout(text: string, tone: 'gold' | 'crimson' = 'gold') {
+    this.s.pastorCallout = {
+      id: this.s.calloutSeq++,
+      text,
+      tone,
+      until: this.s.ageSeconds + 3.6,
+    };
+  }
+
+  private spawnPrayerOrb() {
+    const s = this.s;
+    const left = Math.random() < 0.5;
+    const x0 = left ? -18 : 378;
+    const y0 = 18 + Math.random() * 68;
+    const cx = left ? 85 + Math.random() * 85 : 190 + Math.random() * 85;
+    const cy = 8 + Math.random() * 52;
+    // Aims right for the sanctuary doors / steeple center!
+    const x1 = 162 + Math.random() * 36;
+    const y1 = 122 + Math.random() * 24;
+    let duration = 3.8 + Math.random() * 1.4;
+    if (cosmetics.has('halo-neon')) duration *= 1.2;
+    const heal = s.target?.archetype === 'saint' ? 13 : 10;
+    s.prayerOrb = {
+      id: s.orbSeq++,
+      path: `M ${x0.toFixed(1)} ${y0.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`,
+      duration,
+      until: s.ageSeconds + duration,
+      heal,
+    };
+    s.nextOrbAt = s.ageSeconds + 32 + Math.random() * 22;
+    sound.swoop(false);
+  }
+
+  interceptOrb(): { influence: number; text: string } | null {
+    const s = this.s;
+    if (!s.active || !s.target || s.ended || s.modal || !s.prayerOrb || s.ageSeconds >= s.prayerOrb.until) return null;
+    s.prayerOrb = null;
+    s.orbsIntercepted++;
+    const st = this.stats;
+    const mods = archetypeMods(s.target);
+    const influence = Math.max(25, Math.round(st.influencePerSec * 14));
+    s.influence += influence;
+    s.faith = clamp(s.faith - 6, 0, 100);
+    s.temptation = clamp(s.temptation + 3.5 * mods.temptVuln, 0, 100);
+    sound.plate('big');
+    this.log(`⚡ Intercepted a prayer wave! +${influence} Influence · −6 Faith · +Temptation.`, 'devil');
+    if (s.temptation >= 100) this.finish('devil_takeover', 'temptation');
+    return { influence, text: `⚡ +${influence} inf · −6 faith!` };
+  }
+
+  private openDilemma() {
+    const s = this.s;
+    let pool = DEVIL_DILEMMAS.filter((d) => !s.usedDilemmas.includes(d.id));
+    if (!pool.length) {
+      s.usedDilemmas = [];
+      pool = DEVIL_DILEMMAS;
+    }
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    s.usedDilemmas.push(picked.id);
+    s.nextDilemmaAt = s.ageSeconds + 115 + Math.random() * 45;
+    s.prayerOrb = null;
+    s.modal = { kind: 'dilemma', id: picked.id };
+    sound.inbox();
+  }
+
+  chooseDilemma(d: DevilDilemma, idx: number) {
+    const s = this.s;
+    const opt = d.options[idx];
+    if (!opt || !s.target) return;
+    const mods = archetypeMods(s.target);
+    const st = this.stats;
+    const notes: string[] = [];
+
+    const infGain = Math.round((opt.influence ?? 0) + (opt.influenceSecs ?? 0) * Math.max(st.influencePerSec, 1));
+    if (infGain) {
+      s.influence += infGain;
+      notes.push(`+${infGain} Influence`);
+    }
+    if (opt.tempt) {
+      const dt = Math.round(opt.tempt * mods.temptVuln);
+      s.temptation = clamp(s.temptation + dt, 0, 100);
+      notes.push(`+${dt} Temptation`);
+    }
+    if (opt.heat) {
+      const dh = Math.round(opt.heat * mods.heatVuln);
+      s.heat = clamp(s.heat + dh, 0, 100);
+      notes.push(`+${dh} Heat`);
+    }
+    if (opt.faith) {
+      s.faith = clamp(s.faith + opt.faith, 0, 100);
+      notes.push(`${opt.faith > 0 ? '+' : '−'}${Math.abs(opt.faith)} Faith`);
+    }
+    if (opt.claimPct) {
+      const claimed = Math.min(s.targetSoulsLeft, Math.round(s.target.souls * opt.claimPct));
+      s.soulsClaimed += claimed;
+      s.targetSoulsLeft = Math.max(0, s.targetSoulsLeft - claimed);
+      if (claimed > 0) notes.push(`+${claimed.toLocaleString()} souls`);
+    }
+
+    const summary = notes.join(' · ');
+    sound.scandal();
+    this.log(`😈 ${d.title} (${opt.label}): ${summary}`, 'strike');
+
+    if (s.temptation >= 100) {
+      s.modal = null;
+      this.finish('devil_takeover', 'temptation');
+      return;
+    }
+    if (s.heat >= 100) {
+      s.modal = null;
+      this.finish('devil_takeover', 'heat');
+      return;
+    }
+    s.modal = { kind: 'result', title: d.title, text: opt.result, summary };
+  }
+
+  closeModal() {
+    this.s.modal = null;
+  }
+
   private firePastorCounter() {
     const s = this.s;
     if (!s.target) return;
@@ -379,6 +555,7 @@ class DevilGame {
     if (s.target.archetype !== 'saint' && s.heat >= 62 && Math.random() < 0.45) {
       s.heat = clamp(s.heat - 18, 0, 100);
       s.temptation = clamp(s.temptation + 10, 0, 100);
+      this.showCallout('😢 "I AM ONLY HUMAN!"', 'crimson');
       this.log(`😢 ${s.target.name} held a tearful apology special! (−18 Heat, but +10 Temptation — they bought it!)`, 'pastor');
       return;
     }
@@ -386,6 +563,7 @@ class DevilGame {
     if (s.faith < 42 && Math.random() < 0.6) {
       const gain = s.target.archetype === 'saint' ? 18 : 13;
       s.faith = clamp(s.faith + gain, 0, 100);
+      this.showCallout(`🙏 REVIVAL! +${gain} FAITH`, 'gold');
       this.log(`🙏 ${s.target.name} called an emergency Revival Sunday! (+${gain} Faith)`, 'pastor');
       return;
     }
@@ -394,6 +572,7 @@ class DevilGame {
       const drop = s.target.archetype === 'saint' ? 13 : 9;
       s.heat = clamp(s.heat - drop, 0, 100);
       s.faith = clamp(s.faith + 7, 0, 100);
+      this.showCallout(`🍲 SOUP SHIFT! −${drop} HEAT`, 'gold');
       this.log(`🍲 ${s.target.name} opened an extra Soup Kitchen shift! (−${drop} Heat · +7 Faith)`, 'pastor');
       return;
     }
@@ -402,6 +581,7 @@ class DevilGame {
     const drop = s.target.archetype === 'saint' ? 11 : 7;
     s.temptation = clamp(s.temptation - drop, 0, 100);
     s.chillUntil = s.ageSeconds + 6;
+    this.showCallout('✋ "GET BEHIND ME!"', 'crimson');
     this.log(`✋ ${s.target.name} stepped out to the fence and Rebuked you! (−${drop} Temptation · 6s Influence chill)`, 'pastor');
   }
 
@@ -469,3 +649,4 @@ class DevilGame {
 }
 
 export const devil = new DevilGame();
+export const devilDilemmaById = (id: string) => DEVIL_DILEMMAS.find((d) => d.id === id);

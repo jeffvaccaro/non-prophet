@@ -1,6 +1,6 @@
 <script lang="ts">
   import { cosmetics } from '../game/cosmetics.svelte';
-  import { devil, devilUpgradeCost } from '../game/devil.svelte';
+  import { devil, devilDilemmaById, devilUpgradeCost } from '../game/devil.svelte';
   import { archetypeMeta, CONTRACT_YEARS, DEVIL_UPGRADES, EXODUS_STRIKES, type DevilUpgrade, type ExodusStrike } from '../game/devilContent';
   import { fmt, pct, whole } from '../game/format';
   import { game } from '../game/state.svelte';
@@ -8,8 +8,47 @@
 
   let tab = $state<'shop' | 'feed'>('shop');
   let floats = $state<{ id: number; x: number; y: number; text: string }[]>([]);
+  let scenePops = $state<{ id: number; x: number; y: number; text: string }[]>([]);
   let nextFloat = 0;
   let shared = $state(false);
+  let armed = $state(true);
+  let hadModal = false;
+
+  $effect(() => {
+    const open = !!s.modal;
+    const unprompted = open && !hadModal;
+    hadModal = open;
+    if (!open) return;
+    if (!unprompted) {
+      armed = true;
+      return;
+    }
+    armed = false;
+    const tm = setTimeout(() => (armed = true), 550);
+    return () => clearTimeout(tm);
+  });
+
+  function spawnScenePop(x: number, y: number, text: string) {
+    const id = nextFloat++;
+    scenePops.push({ id, x, y, text });
+    setTimeout(() => (scenePops = scenePops.filter((p) => p.id !== id)), 1100);
+  }
+
+  function onTapOrb(e: MouseEvent | KeyboardEvent) {
+    const r = devil.interceptOrb();
+    if (!r) return;
+    let px = 180;
+    let py = 74;
+    if ('currentTarget' in e && e.currentTarget instanceof SVGGraphicsElement) {
+      const svg = e.currentTarget.ownerSVGElement;
+      if (svg && 'clientX' in e) {
+        const rect = svg.getBoundingClientRect();
+        px = ((e.clientX - rect.left) / rect.width) * 360;
+        py = ((e.clientY - rect.top) / rect.height) * 202;
+      }
+    }
+    spawnScenePop(px, py, r.text);
+  }
 
   const s = $derived(devil.s);
   const st = $derived(devil.stats);
@@ -184,10 +223,47 @@
           <circle cx="-1.8" cy="-24.5" r="1.1" fill="#f6d57a" />
           <circle cx="1.8" cy="-24.5" r="1.1" fill="#f6d57a" />
         </g>
+
+        <!-- Floating AI Pastor counter callout over the target sanctuary -->
+        {#if s.pastorCallout}
+          {#key s.pastorCallout.id}
+            <g class="p-callout {s.pastorCallout.tone}" transform="translate(180 56)">
+              <rect x="-86" y="-14" width="172" height="24" rx="12" fill={s.pastorCallout.tone === 'gold' ? '#241c0d' : '#2c0e10'} stroke={s.pastorCallout.tone === 'gold' ? '#f6d57a' : '#ff6a57'} stroke-width="1.2" opacity="0.94" />
+              <text x="0" y="2" text-anchor="middle" font-size="8.6" font-weight="700" fill={s.pastorCallout.tone === 'gold' ? '#fde59e' : '#ffb8ad'}>{s.pastorCallout.text}</text>
+            </g>
+          {/key}
+        {/if}
+
+        <!-- Interceptable Swooping Golden Prayer Orb (heals Target Faith if missed!) -->
+        {#if s.prayerOrb}
+          {@const orb = s.prayerOrb}
+          {#key orb.id}
+            <g
+              class="prayer-orb"
+              role="button"
+              tabindex="0"
+              aria-label="Intercept prayer wave before it heals target Faith"
+              style:offset-path={`path("${orb.path}")`}
+              style:animation-duration="{orb.duration}s"
+              onclick={onTapOrb}
+              onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onTapOrb(e)}
+            >
+              <circle r={cosmetics.has('halo-neon') ? 26 : 21} fill="transparent" />
+              <circle r="13" fill="#ffd86b" opacity="0.28" class="orb-aura" />
+              <circle r="8.2" fill="#fff7d6" stroke="#e3b341" stroke-width="1.8" />
+              <path d="M-5.5,-1 C-3,-4.5 3,-4.5 5.5,-1 C3,1.5 -3,1.5 -5.5,-1 Z" fill="#e3b341" opacity="0.85" />
+              <text x="0" y="2.8" text-anchor="middle" font-size="8.5" font-weight="700" fill="#5e3e06">🕊️</text>
+            </g>
+          {/key}
+        {/if}
+
+        {#each scenePops as p (p.id)}
+          <text x={p.x} y={p.y} text-anchor="middle" class="scene-pop">{p.text}</text>
+        {/each}
       </svg>
       <div class="d-caption">
         <span>{t?.church}</span>
-        <span>Goal: 100% Temptation or Heat</span>
+        <span>{s.prayerOrb ? '⚡ TAP GOLDEN ORB TO INTERCEPT!' : 'Goal: 100% Temptation or Heat'}</span>
       </div>
     </div>
 
@@ -263,6 +339,37 @@
     </main>
   </div>
 
+  <!-- Sinister Devil Dilemma / Result Modal -->
+  {#if s.modal && !s.ended}
+    <div class="backdrop" class:unarmed={!armed}>
+      <div class="modal devil-modal">
+        {#if s.modal.kind === 'dilemma'}
+          {@const d = devilDilemmaById(s.modal.id)}
+          {#if d}
+            <div class="kicker">😈 Back-Alley Opportunity</div>
+            <h2>{d.title}</h2>
+            <p>{d.text}</p>
+            <div class="choices">
+              {#each d.options as opt, i}
+                <button onclick={() => devil.chooseDilemma(d, i)}>
+                  <b>{opt.label}</b>
+                </button>
+              {/each}
+            </div>
+          {/if}
+        {:else if s.modal.kind === 'result'}
+          <div class="kicker">😈 Deal Done</div>
+          <h2>{s.modal.title}</h2>
+          <p>{s.modal.text}</p>
+          {#if s.modal.summary}<p class="sub">{s.modal.summary}</p>{/if}
+          <div class="actions">
+            <button class="crimson" onclick={() => devil.closeModal()}>Delicious</button>
+          </div>
+        {/if}
+      </div>
+    </div>
+  {/if}
+
   <!-- Devil Contract Ending Modal -->
   {#if s.ended && devil.endingData}
     {@const end = devil.endingData}
@@ -300,6 +407,70 @@
   .devil-app {
     --line: #4d2222;
     --gold-dim: #9e3d32;
+  }
+  .p-callout {
+    pointer-events: none;
+    animation: calloutPop 3.6s ease-out forwards;
+  }
+  @keyframes calloutPop {
+    0% { opacity: 0; transform: translate(180px, 68px) scale(0.92); }
+    12% { opacity: 1; transform: translate(180px, 54px) scale(1); }
+    82% { opacity: 1; transform: translate(180px, 50px) scale(1); }
+    100% { opacity: 0; transform: translate(180px, 40px) scale(0.96); }
+  }
+  .prayer-orb {
+    cursor: pointer;
+    offset-rotate: 0deg;
+    animation: orbFly linear forwards;
+  }
+  .orb-aura {
+    animation: orbPulse 0.7s ease-in-out infinite alternate;
+  }
+  @keyframes orbFly {
+    from { offset-distance: 0%; }
+    to { offset-distance: 100%; }
+  }
+  @keyframes orbPulse {
+    from { opacity: 0.2; }
+    to { opacity: 0.55; }
+  }
+  .scene-pop {
+    font-size: 9.5px;
+    font-weight: 700;
+    fill: #ffd86b;
+    stroke: #1a0c0c;
+    stroke-width: 2px;
+    paint-order: stroke;
+    pointer-events: none;
+    animation: spop 1.05s ease-out forwards;
+  }
+  @keyframes spop {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-22px); }
+  }
+  .backdrop.unarmed,
+  .backdrop.unarmed * {
+    pointer-events: none !important;
+  }
+  .backdrop.unarmed button {
+    opacity: 0.5;
+  }
+  .devil-modal {
+    border-color: #9e3d32;
+    background: linear-gradient(180deg, #251013, #170d0e);
+  }
+  .devil-modal .kicker {
+    color: #ff8e7f;
+  }
+  .devil-modal h2 {
+    color: #ffd86b;
+  }
+  .devil-modal .choices button {
+    border-color: rgba(224, 86, 75, 0.4);
+  }
+  .devil-modal .choices button:hover {
+    border-color: #ff6a57;
+    background: rgba(224, 86, 75, 0.14);
   }
   .d-header {
     padding: 8px 12px 10px;

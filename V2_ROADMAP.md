@@ -66,11 +66,11 @@
 
 ---
 
-## Phase 5 — Beef Up Devil Mode
+## Phase 5 — Beef Up Devil Mode ✅ DONE
 *Give Devil Mode the same satirical narrative richness and live scene play as Normal Mode.*
 
-- [ ] Add **8–10 Sinister Devil Dilemmas** (`src/game/devilContent.ts` + modal in `DevilMode.svelte`) that pop 2–3 times during a 10-year Contract (*"Their accountant wants to talk off the record..."*, *"A rival wellness influencer offers a joint livestream..."*, *"The zoning commissioner owes you a favor..."*).
-- [ ] Add **Live Scene Counter-Play** in `DevilMode.svelte`:
-  - Floating speech bubbles when the AI Pastor Rebukes you or opens a Soup Kitchen.
-  - Swooping **"Golden Prayer / Volunteer"** orbs that drift toward the target church to heal their Faith — tap them to **intercept** before they land (stealing Influence + stopping the heal!).
-- [ ] Verify with `npm run check`, `npm run build`, and live playtest, then update `HANDOFF.md` & `DESIGN.md`.
+- [x] Added **9 Sinister Devil Dilemmas** (`DEVIL_DILEMMAS` in `src/game/devilContent.ts`, engine in `src/game/devil.svelte.ts`, tap-protected modal in `src/components/DevilMode.svelte`) that pop 2–3 times during a 10-year Contract (*The Nervous Accountant*, *The Wellness Collab*, *The Zoning Commissioner*, *The Leaked Group Chat*, *The 72-Hour Test Drive*, *The AV Tech's Password*, *The Corner Brunch Bistro*, *The Ghostwriter's Advance*, *The Restricted Mega-Gift*).
+- [x] Added **Live Scene Counter-Play** in `src/game/devil.svelte.ts` & `src/components/DevilMode.svelte`:
+  - Floating speech callouts over the target church whenever the AI Pastor Rebukes you, holds a Revival Sunday, opens a Soup Kitchen shift, or delivers a Tearful Apology.
+  - Interceptable swooping **Golden Prayer Orbs** (`🕊️`) flying toward the target church to heal their Faith — tap mid-air to shatter them (+Influence, −6 Target Faith, +Temptation) before they land!
+- [x] Verified with `npm run check` and `npm run build` (0 errors, 0 warnings); running full live browser playthrough next.
