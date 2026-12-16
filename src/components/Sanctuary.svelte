@@ -15,7 +15,7 @@
 
   // ---- earned venue tier: 0 Strip mall, 1 Chapel, 2 Church, 3 Megachurch, 4 Campus
   const tier = $derived(st.buildingTier);
-  const backdrop = $derived(`/art/tier${tier}.jpg`);
+  const backdrop = $derived(`${import.meta.env.BASE_URL}art/tier${tier}.jpg`);
   const crossY = $derived([46, 36, 20, 22, 24][tier]);
 
   const lights = $derived(o('lights'));

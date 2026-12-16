@@ -17,12 +17,13 @@
   ] as const;
   const tier = $derived(Math.max(0, tiers.filter((t) => worth >= t[0]).length - 1));
   const house = $derived(tiers[tier]);
+  const artBase = `${import.meta.env.BASE_URL}art/`;
   const homeArt: Record<number, string> = {
-    0: '/art/home0.jpg',
-    1: '/art/home1.jpg',
-    2: '/art/home2.jpg',
-    3: '/art/home3.jpg',
-    5: '/art/home5.jpg',
+    0: `${artBase}home0.jpg`,
+    1: `${artBase}home1.jpg`,
+    2: `${artBase}home2.jpg`,
+    3: `${artBase}home3.jpg`,
+    5: `${artBase}home5.jpg`,
   };
 
   const toys = $derived(ITEMS.filter((i) => i.category === 'pastoral' && (s.owned[i.id] ?? 0) > 0));
