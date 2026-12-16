@@ -388,22 +388,64 @@ class SoundEngine {
     this.churchBell(659.25, 0.22, 1.6, 0.11);
   }
 
+  /** Play a bright angelic choir/harp shimmer note (crisp upper brightness, clearly distinct from dark organ). */
+  private angelNote(freq: number, startOffset: number, dur: number, vol: number) {
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry || !this.wet) return;
+    const t0 = ctx.currentTime + startOffset;
+    const bus = ctx.createGain();
+    bus.gain.setValueAtTime(0.0001, t0);
+    bus.gain.linearRampToValueAtTime(vol, t0 + 0.03);
+    bus.gain.setValueAtTime(vol * 0.85, t0 + Math.max(0.08, dur * 0.55));
+    bus.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    bus.connect(this.dry);
+    bus.connect(this.wet);
+
+    // Pair of gently detuned bright triangle + sine voices for a soaring choir-brass sheen
+    for (const [type, mult, detune, gain] of [
+      ['triangle', 1, -4, 0.45],
+      ['triangle', 1, 4, 0.45],
+      ['sine', 2, 0, 0.35],
+    ] as const) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq * mult, t0);
+      osc.detune.setValueAtTime(detune, t0);
+      g.gain.value = gain;
+      osc.connect(g);
+      g.connect(bus);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.04);
+    }
+  }
+
   /** Play a full pipe-organ chord at a given offset. */
   private chord(notes: number[], offset: number, dur: number, vol: number, tier: number, dark: boolean) {
     for (const f of notes) this.pipeNote(f, offset, dur, vol, tier, dark);
   }
 
+  /** Play an upbeat rising radiant praise chord (organ + angelic sheen). */
+  private praiseChord(notes: number[], offset: number, dur: number, vol: number, tier: number) {
+    notes.forEach((f, i) => {
+      // Tiny upward roll (18ms per voice) makes praise feel buoyant and majestic instead of heavy block chords.
+      const stagger = offset + i * 0.018;
+      this.pipeNote(f, stagger, dur, vol, tier, false);
+      if (i >= notes.length - 2) this.angelNote(f, stagger, dur * 0.95, vol * 0.55);
+    });
+  }
+
   /** Uplifting grand high-octave 4-chord cathedral fanfare + sparkling carillon peal for a Soul Boom. */
   boom() {
     if (this.prefs.organ) {
-      // Soaring bright gospel/cathedral fanfare: C5 -> F5 -> G5 -> GRAND C6!
-      this.chord([261.63, 523.25, 659.25, 783.99], 0.0, 0.72, 0.072, 3, false);
-      this.chord([349.23, 523.25, 698.46, 880.0], 0.56, 0.72, 0.076, 3, false);
-      this.chord([392.0, 587.33, 783.99, 987.77], 1.12, 0.74, 0.08, 3, false);
-      this.chord([261.63, 523.25, 659.25, 783.99, 1046.5], 1.68, 1.9, 0.088, 4, false);
+      // Buoyant, soaring ALL-MAJOR gospel fanfare: C5 -> F5 -> G5 -> GRAND C6!
+      this.praiseChord([261.63, 523.25, 659.25, 783.99], 0.0, 0.55, 0.072, 3);
+      this.praiseChord([349.23, 523.25, 698.46, 880.0], 0.36, 0.55, 0.076, 3);
+      this.praiseChord([392.0, 587.33, 783.99, 987.77], 0.72, 0.58, 0.08, 3);
+      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 1.12, 2.0, 0.09, 4);
     }
     if (this.prefs.bells) {
-      [783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => this.churchBell(f, 0.08 + i * 0.52, 1.4, 0.095));
+      [783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => this.churchBell(f, 1.12 + i * 0.14, 1.5, 0.095));
     }
   }
 
@@ -431,13 +473,13 @@ class SoundEngine {
   /** Radiant high-octave 3-chord sunlit hymn progression + bright sanctuary chimes for blessings. */
   blessing() {
     if (this.prefs.organ) {
-      // Sunlit praise cadence an octave brighter: F5 (IV) -> G5 (V) -> soaring C6 (I)
-      this.chord([349.23, 523.25, 698.46, 880.0], 0.0, 0.76, 0.064, 2, false);
-      this.chord([392.0, 587.33, 783.99, 987.77], 0.66, 0.78, 0.068, 2, false);
-      this.chord([261.63, 523.25, 659.25, 783.99, 1046.5], 1.32, 1.7, 0.075, 3, false);
+      // Sunlit rising ALL-MAJOR praise cadence: F5 -> G5 -> soaring C6
+      this.praiseChord([349.23, 523.25, 698.46, 880.0], 0.0, 0.56, 0.065, 2);
+      this.praiseChord([392.0, 587.33, 783.99, 987.77], 0.4, 0.58, 0.07, 2);
+      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 0.84, 1.85, 0.08, 3);
     }
     if (this.prefs.bells) {
-      [698.46, 783.99, 1046.5, 1318.5].forEach((f, i) => this.churchBell(f, i * 0.42, 1.35, 0.085));
+      [783.99, 1046.5, 1318.5].forEach((f, i) => this.churchBell(f, 0.84 + i * 0.16, 1.4, 0.085));
     }
   }
 
@@ -459,63 +501,55 @@ class SoundEngine {
   }
 
   /**
-   * Churchy Sunday Reveal organ (full 3-to-4 chord progressions):
-   * - Good / positive sermons -> uplifting multi-chord hymn & Plagal "Amen" cadence + warm steeple bells
-   * - Dark / grift / fear / flop sermons -> Bach-inspired gothic minor progressions + tolling funeral bells
-   * - Organ richness escalates with church tier (0 strip mall -> 4 cathedral pipes).
+   * Churchy Sunday Reveal organ (unmistakable contrast between good vs. bad sermons):
+   * - Good sermons (Hit / Fine) -> upbeat, soaring, high-octave ALL-MAJOR fanfare + angelic sheen + sparkling bells!
+   * - Bad sermons (Flop) -> slow, heavy, low-octave D-minor Gothic lament + deep funeral bell toll!
+   * - Stolen Hit -> bright praise starts, then gets hijacked by a sinister tritone toll!
    */
-  organ(tier: number, quality: Quality, tone: Tone = 'sincere', stolen = false) {
+  organ(tier: number, quality: Quality, _tone: Tone = 'sincere', stolen = false) {
     if (!this.prefs.organ) return;
     const t = Math.max(0, Math.min(4, Math.floor(tier)));
-    const isDarkTone = tone === 'grift' || tone === 'fear';
-    const isDark = quality === 'flop' || stolen || isDarkTone;
 
-    if (!isDark) {
-      if (quality === 'hit' || tone === 'sincere') {
-        // Grand soaring high-octave 4-chord hymn cadence: G5 -> Am/C -> F5 (IV) -> radiant C6 (I "AMEN!")
-        this.chord([392.0, 493.88, 587.33, 783.99], 0.0, 0.7, 0.064, t, false);
-        this.chord([440.0, 523.25, 659.25, 880.0], 0.6, 0.7, 0.068, t, false);
-        this.chord([349.23, 523.25, 698.46, 880.0], 1.2, 0.78, 0.072, t, false);
-        const amen = quality === 'hit' ? [261.63, 523.25, 659.25, 783.99, 1046.5] : [261.63, 523.25, 659.25, 783.99];
-        this.chord(amen, 1.88, 1.85, 0.082, Math.min(4, t + 1), false);
-        if (this.prefs.bells) {
-          this.churchBell(783.99, 1.9, 1.45, quality === 'hit' ? 0.095 : 0.07);
-          this.churchBell(1046.5, 2.12, 1.55, quality === 'hit' ? 0.095 : 0.07);
-          if (quality === 'hit') this.churchBell(1318.5, 2.34, 1.65, 0.09);
-        }
-      } else {
-        // Bright sunlit 3-chord sanctuary progression: C5 -> F5 -> soaring C6
-        this.chord([261.63, 523.25, 659.25, 783.99], 0.0, 0.7, 0.062, t, false);
-        this.chord([349.23, 523.25, 698.46, 880.0], 0.62, 0.74, 0.066, t, false);
-        this.chord([261.63, 523.25, 659.25, 783.99, 1046.5], 1.28, 1.5, 0.074, t, false);
-      }
-    } else if (quality === 'flop') {
-      // Dark flop: 4-chord descending gothic lament bass (Dm -> C -> Bb -> dark A) + funeral bell
-      this.chord([146.83, 220.0, 293.66, 349.23], 0.0, 0.74, 0.076, t, true);
-      this.chord([130.81, 196.0, 261.63, 329.63], 0.64, 0.74, 0.074, t, true);
-      this.chord([116.54, 174.61, 233.08, 293.66], 1.28, 0.78, 0.078, t, true);
-      this.chord([110.0, 164.81, 220.0, 261.63], 1.96, 1.65, 0.086, t, true);
+    if (quality === 'flop') {
+      // Bad sermon (Flop): slow, heavy 4-chord descending gothic lament (Dm -> C -> Bb -> dark A) + funeral bells
+      this.chord([73.42, 146.83, 220.0, 293.66, 349.23], 0.0, 0.8, 0.08, t, true);
+      this.chord([65.41, 130.81, 196.0, 261.63, 329.63], 0.7, 0.8, 0.078, t, true);
+      this.chord([58.27, 116.54, 174.61, 233.08, 293.66], 1.4, 0.82, 0.08, t, true);
+      this.chord([55.0, 110.0, 164.81, 220.0, 261.63], 2.12, 1.85, 0.09, t, true);
       if (this.prefs.bells) {
-        this.churchBell(146.83, 0.04, 1.5, 0.14, true);
-        this.churchBell(110.0, 2.0, 2.1, 0.18, true);
+        this.churchBell(146.83, 0.04, 1.6, 0.16, true);
+        this.churchBell(110.0, 2.15, 2.3, 0.2, true);
+      }
+      return;
+    }
+
+    if (quality === 'hit') {
+      // Grand Good Sermon (HIT!): upbeat rising 4-chord ALL-MAJOR "Hallelujah!" fanfare (C5 -> F5 -> G5 -> GRAND C6!)
+      this.praiseChord([261.63, 523.25, 659.25, 783.99], 0.0, 0.52, 0.068, t);
+      this.praiseChord([349.23, 523.25, 698.46, 880.0], 0.36, 0.52, 0.072, t);
+      this.praiseChord([392.0, 587.33, 783.99, 987.77], 0.72, 0.56, 0.076, t);
+      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 1.12, 2.05, 0.088, Math.min(4, t + 1));
+      if (this.prefs.bells) {
+        this.churchBell(783.99, 1.14, 1.45, 0.095);
+        this.churchBell(1046.5, 1.3, 1.55, 0.095);
+        this.churchBell(1318.5, 1.46, 1.65, 0.095);
+        this.churchBell(1567.98, 1.64, 1.75, 0.085);
       }
     } else {
-      // Dark sermon (Fire & Brimstone / The Ask) that landed: 4-chord Baroque D-minor gothic cadence (Dm -> Gm -> A7 -> Dm)
-      this.chord([73.42, 146.83, 220.0, 293.66, 349.23], 0.0, 0.78, 0.08, t, true);
-      this.chord([98.0, 196.0, 233.08, 293.66], 0.68, 0.78, 0.08, t, true);
-      this.chord([110.0, 164.81, 220.0, 277.18, 329.63], 1.36, 0.82, 0.084, t, true);
-      const fin = quality === 'hit' ? [73.42, 146.83, 220.0, 293.66, 349.23] : [146.83, 220.0, 293.66, 349.23];
-      this.chord(fin, 2.08, 1.7, 0.09, t, true);
+      // Good Sermon (Fine): bright, buoyant 3-chord ALL-MAJOR sanctuary progression (C5 -> F5 -> radiant C6)
+      this.praiseChord([261.63, 523.25, 659.25, 783.99], 0.0, 0.52, 0.064, t);
+      this.praiseChord([349.23, 523.25, 698.46, 880.0], 0.4, 0.55, 0.068, t);
+      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 0.84, 1.75, 0.078, t);
       if (this.prefs.bells) {
-        this.churchBell(146.83, 0.06, 1.7, 0.15, true);
-        this.churchBell(146.83, 2.12, 2.2, 0.18, true);
+        this.churchBell(1046.5, 0.86, 1.45, 0.08);
+        this.churchBell(1318.5, 1.04, 1.55, 0.075);
       }
     }
 
-    // Adversary steals a hit: sinister tritone toll after the progression
+    // Adversary steals a hit: sinister low tritone bell crashes in right after the praise!
     if (stolen) {
-      this.chord([110.0, 155.56, 220.0], 2.55, 1.45, 0.09, t, true);
-      if (this.prefs.bells) this.churchBell(138.59, 2.6, 2.1, 0.19, true);
+      this.chord([73.42, 110.0, 155.56, 220.0], 1.85, 1.6, 0.095, t, true);
+      if (this.prefs.bells) this.churchBell(138.59, 1.9, 2.2, 0.2, true);
     }
   }
 
