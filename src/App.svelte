@@ -14,14 +14,15 @@
   import { DILEMMAS, EVENTS, ITEMS, SERMONS } from './game/content';
   import { money } from './game/format';
 
-
   const notes: Record<Category, string> = {
-    generator: 'Grow the flock. Grow the plate.',
+    church: 'Chairs, pews, parking, and a roof that does not leak.',
+    generator: 'Spread the word. Grow the reach.',
     staff: "You can't be everywhere. They can be here, for a salary.",
     ministry: 'Costs money. Keeps costing money. Does not grow the plate.',
-    church: 'Bigger, brighter, more parking. Perfectly defensible.',
     pastoral: 'Donors give more to a pastor who looks blessed. This is true.',
   };
+
+  const pev = $derived(game.s.pulpitEvent && game.stats.pulpitEventLeft > 0 ? game.s.pulpitEvent : null);
 
   onMount(() => {
     game.start();
@@ -30,57 +31,79 @@
 </script>
 
 <div class="app">
-  <Header />
-  <Sanctuary />
-  <Pulpit />
-
-  <nav class="tabs">
-    <button class:on={ui.tab === 'build'} onclick={() => (ui.tab = 'build')}>Build</button>
-    <button class:on={ui.tab === 'spend'} onclick={() => (ui.tab = 'spend')}>Spend</button>
-    <button class:on={ui.tab === 'pastor'} onclick={() => (ui.tab = 'pastor')}>Pastor</button>
-    <button class:on={ui.tab === 'mail'} onclick={() => { ui.tab = 'mail'; game.markMailRead(); }}>Mail{#if game.unread > 0 && ui.tab !== 'mail'}<span class="badge">{game.unread > 9 ? '9+' : game.unread}</span>{/if}</button>
-  </nav>
-
-  <div class="wallet">
-    <span class="cash">{money(game.s.cash)}</span>
-    <span class="rate" style:color={game.stats.net < 0 ? 'var(--red)' : 'var(--green)'}>{game.stats.net >= 0 ? '+' : ''}{money(game.stats.net)}/s</span>
-    {#if game.stats.autoTaps > 0}
-      <span class="staff">staff {game.stats.autoTaps < 10 ? game.stats.autoTaps.toFixed(1) : Math.round(game.stats.autoTaps)} preaches/s</span>
-    {/if}
+  <div class="stage">
+    <Header />
+    <Sanctuary />
+    <Pulpit />
+    <footer class="footer desk-footer">
+      <span>{game.displayName || 'Pastor'} · {game.s.pastNames.length + 1} church{game.s.pastNames.length ? 'es' : ''}</span>
+      <span>
+        <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>
+        <button onclick={() => confirm('Start over completely? This cannot be undone.') && game.wipe()}>Reset</button>
+      </span>
+    </footer>
   </div>
 
-  <main class="panel">
-    {#if ui.tab === 'build'}
-      {#if game.staffUnlocked}
-        <div class="subtabs">
-          <button class:on={ui.build === 'generator'} onclick={() => (ui.build = 'generator')}>Grow</button>
-          <button class:on={ui.build === 'staff'} onclick={() => (ui.build = 'staff')}>Staff</button>
-        </div>
-      {/if}
-      <p class="cat-note">{notes[ui.build]}</p>
-      <ItemList category={ui.build} />
-    {:else if ui.tab === 'spend'}
-      <div class="subtabs">
-        <button class:on={ui.spend === 'ministry'} onclick={() => (ui.spend = 'ministry')}>Ministry</button>
-        <button class:on={ui.spend === 'church'} onclick={() => (ui.spend = 'church')}>Church</button>
-        <button class:on={ui.spend === 'pastoral'} onclick={() => (ui.spend = 'pastoral')}>Pastoral</button>
-      </div>
-      <p class="cat-note">{notes[ui.spend]}</p>
-      <ItemList category={ui.spend} />
-    {:else if ui.tab === 'pastor'}
-      <Pastor />
-    {:else}
-      <Mail />
-    {/if}
-  </main>
+  <div class="desk">
+    <div class="sticky-top">
+      <nav class="tabs">
+        <button class:on={ui.tab === 'build'} onclick={() => (ui.tab = 'build')}>Build</button>
+        <button class:on={ui.tab === 'spend'} onclick={() => (ui.tab = 'spend')}>Spend</button>
+        <button class:on={ui.tab === 'pastor'} onclick={() => (ui.tab = 'pastor')}>Pastor</button>
+        <button class:on={ui.tab === 'mail'} onclick={() => { ui.tab = 'mail'; game.markMailRead(); }}>Mail{#if game.inboxPending > 0}<span class="badge">{game.inboxPending}</span>{/if}</button>
+      </nav>
 
-  <footer class="footer">
-    <span>{game.displayName || 'Pastor'} · {game.s.pastNames.length + 1} church{game.s.pastNames.length ? 'es' : ''}</span>
-    <span>
-      <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>
-      <button onclick={() => confirm('Start over completely? This cannot be undone.') && game.wipe()}>Reset</button>
-    </span>
-  </footer>
+      <div class="wallet">
+        <span class="cash">{money(game.s.cash)}</span>
+        <span class="rate" style:color={game.stats.net < 0 ? 'var(--red)' : 'var(--green)'}>{game.stats.net >= 0 ? '+' : ''}{money(game.stats.net)}/s</span>
+        {#if game.stats.autoTaps > 0}
+          <span class="staff">staff {game.stats.autoTaps < 10 ? game.stats.autoTaps.toFixed(1) : Math.round(game.stats.autoTaps)}/s</span>
+        {/if}
+        <button
+          class="mini-preach"
+          class:hotmic={pev?.kind === 'hotmic'}
+          class:silence={pev?.kind === 'silence'}
+          onclick={() => game.preach()}
+          disabled={game.s.ended}
+        >
+          {pev?.kind === 'hotmic' ? 'HOT MIC!' : pev?.kind === 'silence' ? 'Shhh…' : 'Preach'}
+        </button>
+      </div>
+    </div>
+
+    <main class="panel">
+      {#if ui.tab === 'build'}
+        <div class="subtabs">
+          <button class:on={ui.build === 'church'} onclick={() => (ui.build = 'church')}>Church</button>
+          <button class:on={ui.build === 'generator'} onclick={() => (ui.build = 'generator')}>Outreach</button>
+          {#if game.staffUnlocked}
+            <button class:on={ui.build === 'staff'} onclick={() => (ui.build = 'staff')}>Staff</button>
+          {/if}
+        </div>
+        <p class="cat-note">{notes[ui.build]}</p>
+        <ItemList category={ui.build} />
+      {:else if ui.tab === 'spend'}
+        <div class="subtabs">
+          <button class:on={ui.spend === 'ministry'} onclick={() => (ui.spend = 'ministry')}>Ministry</button>
+          <button class:on={ui.spend === 'pastoral'} onclick={() => (ui.spend = 'pastoral')}>Pastoral</button>
+        </div>
+        <p class="cat-note">{notes[ui.spend]}</p>
+        <ItemList category={ui.spend} />
+      {:else if ui.tab === 'pastor'}
+        <Pastor />
+      {:else}
+        <Mail />
+      {/if}
+    </main>
+
+    <footer class="footer mob-footer">
+      <span>{game.displayName || 'Pastor'} · {game.s.pastNames.length + 1} church{game.s.pastNames.length ? 'es' : ''}</span>
+      <span>
+        <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>
+        <button onclick={() => confirm('Start over completely? This cannot be undone.') && game.wipe()}>Reset</button>
+      </span>
+    </footer>
+  </div>
 
   <Modal />
   <Toasts />
@@ -99,32 +122,89 @@
     line-height: 16px;
     letter-spacing: 0;
     vertical-align: 2px;
+    font-weight: bold;
   }
-  .wallet {
+  .sticky-top {
     position: sticky;
     top: 0;
-    z-index: 5;
+    z-index: 6;
+    background: var(--bg);
+  }
+  .wallet {
     display: flex;
-    gap: 12px;
-    align-items: baseline;
-    padding: 6px 14px;
-    background: rgba(20, 17, 15, 0.92);
+    gap: 10px;
+    align-items: center;
+    padding: 5px 12px;
+    background: rgba(20, 17, 15, 0.94);
     backdrop-filter: blur(6px);
     border-bottom: 1px solid var(--line);
     font-variant-numeric: tabular-nums;
   }
   .wallet .cash {
     color: var(--gold);
-    font-size: 1.1rem;
+    font-size: 1.05rem;
   }
   .wallet .rate {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
   }
   .wallet .staff {
     margin-left: auto;
     font-size: 0.7rem;
     color: var(--muted);
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
+  }
+  .mini-preach {
+    margin-left: auto;
+    padding: 4px 12px;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: bold;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #f0c552, #b8862a);
+    color: #1a1206;
+    border-color: #d9a83a;
+  }
+  .mini-preach.hotmic {
+    background: linear-gradient(180deg, #ff6a3d, #a82315);
+    color: #fff;
+    border-color: #ff8e6b;
+  }
+  .mini-preach.silence {
+    background: linear-gradient(180deg, #5d4f7a, #302745);
+    color: #e6def8;
+    border-color: #9b7bd1;
+  }
+  .wallet .staff + .mini-preach {
+    margin-left: 4px;
+  }
+  .desk-footer {
+    display: none;
+  }
+  @media (min-width: 840px) {
+    .mini-preach,
+    .mob-footer {
+      display: none;
+    }
+    .desk-footer {
+      display: flex;
+      margin-top: auto;
+    }
+    .stage {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--line);
+      overflow-y: auto;
+    }
+    .desk {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .sticky-top {
+      position: static;
+    }
   }
   @media (max-width: 340px) {
     .wallet { padding: 5px 10px; gap: 8px; }

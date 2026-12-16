@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { game, loadHall, MAX_CUT } from '../game/state.svelte';
+  import { game, GRACE_BONUS, loadHall, MAX_CUT } from '../game/state.svelte';
   import { ENDINGS, ITEMS, ORATORY_TIERS, PERKS, RETIRE_YEAR } from '../game/content';
   import { money, whole } from '../game/format';
 
@@ -27,6 +27,9 @@
   const tierRow = $derived([...ORATORY_TIERS].reverse().find(([min]) => s.oratory >= min) ?? ORATORY_TIERS[0]);
   const tierName = $derived(tierRow[1]);
   const tierNote = $derived(tierRow[2]);
+  const earnedGrace = $derived(Math.max(s.graceEarned, s.grace));
+  const pendingGrace = $derived(Math.max(1, game.graceOnRepent()));
+  const nextGraceMult = $derived(1 + (earnedGrace + pendingGrace) * GRACE_BONUS);
 </script>
 
 <section class="pastor">
@@ -90,21 +93,28 @@
     <div class="k">Oratory</div>
     <div class="v">{tierName} <span class="truth">· {Math.round(s.oratory)}%</span></div>
     <div class="truth">{tierNote} Practise at the pulpit and on Sundays; train with the night class, the coach, the prompter. Let the staff do all the talking and it rusts.</div>
-    <div class="truth">Right now: sermons land at ×{st.oratoryMult.toFixed(2)}, word of mouth ×{st.oratoryMult.toFixed(2)}{#if s.oratory < 35} · people are quietly leaving because of the preaching{/if}.</div>
+    <div class="truth">Right now: word of mouth ×{st.oratoryMult.toFixed(2)} · {(st.oratoryPerSec - st.oratoryRust) * 60 >= 0 ? '+' : ''}{((st.oratoryPerSec - st.oratoryRust) * 60).toFixed(1)}%/yr net{#if s.oratory < 30} · people are quietly leaving because of the preaching{/if}.</div>
+    {#if s.bestBoomTaps > 0 || s.taps > 0}
+      <div class="truth">Records: {s.taps.toLocaleString()} preaches{#if s.bestCps > 0} · peak {s.bestCps}/s{/if}{#if s.bestBoomTaps > 0} · Soul Boom PB {s.bestBoomTaps} taps ({(s.bestBoomTaps / 20).toFixed(1)}/s, {whole(s.bestBoomSouls)} souls){/if}.</div>
+    {/if}
   </div>
 
   <div class="card">
     <div class="k">Grace</div>
     <div class="cutrow">
       <div style="flex:1">
-        <div class="v">{s.grace} unspent · ×{st.graceMult.toFixed(2)} income &amp; growth</div>
-        <div class="truth">Asking forgiveness now would earn <b>{Math.max(1, game.graceOnRepent())}</b> more. It grows with your peak congregation and your souls.</div>
+        <div class="v">{earnedGrace} Grace · ×{st.graceMult.toFixed(2)} income &amp; growth{#if earnedGrace > 0} <span class="truth">· {s.grace} to spend</span>{/if}</div>
+        {#if game.canRepent}
+          <div class="truth">Ask forgiveness now to claim <b>+{pendingGrace} Grace</b> (→ ×{nextGraceMult.toFixed(2)} income &amp; growth, plus {pendingGrace} to spend on permanent Spiritual Gifts).</div>
+        {:else}
+          <div class="truth">🔒 Reach a congregation of 50 to unlock Ask forgiveness (prestige).</div>
+        {/if}
       </div>
       <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>
     </div>
-    {#if s.grace > 0 || s.perks.length > 0}
-      <div class="k" style="margin-top:10px">Spiritual Gifts</div>
-      <div class="truth" style="margin-bottom:6px">Permanent. They follow you to every church, and every life.</div>
+    {#if earnedGrace > 0 || s.perks.length > 0}
+      <div class="k" style="margin-top:10px">Spiritual Gifts · {s.grace} ✝ available</div>
+      <div class="truth" style="margin-bottom:6px">Permanent — spending Grace here never reduces your ×{st.graceMult.toFixed(2)} bonus.</div>
       {#each PERKS as p (p.id)}
         {@const owned = s.perks.includes(p.id)}
         <div class="perk {p.side}" class:owned>

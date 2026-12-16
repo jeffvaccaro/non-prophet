@@ -30,8 +30,8 @@ reckoning at the end tells you what you actually did.
    The **Adversary** leans on the fence once Temptation ≥ 10 and grows with it.
    Every preach (yours or staff's) pulses a ring from the steeple.
 3. **Pulpit** — the tap button. Shows the **Soul Boom** banner when active.
-4. **Tabs** — Build (Grow / Staff), Spend (Ministry / Church / Pastoral),
-   Pastor, Mail.
+4. **Tabs** — Build (Church / Outreach / Staff), Spend (Ministry / Pastoral),
+   Pastor, Mail (Pastor's Inbox + Grapevine).
 
 ## Core loop
 
@@ -47,8 +47,9 @@ reckoning at the end tells you what you actually did.
 
 Everything past Folding Chairs and the Soup Kitchen is gated. Hints are shown on
 locked rows. Unlock triggers: congregation milestones, souls saved, lifetime
-cash raised, or owning N of a prerequisite. Staff unlock at 50 congregants
-("You can't be everywhere"). Renaming the church unlocks at 100.
+cash raised, or owning N of a prerequisite. The Staff tab opens at 30 congregants
+(Homiletics Night Class), with Associate Pastor unlocking at 50 ("You can't be
+everywhere"). Renaming the church unlocks at 100.
 
 ## Staff (the "manager" layer)
 
@@ -86,16 +87,23 @@ year 50–65. ~50–65 minutes per life. Prestige resets the church, not the clo
 
 ## Oratory (the preaching skill)
 
-A 0–100 skill shown as a third header bar. Practice raises it (+0.04 per manual
-preach, +1 per Sunday, +1.5 for a flop — flops teach the most), training items
-in the Staff tab raise it per second (Homiletics Night Class, Speech Coach,
-Teleprompter — the last one bleeds the Ledger a little), and it **rusts** toward
-10 if you let staff do all the talking.
+A 0–100 skill (starting at 30) shown as a third header bar. Practice raises it
+with diminishing returns near 100 (`× max(0.2, 1 − oratory/115)`): +0.025 per
+manual preach, +1.3 per fine Sunday, +2.2 for a flop (flops teach the most), and
++0.6 for a hit. Six training tiers in the Staff tab (Homiletics Night Class,
+Airport Hotel Seminar, Speech Coach, Storytelling Workshop, Teleprompter, Sermon
+Writing Room) each raise it up to a **soft ceiling** (50% → 96%) — only actually
+preaching carries you to 100%. Meanwhile, Oratory **rusts proportionally** to
+how high it is (`(oratory − 15)/85 × 0.015/s`, up to 3× faster when Staff do the
+preaching), and a scandalous collapse (`heat ≥ 60`) knocks −8 off your fastball.
 
-- Every Sunday rolls `oratory/100 ± 0.25`: **flop** (< 0.28), **fine**, or **hit**
-  (> 0.82). Flops halve the upside, cost 2% of the congregation and 4 faith.
-  Hits give 1.5× upside, +3% congregation, and a soul burst. Costs never shrink.
-- Word of mouth: growth × `0.6 + 0.8 × oratory/100`; below 35 oratory the
+- Every Sunday rolls `0.24 + 0.50 × oratory/100 + buzz×0.045 + mood(tone) ± 0.30`:
+  **flop** (< 0.25), **fine**, or **hit** (> 0.75). Even a master preacher can
+  still miss the room; misreading mood (e.g., The Show at high Heat, or The Ask
+  when wallets are empty) carries real risk. Flops halve the upside, cost 2% of
+  the congregation and 4 faith. Hits give 1.5× upside, +3% congregation, and a
+  soul burst. Costs never shrink.
+- Word of mouth: growth × `0.6 + 0.8 × oratory/100`; below 30 oratory the
   congregation bleeds people regardless of faith ("people are quietly leaving
   because of the preaching").
 - Tiers: Reads from the slides → Finding a voice → Holds the room → A real
@@ -103,12 +111,12 @@ Teleprompter — the last one bleeds the Ledger a little), and it **rusts** towa
 
 ## The Grapevine (Mail)
 
-Every Mail entry has a kind (gossip / news / letter / note) and a source
-("the bridge club", "the youth group chat", "a review on the internet", "the
-local paper"). Each Sunday posts a piece of **gossip** matched to how the
-sermon landed and its tone. The tab opens with "What they're saying": oratory
-tier, how last Sunday went, and the mood of the room (heat, temptation,
-faith). Filter chips per kind. Toasts for gossip are titled with the source.
+The Mail tab opens with the **Pastor's Inbox** — periodic non-blocking letters,
+emails, and reviews (14 templates) with 2 quick inline reply choices (e.g.,
+quietly help a family vs. send a seed-faith booklet, take a bad review's notes
+for Oratory vs. flood 5-star reviews). The Mail tab badge tracks unanswered
+inbox letters. Below it sit "What they're saying" (oratory tier, last Sunday,
+room mood) and the filterable Grapevine feed.
 
 ## Sunday as a gamble
 
@@ -120,7 +128,7 @@ for a beat and a stamp drops on the card: ✨ **halo** (hit), a plain seal
 (fine), or 🔱 **pitchfork** (flop). The scene below glows or empties for a few
 seconds.
 
-The roll: `oratory/100 + buzz×0.04 + mood(tone) ± 0.25`.
+The roll: `0.24 + 0.50 × oratory/100 + buzz×0.045 + mood(tone) ± 0.30`.
 - **Buzz** (−3..+3) is a rolling memory of recent Sundays: hits +1, flops −1,
   fine decays it. At +3 the room is electric (growth +18%, revival chance ×3);
   at −3 it's a rough patch (churn ×1.4). The gossip feed is its readout.
@@ -134,8 +142,15 @@ The roll: `oratory/100 + buzz×0.04 + mood(tone) ± 0.25`.
 
 ## Sermons (Sunday screen)
 
-23 sermons in five tones, three offered each Sunday with no two of the same
-tone. Outcomes are jittered ±35% and the result shows a random "room reaction."
+48 sermons in five tones (including situational ones tied to your jet, TV,
+podcast, parking lot, heat, or low faith), three offered each Sunday with no two
+of the same tone and an 18-card anti-repeat memory so you don't see back-to-back
+repeats. ~45% of Sundays are a **Special Occasion** (Easter, Christmas Eve,
+Rainy Sunday, Big Donor in Row One, Bring-a-Friend, Livestream Special, Reporter
+in Row Four, Revival Night, Youth Takeover, Three-Day Weekend) with distinct
+mood biases and outcome multipliers. Preaching the same tone three Sundays in a
+row incurs tone fatigue (−0.10 roll) with a tell from the crowd. Outcomes are
+jittered ±35% and the result shows a random "room reaction."
 
 - **The Ask** (grift): Prosperity, Seed Faith, First Fruits, The Vow, The Enemy Is Among Us
 - **Fire & Brimstone**: Hellfire, The End Is Near, They Hate Us, Purity
@@ -145,7 +160,7 @@ tone. Outcomes are jittered ±35% and the result shows a random "room reaction."
 
 ## Dilemmas
 
-Every 3–6 years (1.5–3.5 after year 20), a knock at the office door; three
+Every 3–6 years (2–4.2 after year 20), a knock at the office door; three
 options each. Twenty-one, including the cheeky set (The Parking Lot Prophet,
 The Lottery, The App, Naming Rights, The Dog, The Baptistry) and four late-life
 ones (The Network, The Candidate, The Appointment, Succession). The originals: The
@@ -179,8 +194,22 @@ Rare, random (~8%/year) **or** triggered the first time you cross 1K / 10K /
 100K / 1M / 10M / 100M souls. Each is announced by a **Miracle** (the weeping
 statue, the woman out of the wheelchair, the face in the drywall, lightning
 spares the cross, every clock stops at 3:16…). For 20 seconds manual preaches
-pay **8×** and staff 2×; the scene glows, the halo spins, the button pulses.
-Sermons and events hold off during a boom so you can tap.
+pay **8×** and staff 2×; the scene glows, the halo spins, the button pulses, and
+a live tap counter tracks your **Personal Best** (persisted across lives on the
+Pastor tab). Sermons and events hold off during a boom so you can tap.
+
+## Live pulpit traps & passing scene events
+
+- **Hot Mic (5 s):** Pulpit flashes red (*"DON'T TALK!"*). Tapping leaks on air
+  (+4 Heat, −2 Faith, −3 Ledger); staying hands-off avoids the incident. Sustained
+  superhuman clicking (≥14 taps/s) triggers traps sooner to disrupt auto-clickers.
+- **Moment of Silence (5 s):** Pulpit dims indigo (*"Hold still"*). Holding off
+  awards +8 Faith, +5 Ledger, and Oratory; tapping interrupts it (−5 Faith, −4 Ledger).
+- **Passing scene events** (alongside the gold Collection Plate): **VIP Sedan**
+  (tap for cash + members), **Ambush Reporter** at Heat ≥ 25 (tap to say "No
+  comment" before they get the shot, or take +8 Heat), and **Smoky Envelope** at
+  Temptation ≥ 15 (bait — tap for big cash +10 Temptation / −18 Ledger, or let it
+  pass to resist).
 
 ## The Pastor tab
 
@@ -207,7 +236,7 @@ Forced at Heat 100; voluntary once peak congregation ≥ 50. Tearful apology,
 new name, loyal remnant of `12 + 10 × grace`. Counts as a scandal if Heat ≥ 60
 at the time. Always forgiven. Always come back stronger.
 
-- **Grace earned** = `floor(sqrt(peak / 50) + log10(souls) / 3)`, min 1.
+- **Grace earned** = `max(1, floor(log2(max(1, peak / 25)) × 1.4 + log10(1 + souls) × 0.6) − graceEarned)` (a high-water mark so repeat prestiges at the same scale don't farm infinite Grace). Total Grace earned this life powers the `+25%` income & growth multiplier and remnant; unspent Grace is spent on permanent Spiritual Gifts without reducing the multiplier.
 - **The Comeback**: after the apology you pick the sequel — *The Humble Return*
   (+Ledger, +faith), *The Rebrand* (+members, +souls), *The Comeback Tour*
   (+cash, +heat, the Adversary notices).
@@ -221,18 +250,20 @@ at the time. Always forgiven. Always come back stronger.
 
 ## Notifications
 
-Every Mail post also surfaces as a transient toast (colour-coded: good /
-scandal / miracle), the Mail tab carries an unread badge, and the passing
-Collection Plate announces itself. Native push for mobile is a Capacitor-phase
-item.
+Ambient Mail posts (unlocks, miracles, aging notes, ambient leaks, and Sunday
+gossip queued until the reveal closes) surface as transient toasts, while
+modal-driven results (news events, dilemmas, apologies) log quietly to Mail
+without duplicating the popup on screen. The Mail tab carries an unread badge,
+and the passing Collection Plate announces itself. Native push for mobile is a
+Capacitor-phase item.
 
 ## The Reckoning
 
 | Ending | Condition |
 |---|---|
 | **The Fraud** | 3+ scandals, or 2+ with Ledger ≤ −400 |
-| **The Real Deal** | Ledger ≥ +500, lifetime cash ≥ $2M, and you didn't skim (net worth < $500K) |
-| **The Saint** | Ledger ≥ +500, not rich, didn't skim |
+| **The Real Deal** | Ledger ≥ +2,000, lifetime cash ≥ $50M, and you didn't skim (net worth < $500K) |
+| **The Saint** | Ledger ≥ +500, didn't skim (and didn't hit The Real Deal's megachurch bar) |
 | **The Televangelist** | Ledger ≤ −200, **or** personal net worth ≥ $500K regardless of Ledger |
 | **The Mediocrity** | Everything else |
 
@@ -253,9 +284,6 @@ Then **Be Born Again** → New Game+ with an optional visible Ledger.
 
 ## Proposals (not built — green-light individually)
 
-- **Satellite Campus** (Church tab, unlocks with TV): each one is a rented gym
-  in another town with you on a screen. ×1.2 income, +600 capacity. The
-  pastor literally becomes a broadcast.
 - **The Other Side** (late-game mode): after The Fraud, you're offered the
   pitchfork. Play the rival — a cult or a shinier church across the highway —
   and the exodus events become *your* moves against an AI pastor. Same

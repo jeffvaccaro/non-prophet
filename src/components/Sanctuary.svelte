@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { game } from '../game/state.svelte';
+  import { game, PLATE_SECONDS } from '../game/state.svelte';
   import { ui } from '../game/ui.svelte';
-  import { PLATE_SECONDS } from '../game/state.svelte';
   import { SECONDS_PER_YEAR } from '../game/content';
-  import { fmt, money } from '../game/format';
+  import { fmt, money, whole } from '../game/format';
 
   const s = $derived(game.s);
   const st = $derived(game.stats);
@@ -13,45 +12,29 @@
   const tod = $derived((s.ageSeconds % SECONDS_PER_YEAR) / SECONDS_PER_YEAR);
   const daylight = $derived(Math.max(0, Math.min(1, 0.5 + 0.7 * Math.cos((tod - 0.25) * Math.PI * 2))));
   const night = $derived(1 - daylight);
-  const sunX = $derived(30 + ((tod % 0.5) / 0.5) * 300);
-  const sunY = $derived(118 - Math.sin(((tod % 0.5) / 0.5) * Math.PI) * 92);
-  const isSun = $derived(tod < 0.5);
 
-  // ---- building footprint grows with capacity (log scale), strip mall -> campus
+  // ---- tier from capacity: 0 Strip mall, 1 Chapel, 2 Church, 3 Megachurch, 4 Campus
   const tier = $derived(Math.min(4, Math.floor(Math.log10(Math.max(st.capacity, 12) / 12) * 1.6)));
-  const bw = $derived(96 + tier * 26);
-  const bh = $derived(44 + tier * 5);
-  const G = 150;
-  const bx = $derived(180 - bw / 2);
-  const by = $derived(G - bh);
-  const roofH = $derived(20 + tier * 3);
-  const peakY = $derived(by - roofH);
+  const backdrop = $derived(`/art/tier${tier}.jpg`);
+  const crossY = $derived([46, 36, 20, 22, 24][tier]);
 
-  const hasSteeple = $derived(o('pews') > 0 || tier >= 2);
-  const rose = $derived(o('pews') >= 2 || tier >= 3);
   const lights = $derived(o('lights'));
-  const jumbo = $derived(o('jumbotron') > 0);
-  const tv = $derived(o('tv') > 0);
-  const book = $derived(o('book') > 0);
-  const cars = $derived(Math.min(5, o('parking') * 2));
-  const ministry = $derived(o('soup') + o('pantry') + o('shelter') + o('recovery') + o('childcare') + o('counsel') + o('clinic'));
-  const mansion = $derived(o('parsonage') > 0);
+  const ministry = $derived(o('soup') + o('pantry') + o('shelter') + o('recovery') + o('childcare') + o('counsel') + o('clinic') + o('hospital'));
   const jet = $derived(o('jet') > 0);
   const yacht = $derived(o('yacht') > 0);
   const watch = $derived(o('watch') > 0);
-  const staff = $derived(Math.min(4, (o('associate') > 0 ? 1 : 0) + (o('youthpastor') > 0 ? 1 : 0) + (o('guest') > 0 ? 2 : 0)));
+  const hasYouth = $derived(o('youthpastor') > 0);
+  const staff = $derived(Math.min(4, (o('associate') > 0 ? 1 : 0) + (o('youthpastor') > 0 ? 1 : 0) + (o('guest') > 0 ? 1 : 0) + (o('megacrew') > 0 ? 1 : 0)));
   const news = $derived(s.heat >= 50);
   const panic = $derived(s.heat >= 85);
-  const devil = $derived(s.temptation >= 10 ? 0.7 + (s.temptation / 100) * 1.1 : 0);
+  const devil = $derived(s.temptation >= 10 ? 0.8 + (s.temptation / 100) * 0.55 : 0);
 
-  const heads = $derived(Math.max(s.congregation >= 1 ? 1 : 0, Math.min(40, 2 * Math.floor((s.congregation / Math.max(st.capacity, 1)) * 20))));
-  const bob = $derived((2.4 - (s.faith / 100) * 1.8).toFixed(2) + 's');
-  const walkers = $derived(Math.min(6, Math.ceil(st.growth / 2) * 1));
-  const windows = $derived(Math.max(2, Math.floor((bw - 30) / 22)));
-
+  const heads = $derived(Math.max(s.congregation >= 1 ? 1 : 0, Math.min(26, Math.floor((s.congregation / Math.max(st.capacity, 1)) * 26))));
+  // Quantized bob speed so tapping Preach never resets CSS animations on every click.
+  const bob = $derived(s.faith >= 75 ? '0.9s' : s.faith >= 40 ? '1.5s' : '2.3s');
   const pulseKey = $derived(s.taps + s.autoPreaches);
   const autoRate = $derived(st.autoTaps);
-  const sign = $derived(s.churchName.toUpperCase().slice(0, 26));
+  const sign = $derived(s.churchName.toUpperCase().slice(0, 24));
 
   // ---- interaction: tap things in the picture
   let pops = $state<{ id: number; x: number; y: number; text: string; gold?: boolean }[]>([]);
@@ -63,444 +46,490 @@
   }
   function tapPastor() {
     const r = game.preach();
-    if (r) pop(180, G - 30, `+${fmt(r.souls)}`, true);
+    if (!r) return;
+    if (r.penalty) pop(180, 136, r.penalty, false);
+    else pop(180, 136, `+${fmt(r.souls)}`, true);
   }
   function tapCrowd(x: number) {
     const r = game.greet();
-    pop(x, G - 4, r ?? '…', !!r);
+    pop(x, 148, r ?? '…', !!r);
   }
   function tapDevil() {
     const r = game.rebuke();
-    pop(318, G - 30, r ?? `${Math.ceil(game.cooldownLeft('rebuke'))}s`, !!r);
+    pop(324, 132, r ?? `${Math.ceil(game.cooldownLeft('rebuke'))}s`, !!r);
   }
   function tapVan() {
     const r = game.pressConference();
-    pop(55, G - 24, r ?? (s.heat < 10 ? 'nothing to say' : `${Math.ceil(game.cooldownLeft('press'))}s`), !!r);
+    pop(58, 152, r ?? (s.heat < 10 ? 'nothing to say' : `${Math.ceil(game.cooldownLeft('press'))}s`), !!r);
   }
   function tapPlate() {
     const r = game.collectPlate();
-    if (r) pop(180, 60, `+${money(r.cash)}`, true);
+    if (r) pop(180, 56, `+${money(r.cash)}`, true);
   }
-  const key = (fn: () => void) => (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
+  function tapSceneEv() {
+    const r = game.tapSceneEvent();
+    if (r) pop(180, 96, r.text, r.gold);
+  }
+  const key = (fn: () => void) => (e: KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fn();
+    }
+  };
   const plateOn = $derived(st.plateLeft > 0);
+  const sceneEv = $derived(s.sceneEvent && st.sceneEventLeft > 0 ? s.sceneEvent : null);
   const greetReady = $derived(game.cooldownLeft('greet') === 0);
-  // The room reacts to Sunday for a few seconds after the verdict.
   const sinceSunday = $derived(s.ageSeconds - s.lastSundayAt);
   const afterglow = $derived(sinceSunday >= 0 && sinceSunday < 6 ? s.lastQuality : null);
 
-  // Palette: ink, sepia, cream, gold, plum. Nothing saturated.
+  // Exact five-color vintage poster palette + warm skin/wardrobe accents
   const INK = '#1a1410';
   const SEPIA = '#5a4634';
   const CREAM = '#efe4cf';
-  const GOLD = '#d9a93c';
-  const PLUM = '#4a2d44';
-  const SKIN = ['#e9cfae', '#c99a6b', '#9a6b45', '#6e4a30', '#f0dcc0'];
-  const CLOTH = ['#4a2d44', '#5a4634', '#2b2420', '#7a5a2a', '#3a3a4a', '#6b3a3a'];
+  const GOLD = '#e3b341';
+  const GOLD_DARK = '#9e721f';
+  const PLUM = '#2d1a33';
+  const CRIMSON = '#8c2a22';
+  const SKIN = ['#f0d6b8', '#d4a373', '#a67249', '#6e472d', '#e8c49e', '#8c5a3c'];
+  const HAIR = ['#231a14', '#4a3222', '#8a6842', '#d4c9ba', '#1a1410', '#5c3322'];
+  const COAT = ['#4a2d44', '#5a4634', '#2e3847', '#7a572a', '#6e3430', '#3d4f3d'];
+  const ACCENT = ['#efe4cf', '#d9a93c', '#b5675a', '#c9b48f', '#8a6d8a', '#9ab090'];
   const skinAt = (i: number) => SKIN[i % SKIN.length];
-  const clothAt = (i: number) => CLOTH[i % CLOTH.length];
+  const hairAt = (i: number) => HAIR[(i * 5 + 1) % HAIR.length];
+  const coatAt = (i: number) => COAT[(i * 3) % COAT.length];
+  const accentAt = (i: number) => ACCENT[(i * 7 + 2) % ACCENT.length];
 </script>
 
 <div class="scene" class:panic class:boom={st.booming} class:hit={afterglow === 'hit'} class:flop={afterglow === 'flop'}>
-  <svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Your church">
+  <svg viewBox="0 0 360 202" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Your church">
     <defs>
-      <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#c9b89a" /><stop offset="0.6" stop-color="#e8d9bd" /><stop offset="1" stop-color="#d9b48a" />
-      </linearGradient>
-      <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#120e16" /><stop offset="1" stop-color={PLUM} />
-      </linearGradient>
-      <linearGradient id="wallFace" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#b89b78" /><stop offset="0.5" stop-color="#d7c2a0" /><stop offset="1" stop-color="#a98a66" />
-      </linearGradient>
-      <pattern id="courses" width="100" height="5" patternUnits="userSpaceOnUse">
-        <rect width="100" height="5" fill="transparent" /><rect y="4.4" width="100" height="0.6" fill={INK} opacity="0.12" />
-      </pattern>
-      <radialGradient id="sunburst" cx="0.5" cy="0.5" r="0.5">
-        <stop offset="0" stop-color={GOLD} stop-opacity="0.5" /><stop offset="1" stop-color={GOLD} stop-opacity="0" />
-      </radialGradient>
-      <radialGradient id="lamp" cx="0.5" cy="0" r="1">
-        <stop offset="0" stop-color={GOLD} stop-opacity="0.45" /><stop offset="1" stop-color={GOLD} stop-opacity="0" />
+      <radialGradient id="boomWash" cx="0.5" cy="0.35" r="0.65">
+        <stop offset="0" stop-color={GOLD} stop-opacity="0.45" />
+        <stop offset="1" stop-color={GOLD} stop-opacity="0" />
       </radialGradient>
       <radialGradient id="vignette" cx="0.5" cy="0.5" r="0.75">
-        <stop offset="0.55" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#000" stop-opacity="0.55" />
+        <stop offset="0.6" stop-color="#000" stop-opacity="0" />
+        <stop offset="1" stop-color="#000" stop-opacity="0.46" />
       </radialGradient>
-      <filter id="grain" x="0" y="0" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" />
-        <feColorMatrix type="saturate" values="0" />
-        <feComponentTransfer><feFuncA type="linear" slope="0.18" /></feComponentTransfer>
-      </filter>
-      <filter id="soft"><feGaussianBlur stdDeviation="1.4" /></filter>
+      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fae094" />
+        <stop offset="0.45" stop-color={GOLD} />
+        <stop offset="1" stop-color={GOLD_DARK} />
+      </linearGradient>
+      <linearGradient id="carGold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f6d57a" />
+        <stop offset="0.55" stop-color="#c99632" />
+        <stop offset="1" stop-color="#7a5516" />
+      </linearGradient>
+      <linearGradient id="headlight" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#fff2b0" stop-opacity="0.7" />
+        <stop offset="1" stop-color="#fff2b0" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3c4959" />
+        <stop offset="1" stop-color="#1a212b" />
+      </linearGradient>
     </defs>
 
-    <!-- sky -->
-    <rect width="360" height="200" fill="url(#skyDay)" />
-    <rect width="360" height="200" fill="url(#skyNight)" opacity={night} />
-    {#each [22, 70, 118, 160, 205, 250, 298, 335, 45, 140, 275] as x, i}
-      <circle cx={x} cy={8 + ((i * 17) % 50)} r={0.6 + (i % 2) * 0.4} fill={CREAM} opacity={night * (0.3 + (i % 3) * 0.2)} class="twinkle" style:animation-delay="{i * 0.37}s" />
-    {/each}
+    <!-- Painted vintage revival-poster backdrop -->
+    <image href={backdrop} x="0" y="0" width="360" height="202" preserveAspectRatio="xMidYMid slice" />
 
-    <!-- Deco sunburst behind the church: the signature of the scene -->
-    <g transform="translate(180 {G - 8})" class="rays" opacity={0.18 + daylight * 0.12 + (st.booming ? 0.4 : 0)}>
-      {#each Array(24) as _, i}
-        <polygon points="0,0 -7,-260 7,-260" fill={GOLD} transform="rotate({i * 15})" opacity={i % 2 ? 0.5 : 1} />
-      {/each}
-    </g>
-    <circle cx="180" cy={G - 8} r="150" fill="url(#sunburst)" opacity={0.5 + night * 0.3} />
-
-    <!-- sun / moon as a flat disc -->
-    {#if isSun}
-      <circle cx={sunX} cy={sunY} r="13" fill={GOLD} opacity="0.9" />
-      <circle cx={sunX} cy={sunY} r="13" fill="none" stroke={CREAM} stroke-width="0.8" opacity="0.5" />
-      <circle cx={sunX} cy={sunY} r="18" fill="none" stroke={GOLD} stroke-width="0.5" opacity="0.35" />
-    {:else}
-      <circle cx={sunX} cy={sunY} r="9" fill={CREAM} opacity="0.9" />
-      <circle cx={sunX - 3.5} cy={sunY - 1.5} r="8" fill="url(#skyNight)" />
+    <!-- Subtle time-of-day, stage-light, and Soul Boom lighting overlays -->
+    <rect width="360" height="202" fill={PLUM} opacity={night * 0.36} style="mix-blend-mode: multiply; pointer-events: none" />
+    {#if lights > 0}
+      <rect x="44" y="96" width="272" height="60" fill="#9b7bd1" opacity={Math.min(0.28, 0.08 + lights * 0.04)} style="mix-blend-mode: screen; pointer-events: none" />
+    {/if}
+    {#if st.booming}
+      <rect width="360" height="202" fill="url(#boomWash)" style="pointer-events: none" />
     {/if}
 
-    <!-- cloud bands -->
-    <g class="cloud c1" opacity={0.35 + daylight * 0.25}>
-      <rect x="-30" y="-2" width="60" height="4" rx="2" fill={CREAM} /><rect x="-14" y="-6" width="32" height="4" rx="2" fill={CREAM} />
-    </g>
-    <g class="cloud c2" opacity={0.3 + daylight * 0.2}>
-      <rect x="-22" y="-2" width="44" height="3.5" rx="2" fill={CREAM} /><rect x="-8" y="-5" width="20" height="3.5" rx="2" fill={CREAM} />
-    </g>
-    <g class="birds" opacity={daylight * 0.8}>
-      {#each [0, 14, 26] as dx, i}
-        <path d="M{dx} {i * 3} q3 -3 6 0 q3 -3 6 0" stroke={INK} stroke-width="0.7" fill="none" />
-      {/each}
-    </g>
-
-    <!-- layered hills, atmospheric -->
-    <path d="M0 132 q70 -26 140 -10 t110 -2 t110 6 V200 H0 Z" fill="#8c7a5f" opacity="0.55" />
-    <path d="M0 140 q60 -18 130 -6 t120 2 t110 -4 V200 H0 Z" fill="#6e5a44" opacity="0.8" />
-    <rect y="130" width="360" height="70" fill={PLUM} opacity={night * 0.55} />
-
-    <!-- ground -->
-    <rect y={G} width="360" height="50" fill="#3b2e24" />
-    <rect y={G} width="360" height="50" fill={INK} opacity={night * 0.5} />
-    <path d="M168 {G} L192 {G} L218 186 L142 186 Z" fill="#9a8568" opacity="0.8" />
-    <rect y="186" width="360" height="14" fill="#231c17" />
-    <path d="M0 193 H360" stroke={GOLD} stroke-width="0.7" stroke-dasharray="10 8" opacity="0.35" />
-    <g class="traffic" fill={INK}>
-      <rect x="0" y="-6" width="18" height="6" rx="1.5" /><rect x="4" y="-9" width="9" height="4" />
-      <rect x="16" y="-4" width="2" height="2" fill={GOLD} opacity={0.3 + night * 0.7} />
-    </g>
-
-    <!-- cypress silhouettes -->
-    {#each [[16, 1], [30, 0.7], [338, 1], [326, 0.75]] as [tx, sc]}
-      <g transform="translate({tx} {G}) scale({sc})">
-        <path d="M0 0 C -5 -10 -6 -30 0 -52 C 6 -30 5 -10 0 0 Z" fill={INK} opacity="0.85" />
-      </g>
-    {/each}
-
-    <!-- parking lot -->
-    {#if cars > 0}
-      <rect x={bx + bw + 6} y={G + 2} width={16 + cars * 12} height="20" fill="#2a2420" />
-      {#each Array(cars) as _, i}
-        <line x1={bx + bw + 12 + i * 12} y1={G + 2} x2={bx + bw + 12 + i * 12} y2={G + 22} stroke={CREAM} stroke-width="0.5" opacity="0.3" />
-        <rect x={bx + bw + 13 + i * 12} y={G + 8} width="9" height="5" rx="1.5" fill={i % 2 ? SEPIA : INK} />
-        <rect x={bx + bw + 15 + i * 12} y={G + 6} width="5" height="2.5" rx="1" fill={INK} />
-      {/each}
-    {/if}
-
-    <!-- ministry: tent + shelter -->
-    {#if ministry > 0}
-      <g transform="translate({bx - 44} {G - 18})">
-        <polygon points="0,18 15,2 30,18" fill={SEPIA} /><rect x="3" y="18" width="24" height="10" fill="#3f3024" />
-        <rect x="9" y="21" width="12" height="4" fill={INK} />
-        {#each [0, 1, 2] as i}
-          <path d="M{12 + i * 3} 20 q-2 -4 0 -8" stroke={CREAM} stroke-width="0.9" fill="none" class="steam" style:animation-delay="{i * 0.5}s" />
-        {/each}
-        {#if o('shelter') > 0}<rect x="-26" y="10" width="22" height="18" fill="#4a3b30" /><rect x="-21" y="17" width="4" height="11" fill={INK} /><rect x="-13" y="14" width="5" height="4" fill={GOLD} opacity={0.3 + night * 0.7} />{/if}
-        {#if o('clinic') > 0}<rect x="-26" y="2" width="22" height="8" fill={CREAM} /><rect x="-17" y="3" width="4" height="6" fill="#8a2a22" /><rect x="-18" y="5" width="6" height="2" fill="#8a2a22" />{/if}
-      </g>
-    {/if}
-
-    <!-- mansion, as a silhouette with lit windows -->
-    {#if mansion}
-      <g transform="translate(286 {G - 44})">
-        <rect x="0" y="16" width="60" height="28" fill="#2b221c" />
-        <polygon points="-3,16 30,-2 63,16" fill={INK} />
-        {#each [6, 18, 30, 42, 50] as x}<rect {x} y="22" width="6" height="8" fill={GOLD} opacity={0.35 + night * 0.65} />{/each}
-        <rect x="26" y="31" width="8" height="13" fill={INK} />
-        {#each [10, 22, 38, 50] as x}<rect x={x - 1} y="31" width="2" height="13" fill={CREAM} opacity="0.7" />{/each}
-      </g>
-    {/if}
-    {#if yacht}
-      <g transform="translate(300 {G + 6})" fill={CREAM} opacity="0.85">
-        <path d="M0 8 L40 8 L34 16 L6 16 Z" /><rect x="12" y="2" width="16" height="6" />
-        <circle cx="8" cy="18" r="2" fill={INK} /><circle cx="32" cy="18" r="2" fill={INK} />
-      </g>
-    {/if}
-
-    <!-- billboard -->
-    {#if book}
-      <g transform="translate(26 {G - 62})">
-        <rect x="14" y="26" width="3" height="36" fill={INK} />
-        <rect x="0" y="0" width="52" height="28" fill={CREAM} stroke={INK} stroke-width="0.8" />
-        <circle cx="12" cy="13" r="7" fill={SEPIA} /><rect x="7" y="19" width="10" height="7" fill={INK} />
-        <rect x="23" y="7" width="24" height="3" fill="#8a2a22" /><rect x="23" y="13" width="20" height="1.5" fill={INK} /><rect x="23" y="17" width="22" height="1.5" fill={INK} />
-        <text x="23" y="25" font-size="4" fill={SEPIA} font-family="Georgia" letter-spacing="0.5">YOUR BEST LIFE</text>
-      </g>
-    {/if}
-
-    <!-- ===== the building ===== -->
-    <!-- long shadow -->
-    <polygon points="{bx + 6},{G} {bx + bw + 6},{G} {bx + bw + 60},{G + 30} {bx + 60},{G + 30}" fill={INK} opacity={0.18 + daylight * 0.12} />
-    {#if tier >= 2}
-      <rect x={bx - 26} y={by + 12} width="30" height={bh - 12} fill="#a98a66" />
-      <rect x={bx - 26} y={by + 12} width="30" height={bh - 12} fill="url(#courses)" />
-      <polygon points="{bx - 29},{by + 12} {bx - 11},{by} {bx + 6},{by + 12}" fill={INK} />
-      <rect x={bx + bw - 4} y={by + 12} width="30" height={bh - 12} fill="#a98a66" />
-      <rect x={bx + bw - 4} y={by + 12} width="30" height={bh - 12} fill="url(#courses)" />
-      <polygon points="{bx + bw - 6},{by + 12} {bx + bw + 11},{by} {bx + bw + 29},{by + 12}" fill={INK} />
-    {/if}
-    <rect x={bx} y={by} width={bw} height={bh} fill="url(#wallFace)" />
-    <rect x={bx} y={by} width={bw} height={bh} fill="url(#courses)" />
-    <rect x={bx} y={by} width={bw} height={bh} fill={PLUM} opacity={night * 0.5} />
-    <rect x={bx - 2} y={G - 5} width={bw + 4} height="5" fill={INK} />
-    <rect x={bx + bw / 2 - 16} y={G - 3} width="32" height="3" fill={SEPIA} />
-    <!-- roof -->
-    <polygon points="{bx - 6},{by} {bx + bw / 2},{peakY} {bx + bw + 6},{by}" fill={INK} />
-    <polygon points="{bx - 6},{by} {bx + bw / 2},{peakY} {bx + bw / 2},{by}" fill="#2a2119" />
-    <line x1={bx - 6} y1={by + 1} x2={bx + bw + 6} y2={by + 1} stroke={GOLD} stroke-width="0.8" opacity="0.6" />
-    <!-- windows: tall arched, cream by day, gold at night -->
-    {#each Array(windows) as _, i}
-      {@const wx = bx + 15 + i * ((bw - 30) / (windows - 1 || 1)) - 4}
-      <path d="M{wx} {by + 26} V{by + 14} a4 4 0 0 1 8 0 V{by + 26} Z" fill={INK} opacity="0.85" />
-      <path d="M{wx + 1} {by + 25} V{by + 14.5} a3 3 0 0 1 6 0 V{by + 25} Z" fill={lights ? '#8d6bb3' : GOLD} opacity={lights ? 0.9 : 0.25 + night * 0.7} class:litwin={lights > 0} style:animation-duration="{Math.max(0.6, 3 - lights * 0.25)}s" />
-      <line x1={wx + 4} y1={by + 11} x2={wx + 4} y2={by + 26} stroke={INK} stroke-width="0.5" />
-    {/each}
-    <!-- rose window: gold tracery -->
-    {#if rose}
-      <g transform="translate({bx + bw / 2} {by - roofH * 0.35})">
-        <circle r="8" fill={INK} />
-        <circle r="6.5" fill={GOLD} opacity={0.35 + night * 0.5} />
-        {#each Array(8) as _, i}<line x1="0" y1="0" x2={Math.cos((i / 8) * Math.PI * 2) * 6.5} y2={Math.sin((i / 8) * Math.PI * 2) * 6.5} stroke={INK} stroke-width="0.7" />{/each}
-        <circle r="3.5" fill="none" stroke={INK} stroke-width="0.7" /><circle r="1.5" fill={CREAM} />
-      </g>
-    {/if}
-    <!-- doors -->
-    <path d="M{bx + bw / 2 - 9} {G - 5} V{G - 18} a9 9 0 0 1 18 0 V{G - 5} Z" fill={INK} />
-    <line x1={bx + bw / 2} y1={G - 25} x2={bx + bw / 2} y2={G - 5} stroke={SEPIA} stroke-width="0.6" />
-    <ellipse cx={bx + bw / 2} cy={G - 6} rx="16" ry="6" fill="url(#lamp)" opacity={night} />
+    <!-- Live church name inside Tier 0's blank marquee board, or Tier 3's twin Jumbotron panels -->
     {#if tier === 0}
-      <rect x={bx + 6} y={by - 12} width={bw - 12} height="10" fill={CREAM} stroke={INK} stroke-width="0.6" />
-      <text x={bx + bw / 2} y={by - 4.5} text-anchor="middle" font-size="4.5" font-family="Georgia" letter-spacing="0.8" fill={INK}>{sign}</text>
-    {/if}
-    {#if jumbo}
-      <rect x={bx + bw - 32} y={by + 6} width="24" height="15" fill={INK} />
-      <rect x={bx + bw - 31} y={by + 7} width="22" height="13" fill="#b8c8d8" class="screen" />
-      <circle cx={bx + bw - 20} cy={by + 12} r="3" fill={SEPIA} /><rect x={bx + bw - 23} y={by + 15} width="6" height="4" fill={INK} />
+      <text x="180" y="84" text-anchor="middle" font-size={sign.length > 18 ? 6.2 : 7.4} font-family="Georgia, serif" font-weight="bold" letter-spacing="0.9" fill={INK}>{sign}</text>
+    {:else if tier === 3}
+      <text x="81" y="109" text-anchor="middle" font-size="4.4" font-family="Georgia, serif" font-weight="bold" letter-spacing="0.4" fill={INK}>{sign.slice(0, 15)}</text>
+      <text x="279" y="107" text-anchor="middle" font-size="5.6" font-family="Georgia, serif" font-weight="bold" fill={INK}>{whole(s.souls)}</text>
+      <text x="279" y="113" text-anchor="middle" font-size="3.4" font-family="Georgia, serif" letter-spacing="0.8" fill={SEPIA}>SOULS SAVED</text>
     {/if}
 
-    <!-- steeple -->
-    {#if hasSteeple}
-      <g transform="translate({bx + bw / 2} {peakY + 2})">
-        <rect x="-7" y="-24" width="14" height="26" fill="#cdb591" />
-        <rect x="-7" y="-24" width="14" height="26" fill={PLUM} opacity={night * 0.5} />
-        <rect x="-3" y="-19" width="6" height="8" rx="3" fill={INK} />
-        <circle cx="0" cy="-15" r="2" fill={GOLD} class="bell" />
-        <polygon points="-9,-24 0,-42 9,-24" fill={INK} />
-        <rect x="-1" y="-54" width="2" height="12" fill={GOLD} /><rect x="-5" y="-50" width="10" height="2" fill={GOLD} />
-        <circle cx="0" cy="-48" r="7" fill="url(#sunburst)" class="crossglow" />
-      </g>
-    {:else}
-      <g transform="translate({bx + bw / 2} {peakY})">
-        <rect x="-1" y="-14" width="2" height="12" fill={GOLD} /><rect x="-4" y="-10" width="8" height="2" fill={GOLD} />
-      </g>
-    {/if}
-
-    <!-- broadcast tower -->
-    {#if tv}
-      <g transform="translate({bx - 16} {G})">
-        <polygon points="-5,0 5,0 1,-66 -1,-66" fill={INK} />
-        <line x1="-3" y1="-22" x2="3" y2="-22" stroke={INK} /><line x1="-2" y1="-44" x2="2" y2="-44" stroke={INK} />
-        <circle cx="0" cy="-68" r="1.8" fill="#c4463a" class="blink" />
-        <circle cx="0" cy="-68" r="8" fill="none" stroke={GOLD} stroke-width="0.5" class="wave" />
-        <circle cx="0" cy="-68" r="14" fill="none" stroke={GOLD} stroke-width="0.4" class="wave" style:animation-delay="0.7s" />
-      </g>
-    {/if}
-
-    <!-- marquee sign -->
-    {#if tier >= 1}
-      <g transform="translate({Math.min(324, bx + bw + (cars > 0 ? 28 + cars * 12 : 8))} {G - 2})">
-        <rect x="6" y="-18" width="1.6" height="18" fill={INK} /><rect x="20" y="-18" width="1.6" height="18" fill={INK} />
-        <rect x="0" y="-32" width="28" height="15" fill={INK} />
-        <rect x="1" y="-31" width="26" height="13" fill={CREAM} opacity={0.8 + night * 0.2} />
-        <text x="14" y="-26" text-anchor="middle" font-size="3" font-family="Georgia" letter-spacing="0.4" fill={INK}>{sign.slice(0, 14)}</text>
-        <text x="14" y="-21.5" text-anchor="middle" font-size="2.4" font-family="Georgia" fill={SEPIA}>SUN 9 &amp; 11 · ALL WELCOME</text>
-      </g>
-    {/if}
-
-    <!-- lamp posts -->
-    {#each [bx - 10, bx + bw + 4] as lx}
-      <g transform="translate({lx} {G})">
-        <rect x="-0.7" y="-26" width="1.4" height="26" fill={INK} />
-        <rect x="-3" y="-29" width="6" height="4" rx="1" fill={INK} />
-        <rect x="-2" y="-28" width="4" height="2.5" fill={GOLD} opacity={0.2 + night * 0.8} />
-        <ellipse cx="0" cy="-10" rx="12" ry="22" fill="url(#lamp)" opacity={night * 0.8} />
-      </g>
-    {/each}
-
+    <!-- Steeple/cross preach pulse -->
     {#key pulseKey}
       {#if pulseKey > 0}
-        <circle cx={bx + bw / 2} cy={peakY - (hasSteeple ? 50 : 10)} r="4" fill="none" stroke={GOLD} stroke-width="1.2" class="pulse" />
+        <circle cx="180" cy={crossY} r="4" fill="none" stroke={GOLD} stroke-width="1.4" class="pulse" />
       {/if}
     {/key}
 
-    <!-- hotspots: building → church shop; tent → ministry; mansion → pastoral -->
-    <rect x={bx - 30} y={peakY - 60} width={bw + 60} height={G - peakY + 56} fill="transparent" class="hot" onclick={() => ui.show('church')} role="button" tabindex="0" aria-label="Church upgrades" onkeydown={key(() => ui.show('church'))} />
-    {#if ministry > 0}<rect x={bx - 72} y={G - 20} width="60" height="22" fill="transparent" class="hot" onclick={() => ui.show('ministry')} role="button" tabindex="0" aria-label="Ministry" onkeydown={key(() => ui.show('ministry'))} />{/if}
-    {#if mansion}<rect x="283" y={G - 48} width="66" height="48" fill="transparent" class="hot" onclick={() => ui.show('pastoral')} role="button" tabindex="0" aria-label="Pastoral purchases" onkeydown={key(() => ui.show('pastoral'))} />{/if}
+    <!-- Building hotspot → Build → Church -->
+    <rect x="52" y="34" width="256" height="122" fill="transparent" class="hot" onclick={() => ui.show('church')} role="button" tabindex="0" aria-label="Church upgrades" onkeydown={key(() => ui.show('church'))} />
 
-    <!-- figures: all silhouettes -->
-    {#each Array(walkers) as _, i}
-      <g class="walker" style:animation-delay="{-(i * 1.9)}s" style:animation-duration="{7 + (i % 3)}s">
-        <circle cx="0" cy="-10" r="2.8" fill={skinAt(i)} />
-        <path d="M-3.4 -7 q3.4 -1.5 6.8 0 l0.8 7.5 h-8.4 Z" fill={clothAt(i)} />
+    <!-- Ministry outreach canopy on far-left sidewalk if you run ministry -->
+    {#if ministry > 0}
+      <g transform="translate(18 156)" class="hot" onclick={() => ui.show('ministry')} role="button" tabindex="0" aria-label="Ministry" onkeydown={key(() => ui.show('ministry'))}>
+        <ellipse cx="18" cy="17" rx="18" ry="3" fill={INK} opacity="0.32" />
+        <!-- Canopy posts -->
+        <line x1="4" y1="4" x2="4" y2="16" stroke={INK} stroke-width="1.2" />
+        <line x1="32" y1="4" x2="32" y2="16" stroke={INK} stroke-width="1.2" />
+        <!-- Serving table + tablecloth -->
+        <rect x="6" y="10" width="24" height="6" fill={CREAM} stroke={INK} stroke-width="0.7" />
+        <rect x="7" y="9" width="22" height="2" fill="#4f6d4c" />
+        <!-- Soup pot + steam -->
+        <rect x="14" y="6.5" width="8" height="3.5" rx="0.8" fill={SEPIA} stroke={INK} stroke-width="0.6" />
+        {#each [0, 1] as i}
+          <path d="M{16.5 + i * 3} 5.5 q-1.2 -3 0 -6" stroke={CREAM} stroke-width="0.8" fill="none" class="steam" style:animation-delay="{i * 0.6}s" />
+        {/each}
+        <!-- Striped vintage tent awning -->
+        <polygon points="0,4 18,-7 36,4" fill="#4f6d4c" stroke={INK} stroke-width="0.9" />
+        <polygon points="8,4 18,-7 28,4" fill={CREAM} opacity="0.28" />
+        <path d="M0,4 q4.5,2.5 9,0 q4.5,2.5 9,0 q4.5,2.5 9,0 q4.5,2.5 9,0" fill="#3a5238" stroke={INK} stroke-width="0.7" />
+      </g>
+    {/if}
+
+    <!-- Staff standing near the doorway (with clerical collar or acoustic guitar) -->
+    {#each Array(staff) as _, i (i)}
+      <g transform="translate({200 + i * 11} 169)">
+        <ellipse cx="0" cy="3.2" rx="4.2" ry="1.3" fill={INK} opacity="0.3" />
+        <!-- legs -->
+        <path d="M-2.2,-1 v3.8 M2.2,-1 v3.8" stroke={INK} stroke-width="1.6" stroke-linecap="round" />
+        <!-- jacket / torso -->
+        <path d="M-4.2,-9.5 C-4.2,-11.2 4.2,-11.2 4.2,-9.5 L4.8,-1.2 H-4.8 Z" fill={i === 1 && hasYouth ? '#3f5266' : i >= 2 ? '#6e4d23' : '#241e1a'} stroke={INK} stroke-width="0.7" />
+        <!-- collar / shirt V -->
+        <polygon points="-1.4,-10.2 1.4,-10.2 0,-5.5" fill={CREAM} />
+        <!-- Youth pastor guitar strap / body -->
+        {#if i === 1 && hasYouth}
+          <line x1="-3.5" y1="-9.5" x2="3.5" y2="-3" stroke={GOLD} stroke-width="0.8" />
+          <ellipse cx="3.8" cy="-3.2" rx="2.4" ry="1.8" fill="#a86832" stroke={INK} stroke-width="0.6" />
+        {/if}
+        <!-- head + hair -->
+        <circle cx="0" cy="-13.6" r="3" fill={skinAt(i + 2)} stroke={INK} stroke-width="0.7" />
+        <path d="M-3,-14.3 a3.1,2.8 0 0 1 6,0 c-1,-1 -5,-1 -6,0 Z" fill={hairAt(i + 3)} />
       </g>
     {/each}
-    {#each Array(staff) as _, i}
-      <g transform="translate({bx + bw / 2 + 16 + i * 9} {G - 4})">
-        <circle cx="0" cy="-12" r="3.2" fill={skinAt(i + 2)} />
-        <path d="M-3.8 -8.5 q3.8 -1.6 7.6 0 l0.8 8.5 h-9.2 Z" fill={i >= 2 ? '#7a5a2a' : INK} />
-        <rect x="-0.9" y="-8.5" width="1.8" height="5" fill={CREAM} />
-      </g>
-    {/each}
-    <g transform="translate(0 {G + 6})">
-      {#each Array(heads) as _, i}
-        {@const row = Math.floor(i / 14)}
-        {@const col = i % 14}
-        {@const x = 48 + col * 19 + (row % 2) * 9}
-        {#if x < 140 || x > 220}
-          <g class="head hot" class:ready={greetReady} style:animation-duration={bob} style:animation-delay="{(i * 0.13) % 1.3}s" opacity={0.85 + (row % 2) * 0.15} onclick={() => tapCrowd(x)} role="button" tabindex="0" aria-label="Greet the congregation" onkeydown={key(() => tapCrowd(x))}>
-            <circle cx={x} cy={5 + row * 11} r="3.4" fill={skinAt(i)} />
-            <path d="M{x - 4} {9 + row * 11} q4 -1.8 8 0 l0.8 7.5 h-9.6 Z" fill={clothAt(i + row)} />
-            {#if i % 7 === 3}<rect x={x - 4} y={1 + row * 11} width="8" height="1.6" fill={INK} /><rect x={x - 2.5} y={-1.5 + row * 11} width="5" height="3" fill={INK} />{/if}
+
+    <!-- Bobbing congregation on left & right sidewalk (6 varied vintage silhouettes with cast shadows) -->
+    <g transform="translate(0 162)">
+      {#each Array(heads) as _, i (i)}
+        {@const side = i % 2 === 0 ? -1 : 1}
+        {@const rank = Math.floor(i / 2)}
+        {@const row = rank % 2}
+        {@const col = Math.floor(rank / 2)}
+        {@const x = 180 + side * (36 + col * 17 + row * 8)}
+        {@const y = row * 7}
+        {@const style = i % 6}
+        {#if x > 22 && x < 338}
+          <g
+            class="head hot"
+            class:ready={greetReady}
+            style:animation-duration={bob}
+            style:animation-delay="{(i * 0.17) % 1.4}s"
+            onclick={() => tapCrowd(x)}
+            role="button"
+            tabindex="0"
+            aria-label="Greet the congregation"
+            onkeydown={key(() => tapCrowd(x))}
+          >
+            <!-- sidewalk shadow -->
+            <ellipse cx={x} cy={y + 13.5} rx="4.5" ry="1.4" fill={INK} opacity="0.28" />
+            <!-- legs -->
+            <path d="M{x - 1.9},{y + 9} v4 M{x + 1.9},{y + 9} v4" stroke={INK} stroke-width="1.5" stroke-linecap="round" />
+            <!-- coat / dress -->
+            {#if style === 0 || style === 2 || style === 4}
+              <!-- A-line Sunday dress / coat -->
+              <path d="M{x - 3.8},{y + 1.5} C{x - 3.6},{y - 0.2} {x + 3.6},{y - 0.2} {x + 3.8},{y + 1.5} L{x + 5.2},{y + 10.2} H{x - 5.2} Z" fill={coatAt(i)} stroke={INK} stroke-width="0.7" />
+              <path d="M{x - 2},{y + 0.5} q2,2.2 4,0" fill="none" stroke={accentAt(i)} stroke-width="0.8" />
+            {:else}
+              <!-- Tailored Sunday suit / jacket -->
+              <path d="M{x - 4.4},{y + 1.3} C{x - 4.2},{y - 0.3} {x + 4.2},{y - 0.3} {x + 4.4},{y + 1.3} L{x + 4.1},{y + 9.6} H{x - 4.1} Z" fill={coatAt(i)} stroke={INK} stroke-width="0.7" />
+              <polygon points="{x - 1.3},{y + 0.5} {x + 1.3},{y + 0.5} {x},{y + 5.2}" fill={CREAM} />
+              <line x1={x} y1={y + 1.2} x2={x} y2={y + 5} stroke={accentAt(i)} stroke-width="0.8" />
+            {/if}
+            <!-- head -->
+            <circle cx={x} cy={y - 2.6} r="2.9" fill={skinAt(i)} stroke={INK} stroke-width="0.7" />
+            <!-- varied hair / Sunday hats -->
+            {#if style === 0}
+              <!-- Wide-brim church hat (Mrs. Alvarez vibe) -->
+              <ellipse cx={x} cy={y - 4.9} rx="5.3" ry="1.3" fill={accentAt(i)} stroke={INK} stroke-width="0.65" />
+              <path d="M{x - 2.8},{y - 5.1} q2.8,-3.1 5.6,0 Z" fill={coatAt(i)} stroke={INK} stroke-width="0.65" />
+            {:else if style === 1}
+              <!-- Short side-part hair -->
+              <path d="M{x - 2.9},{y - 3.2} a3,2.7 0 0 1 5.8,0 c-1,-0.9 -4.8,-0.9 -5.8,0 Z" fill={hairAt(i)} />
+            {:else if style === 2}
+              <!-- Soft bob / waves framing face -->
+              <path d="M{x - 3.4},{y - 1.4} C{x - 3.8},{y - 6.2} {x + 3.8},{y - 6.2} {x + 3.4},{y - 1.4} L{x + 2.5},{y - 2.5} C{x + 2},{y - 4.5} {x - 2},{y - 4.5} {x - 2.5},{y - 2.5} Z" fill={hairAt(i)} stroke={INK} stroke-width="0.45" />
+            {:else if style === 3}
+              <!-- Flat cap / fedora -->
+              <path d="M{x - 3.6},{y - 4.5} h7.2 l-0.9,-2 h-5.4 Z" fill={SEPIA} stroke={INK} stroke-width="0.6" />
+              <line x1={x - 4.4} y1={y - 4.5} x2={x + 4.4} y2={y - 4.5} stroke={INK} stroke-width="0.8" />
+            {:else if style === 4}
+              <!-- Natural curls / halo bun -->
+              <circle cx={x} cy={y - 5.4} r="2.2" fill={hairAt(i)} stroke={INK} stroke-width="0.55" />
+              <path d="M{x - 3},{y - 3.3} a3,2.4 0 0 1 6,0 Z" fill={hairAt(i)} />
+            {:else}
+              <!-- Silver-templed hair -->
+              <path d="M{x - 3},{y - 3.1} a3.1,2.6 0 0 1 6,0 c-0.8,-1.2 -5.2,-1.2 -6,0 Z" fill={hairAt(i)} />
+            {/if}
           </g>
         {/if}
       {/each}
     </g>
-    <g transform="translate(180 {G + 2})" class="hot pastor" onclick={tapPastor} role="button" tabindex="0" aria-label="Preach" onkeydown={key(tapPastor)}>
-      <circle cx="0" cy="-13" r="4.2" fill="#e9cfae" />
-      <path d="M-5 -8.5 q5 -2 10 0 l1 11.5 h-12 Z" fill={INK} />
-      <path d="M-1.6 -8.5 h3.2 l-1.6 6 Z" fill={CREAM} />
-      {#if watch}<circle cx="5.5" cy="-1" r="1.5" fill={GOLD} class="sparkle" />{/if}
+
+    <!-- The Pastor at center front: illustrated hero figure with stole, collar & preaching gesture -->
+    <g transform="translate(180 171)" class="hot pastor" onclick={tapPastor} role="button" tabindex="0" aria-label="Preach" onkeydown={key(tapPastor)}>
+      <ellipse cx="0" cy="4.2" rx="7.2" ry="2.1" fill={INK} opacity="0.35" />
+      <!-- subtle warm spotlight glow behind pastor -->
+      <circle cx="0" cy="-9" r="11" fill={GOLD} opacity="0.14" />
+      <!-- shoes / legs -->
+      <path d="M-2.6,0 v3.8 M2.6,0 v3.8" stroke={INK} stroke-width="2" stroke-linecap="round" />
+      <!-- flowing preaching robe / tailored suit -->
+      <path d="M-6,-11 C-5.8,-13.2 5.8,-13.2 6,-11 L7.2,1.2 H-7.2 Z" fill="#1e1815" stroke={CREAM} stroke-width="0.45" />
+      <!-- raised gesturing right arm holding small Bible/notes -->
+      <path d="M5.5,-10 L9.8,-14.5" stroke="#1e1815" stroke-width="2.6" stroke-linecap="round" />
+      <circle cx="10.4" cy="-15.2" r="1.4" fill="#e9cfae" stroke={INK} stroke-width="0.5" />
+      {#if watch}<circle cx="8.6" cy="-13.4" r="1.4" fill={GOLD} class="sparkle" />{/if}
+      <!-- crimson & gold pulpit stole -->
+      <path d="M-2.8,-12.5 L-3.6,0.5 H-1.3 L-1,-11 Z" fill={CRIMSON} stroke={GOLD} stroke-width="0.4" />
+      <path d="M2.8,-12.5 L3.6,0.5 H1.3 L1,-11 Z" fill={CRIMSON} stroke={GOLD} stroke-width="0.4" />
+      <!-- clerical white collar -->
+      <rect x="-2.1" y="-13" width="4.2" height="1.8" rx="0.5" fill={CREAM} />
+      <!-- head + neat hair -->
+      <circle cx="0" cy="-17" r="4" fill="#e9cfae" stroke={INK} stroke-width="0.8" />
+      <path d="M-4,-17.8 a4.1,3.5 0 0 1 8,0 c-1.2,-1.3 -6.8,-1.3 -8,0 Z" fill="#3a281d" />
     </g>
 
+    <!-- Private Jet flying overhead: swept-wing vintage business jet + twin contrails -->
     {#if jet}
-      <g class="jet" fill={INK}>
-        <path d="M0 0 L22 0 L28 3 L22 6 L0 6 L4 3 Z" /><path d="M10 0 L14 -6 L18 -6 L14 0 Z" /><rect x="18" y="1" width="6" height="2" fill={GOLD} />
+      <g class="jet">
+        <line x1="-26" y1="2.2" x2="-1" y2="2.2" stroke={CREAM} stroke-width="0.8" opacity="0.45" stroke-dasharray="4 3" />
+        <line x1="-22" y1="4.4" x2="-1" y2="4.4" stroke={CREAM} stroke-width="0.6" opacity="0.3" stroke-dasharray="3 3" />
+        <!-- swept tail fin -->
+        <path d="M1,1 L5,-6.5 L9.5,-6.5 L7.5,1 Z" fill={CREAM} stroke={INK} stroke-width="0.65" />
+        <path d="M3.5,-2 L6,-5.5 L7.8,-5.5 L6,-2 Z" fill={GOLD} />
+        <!-- fuselage -->
+        <path d="M0,1.5 L24,0.6 C29,0.6 33,2.3 33,3.5 C33,4.8 29,5.8 24,5.8 L2,5.4 L0,3.8 Z" fill={CREAM} stroke={INK} stroke-width="0.7" />
+        <!-- gold cheatline + cockpit window -->
+        <line x1="4" y1="3.7" x2="26" y2="3.7" stroke={GOLD} stroke-width="1.1" />
+        <path d="M25.5,1.6 L30.2,2.4 L26,2.9 Z" fill="#232c38" />
+        <!-- swept wing -->
+        <path d="M11,4.5 L19,4.5 L12,10 L8.5,10 Z" fill="#d9c6a3" stroke={INK} stroke-width="0.65" />
       </g>
     {/if}
 
+    <!-- Yacht on a trailer at the far-right curb (clickable → Spend → Pastoral) -->
+    {#if yacht}
+      <g transform="translate(284 176)" class="hot" onclick={() => ui.show('pastoral')} role="button" tabindex="0" aria-label="Pastoral toys" onkeydown={key(() => ui.show('pastoral'))}>
+        <ellipse cx="26" cy="17.5" rx="25" ry="2.6" fill={INK} opacity="0.45" />
+        <!-- boat trailer frame & tandem wheels -->
+        <line x1="2" y1="14" x2="50" y2="14" stroke="#4a4038" stroke-width="1.4" />
+        <circle cx="17" cy="15.8" r="2.7" fill={INK} stroke={CREAM} stroke-width="0.6" />
+        <circle cx="24" cy="15.8" r="2.7" fill={INK} stroke={CREAM} stroke-width="0.6" />
+        <!-- raked Art Deco cruiser hull -->
+        <path d="M2,7 L50,5.5 L42,13.5 L8,13.5 Z" fill={CREAM} stroke={INK} stroke-width="0.85" />
+        <line x1="6" y1="11.2" x2="44.5" y2="10.4" stroke={CRIMSON} stroke-width="1.2" />
+        <!-- cabin + tinted wraparound windshield -->
+        <path d="M13,6.6 L19,1.2 H36 L41,6 Z" fill="#e6d6b8" stroke={INK} stroke-width="0.8" />
+        <path d="M22,2.3 H34.5 L38,5.4 H20.5 Z" fill="url(#glass)" />
+        <!-- gold pennant -->
+        <line x1="28" y1="1.2" x2="28" y2="-3.5" stroke={GOLD} stroke-width="0.8" />
+        <polygon points="28,-3.5 33,-2.2 28,-1" fill={GOLD} />
+      </g>
+    {/if}
+
+    <!-- Local News Van at Heat >= 50 (clickable → Press Conference) -->
     {#if news}
-      <g transform="translate(40 {G + 4})" class="van hot" onclick={tapVan} role="button" tabindex="0" aria-label="Talk to the reporter" onkeydown={key(tapVan)}>
-        <rect x="0" y="0" width="30" height="14" rx="1.5" fill={CREAM} /><rect x="20" y="2" width="9" height="7" fill={INK} /><rect x="2" y="4" width="14" height="3" fill="#8a2a22" />
-        <line x1="12" y1="0" x2="12" y2="-14" stroke={INK} stroke-width="1.2" /><circle cx="12" cy="-16" r="3" fill={INK} />
-        <circle cx="6" cy="15" r="2.5" fill={INK} /><circle cx="24" cy="15" r="2.5" fill={INK} />
-        <circle cx="26" cy="-1" r="1.5" fill="#c4463a" class="blink" />
+      <g transform="translate(26 174)" class="van hot" onclick={tapVan} role="button" tabindex="0" aria-label="Talk to the reporter" onkeydown={key(tapVan)}>
+        <ellipse cx="24" cy="19" rx="24" ry="2.8" fill={INK} opacity="0.5" />
+        <!-- headlight beam -->
+        <polygon points="46,11 66,7 66,18 46,15" fill="url(#headlight)" opacity={0.35 + night * 0.65} />
+        <!-- mast + parabolic satellite dish -->
+        <line x1="16" y1="0" x2="16" y2="-12" stroke={INK} stroke-width="1.5" />
+        <path d="M10,-15 Q16,-9 22,-15 Z" fill={CREAM} stroke={INK} stroke-width="0.9" />
+        <line x1="16" y1="-12" x2="19" y2="-16.5" stroke={INK} stroke-width="0.8" />
+        <circle cx="19.5" cy="-17" r="1.7" fill="#e0564b" class="blink" />
+        <!-- van body -->
+        <path d="M2,14 V3.5 Q2,0.5 5,0.5 H34 L41,5.5 L46,7.5 V14.5 Q46,16 44,16 H4 Q2,16 2,14 Z" fill={CREAM} stroke={INK} stroke-width="1" />
+        <!-- crimson news stripe + side emblem -->
+        <rect x="3" y="8" width="38" height="3.2" fill={CRIMSON} />
+        <rect x="3" y="11.2" width="38" height="1" fill={GOLD} />
+        <text x="16" y="7" text-anchor="middle" font-size="3.8" font-family="Georgia, serif" font-weight="bold" letter-spacing="0.5" fill={INK}>NEWS 4</text>
+        <!-- windshield + bumper -->
+        <path d="M33,2 H37.5 L42,6.5 H33 Z" fill="url(#glass)" stroke={INK} stroke-width="0.7" />
+        <rect x="44" y="10" width="2.5" height="2.6" rx="0.6" fill="#fff2b0" />
+        <!-- whitewall tires -->
+        <circle cx="11" cy="16.2" r="3.6" fill={INK} />
+        <circle cx="11" cy="16.2" r="1.9" fill={CREAM} />
+        <circle cx="11" cy="16.2" r="0.9" fill={SEPIA} />
+        <circle cx="37" cy="16.2" r="3.6" fill={INK} />
+        <circle cx="37" cy="16.2" r="1.9" fill={CREAM} />
+        <circle cx="37" cy="16.2" r="0.9" fill={SEPIA} />
       </g>
     {/if}
 
-    <!-- the Adversary: a tall, patient silhouette -->
+    <!-- The Adversary on the right sidewalk at Temptation >= 10: dapper Art Deco villain -->
     {#if devil > 0}
-      <g transform="translate(330 {G + 18}) scale({devil})" class="devil hot" style:opacity={Math.min(1, 0.5 + s.temptation / 100)} onclick={tapDevil} role="button" tabindex="0" aria-label="Rebuke the Adversary" onkeydown={key(tapDevil)}>
-        <path d="M-7 -30 l-3 -9 l5 4 M7 -30 l3 -9 l-5 4" fill={INK} />
-        <ellipse cx="0" cy="-26" rx="6" ry="7" fill={INK} />
-        <circle cx="-2.3" cy="-27" r="0.9" fill={GOLD} /><circle cx="2.3" cy="-27" r="0.9" fill={GOLD} />
-        <path d="M-6 -19 h12 l2 20 h-16 Z" fill={INK} />
-        <path d="M6 -14 q10 2 8 14" stroke={INK} stroke-width="1.4" fill="none" class="tail" />
-        <path d="M-10 -2 V-18 M-13 -18 V-22 M-10 -18 V-23 M-7 -18 V-22" stroke={INK} stroke-width="1.3" fill="none" />
+      <g transform="translate(328 172) scale({devil})" class="devil hot" style:opacity={Math.min(1, 0.72 + s.temptation / 100)} onclick={tapDevil} role="button" tabindex="0" aria-label="Rebuke the Adversary" onkeydown={key(tapDevil)}>
+        <ellipse cx="0" cy="3" rx="8" ry="2.1" fill={INK} opacity="0.45" />
+        <!-- curling crimson tail -->
+        <path d="M5,-10 C15,-9 16,1 10,3" stroke={CRIMSON} stroke-width="1.5" fill="none" class="tail" />
+        <polygon points="10,3 13,1.5 11.5,4.8" fill={CRIMSON} />
+        <!-- brass-tipped pitchfork cane -->
+        <line x1="-9.5" y1="2.5" x2="-9.5" y2="-18" stroke={GOLD_DARK} stroke-width="1.3" />
+        <path d="M-12.5,-22 V-17.5 Q-9.5,-15 -6.5,-17.5 V-22 M-9.5,-23 V-16.5" stroke="#e0564b" stroke-width="1.2" fill="none" stroke-linecap="round" />
+        <!-- tailored sharp-shouldered suit -->
+        <path d="M-7,-18.5 L-5.5,2.5 H5.5 L7,-18.5 Q0,-20.5 -7,-18.5 Z" fill="#181214" stroke="#6b2b26" stroke-width="0.7" />
+        <polygon points="-2,-19 2,-19 0,-11" fill={CRIMSON} />
+        <line x1="2.5" y1="-14.5" x2="4.5" y2="-14.5" stroke={GOLD} stroke-width="1" />
+        <!-- head + sharp horns + glowing gold eyes -->
+        <ellipse cx="0" cy="-24.5" rx="4.8" ry="5.5" fill="#181214" stroke="#6b2b26" stroke-width="0.65" />
+        <path d="M-3.5,-28.5 C-6,-34 -7,-35 -4,-36 C-3,-33 -1.5,-30.5 -1.5,-29 Z" fill={CRIMSON} stroke={INK} stroke-width="0.5" />
+        <path d="M3.5,-28.5 C6,-34 7,-35 4,-36 C3,-33 1.5,-30.5 1.5,-29 Z" fill={CRIMSON} stroke={INK} stroke-width="0.5" />
+        <circle cx="-1.9" cy="-25" r="1.05" fill={GOLD} />
+        <circle cx="1.9" cy="-25" r="1.05" fill={GOLD} />
       </g>
     {/if}
 
-    <!-- the collection plate passes; catch it -->
+    <!-- Passing Collection Plate: ornate hammered brass offering plate with crimson velvet & bills -->
     {#if plateOn}
       <g class="plate hot" style:animation-duration="{PLATE_SECONDS}s" onclick={tapPlate} role="button" tabindex="0" aria-label="Catch the collection plate" onkeydown={key(tapPlate)}>
-        <ellipse cx="0" cy="0" rx="16" ry="6" fill={GOLD} stroke={INK} stroke-width="0.8" />
-        <ellipse cx="0" cy="-1.5" rx="11" ry="3.5" fill="#b8892c" />
-        {#each [-6, -1, 4] as dx, i}<circle cx={dx} cy={-2 + (i % 2)} r="1.6" fill={CREAM} opacity="0.9" />{/each}
-        <ellipse cx="0" cy="0" rx="22" ry="10" fill="none" stroke={GOLD} stroke-width="0.8" class="ring" />
+        <!-- soft target pulse ring -->
+        <ellipse cx="0" cy="0" rx="28" ry="13" fill="none" stroke={GOLD} stroke-width="1.1" class="ring" />
+        <!-- trailing sparkle motes -->
+        <circle cx="-26" cy="-2" r="1.3" fill="#fff2b0" class="sparkle" />
+        <circle cx="-33" cy="2" r="1" fill={GOLD} class="sparkle" style:animation-delay="0.3s" />
+        <!-- underside brass bowl -->
+        <path d="M-21,0 C-21,9 21,9 21,0 Z" fill={GOLD_DARK} stroke={INK} stroke-width="1" />
+        <!-- wide hammered brass rim -->
+        <ellipse cx="0" cy="0" rx="22" ry="8.5" fill="url(#brass)" stroke={INK} stroke-width="1.1" />
+        <!-- deep crimson velvet liner -->
+        <ellipse cx="0" cy="-0.4" rx="15" ry="5.2" fill={CRIMSON} stroke={INK} stroke-width="0.7" />
+        <!-- folded cream & sage dollar bills + gleaming coins -->
+        <rect x="-10" y="-3.8" width="9" height="4.4" rx="0.6" transform="rotate(-14 -5 -1)" fill="#d6dfc2" stroke={INK} stroke-width="0.6" />
+        <rect x="-1" y="-4.4" width="9.5" height="4.4" rx="0.6" transform="rotate(9 4 -2)" fill="#e8e2c8" stroke={INK} stroke-width="0.6" />
+        <ellipse cx="8" cy="-0.5" rx="3.2" ry="1.4" fill="#fae094" stroke={INK} stroke-width="0.55" />
+        <ellipse cx="-6.5" cy="1.1" rx="2.8" ry="1.2" fill={GOLD} stroke={INK} stroke-width="0.55" />
+        <ellipse cx="1.5" cy="1.8" rx="3" ry="1.3" fill="#fae094" stroke={INK} stroke-width="0.55" />
+        <!-- bright rim highlight arc -->
+        <path d="M-16,5.2 Q0,8.2 16,5.2" fill="none" stroke="#fff2b0" stroke-width="1" opacity="0.85" stroke-linecap="round" />
       </g>
     {/if}
 
-    <!-- tap feedback -->
+    <!-- Live scene events: Art Deco VIP Sedan, Trench-Coat Ambush Reporter, or Wax-Sealed Smoky Bait -->
+    {#if sceneEv?.kind === 'donor'}
+      <g class="donor hot" style:animation-duration="{sceneEv.duration}s" onclick={tapSceneEv} role="button" tabindex="0" aria-label="Greet the VIP donor" onkeydown={key(tapSceneEv)}>
+        <ellipse cx="0" cy="7.5" rx="33" ry="3.4" fill={INK} opacity="0.55" />
+        <!-- sweeping headlight beam -->
+        <polygon points="30,1 58,-4 58,8 30,5" fill="url(#headlight)" />
+        <!-- pulsing gold VIP highlight -->
+        <ellipse cx="0" cy="-2" rx="36" ry="14" fill="none" stroke={GOLD} stroke-width="1" class="ring" />
+        <!-- sculpted mid-century luxury sedan body -->
+        <path d="M-30,4.5 V0.5 C-30,-2.5 -24,-4 -18,-4 L-11,-11 C-9,-12.6 8,-12.6 11,-11 L18,-4 H26 C29.5,-4 31,-1.8 31,1 V4.5 C31,6 29.5,6.5 28,6.5 H-28 C-29.5,6.5 -30,6 -30,4.5 Z" fill="url(#carGold)" stroke={INK} stroke-width="1.1" />
+        <!-- cream two-tone roof + chrome side spear -->
+        <path d="M-11,-11 C-9,-12.5 8,-12.5 11,-11 L15.5,-5 H-15.5 Z" fill={CREAM} stroke={INK} stroke-width="0.7" />
+        <line x1="-26" y1="0.8" x2="27" y2="0.8" stroke={CREAM} stroke-width="1.2" opacity="0.9" />
+        <!-- cabin windows -->
+        <path d="M-13,-5 L-9,-10 H-1 V-5 Z" fill="url(#glass)" stroke={INK} stroke-width="0.65" />
+        <path d="M1,-5 V-10 H9 L13,-5 Z" fill="url(#glass)" stroke={INK} stroke-width="0.65" />
+        <!-- chrome bumpers & headlamp -->
+        <rect x="-32" y="2.2" width="4" height="2.4" rx="1" fill={CREAM} stroke={INK} stroke-width="0.6" />
+        <rect x="28" y="2.2" width="4.5" height="2.4" rx="1" fill={CREAM} stroke={INK} stroke-width="0.6" />
+        <circle cx="30" cy="-0.6" r="1.8" fill="#fff2b0" stroke={INK} stroke-width="0.5" />
+        <!-- whitewall tires with gold hubcaps -->
+        <circle cx="-16" cy="6.2" r="4.6" fill={INK} />
+        <circle cx="-16" cy="6.2" r="2.7" fill={CREAM} />
+        <circle cx="-16" cy="6.2" r="1.4" fill={GOLD} stroke={INK} stroke-width="0.4" />
+        <circle cx="16" cy="6.2" r="4.6" fill={INK} />
+        <circle cx="16" cy="6.2" r="2.7" fill={CREAM} />
+        <circle cx="16" cy="6.2" r="1.4" fill={GOLD} stroke={INK} stroke-width="0.4" />
+      </g>
+    {:else if sceneEv?.kind === 'reporter'}
+      <g class="ambush hot" style:animation-duration="{sceneEv.duration}s" onclick={tapSceneEv} role="button" tabindex="0" aria-label="Shoo away ambush reporter" onkeydown={key(tapSceneEv)}>
+        <ellipse cx="0" cy="5.5" rx="7.5" ry="2" fill={INK} opacity="0.4" />
+        <ellipse cx="0" cy="-6" rx="20" ry="18" fill="none" stroke="#ff6a3d" stroke-width="1.1" class="ring" />
+        <!-- legs -->
+        <path d="M-2.5,0 v4.5 M2.5,0 v4.5" stroke={INK} stroke-width="1.9" stroke-linecap="round" />
+        <!-- trench coat + collar -->
+        <path d="M-6,-12 C-5.5,-14 5.5,-14 6,-12 L7.5,1 H-7.5 Z" fill="#b89b72" stroke={INK} stroke-width="0.9" />
+        <line x1="-6.5" y1="-5" x2="6.5" y2="-5" stroke={SEPIA} stroke-width="1.2" />
+        <!-- head + press fedora -->
+        <circle cx="0" cy="-16.8" r="3.6" fill="#e9cfae" stroke={INK} stroke-width="0.8" />
+        <path d="M-5.8,-19.2 h11.6 l-1.5,-3.2 h-8.6 Z" fill={SEPIA} stroke={INK} stroke-width="0.75" />
+        <rect x="-3.4" y="-21.4" width="3" height="1.8" fill={CREAM} />
+        <!-- vintage flashbulb camera + starburst flash -->
+        <rect x="-11.5" y="-14.5" width="7.5" height="5.2" rx="1" fill="#231c17" stroke={CREAM} stroke-width="0.5" />
+        <circle cx="-11.5" cy="-12" r="1.6" fill="#5a728a" />
+        <path d="M-12,-17 l1.2,-4 l1.2,4 l4,1.2 l-4,1.2 l-1.2,4 l-1.2,-4 l-4,-1.2 Z" fill="#fff2b0" class="flash" />
+      </g>
+    {:else if sceneEv?.kind === 'bait'}
+      <g class="bait hot" style:animation-duration="{sceneEv.duration}s" onclick={tapSceneEv} role="button" tabindex="0" aria-label="Suspicious smoky envelope" onkeydown={key(tapSceneEv)}>
+        <ellipse cx="0" cy="0" rx="26" ry="13" fill="none" stroke="#e0564b" stroke-width="1.1" class="ring" />
+        <!-- curling dark plum smoke -->
+        <path d="M-18,-2 q-8,-5 -14,1" stroke="#5a2622" stroke-width="2" fill="none" opacity="0.7" />
+        <path d="M-15,4 q-9,4 -16,-1" stroke={INK} stroke-width="1.8" fill="none" opacity="0.6" />
+        <!-- obsidian envelope with crimson flap & pitchfork wax seal -->
+        <rect x="-16" y="-9.5" width="32" height="19" rx="2" fill="#261418" stroke="#e0564b" stroke-width="1.2" />
+        <path d="M-15.5,-9 L0,1.5 L15.5,-9" fill="#3b191f" stroke="#ff7a59" stroke-width="0.85" />
+        <circle cx="0" cy="1.2" r="4.4" fill="#a82315" stroke="#ff8e6b" stroke-width="0.7" />
+        <path d="M0,4 V-1.5 M-2,-2.2 V-0.4 Q0,1 2,-0.4 V-2.2" stroke={GOLD} stroke-width="0.85" fill="none" stroke-linecap="round" />
+      </g>
+    {/if}
+
+    <!-- Tap feedback -->
     {#each pops as p (p.id)}
-      <text x={p.x} y={p.y} text-anchor="middle" font-size="9" font-family="Georgia" font-style={p.gold ? 'normal' : 'italic'} fill={p.gold ? GOLD : CREAM} class="pop" stroke={INK} stroke-width="2" paint-order="stroke">{p.text}</text>
+      <text x={p.x} y={p.y} text-anchor="middle" font-size="10" font-family="Georgia" font-style={p.gold ? 'normal' : 'italic'} fill={p.gold ? GOLD : CREAM} class="pop" stroke={INK} stroke-width="2.2" paint-order="stroke">{p.text}</text>
     {/each}
 
-    <!-- finish: grain + vignette -->
-    <rect width="360" height="200" filter="url(#grain)" opacity="0.5" style="mix-blend-mode: multiply; pointer-events: none" />
-    <rect width="360" height="200" fill="url(#vignette)" style="pointer-events: none" />
+    <!-- Soft framing vignette -->
+    <rect width="360" height="202" fill="url(#vignette)" style="pointer-events: none" />
   </svg>
 
   <div class="caption">
-    <span>{['Strip mall', 'Chapel', 'Church', 'Megachurch', 'Campus'][tier]}{#if plateOn} · <b class="gold">the plate is passing!</b>{:else if s.taps < 30} · tap the pastor, the people, the building{/if}</span>
-    {#if autoRate > 0}<span class="auto">staff preaching {autoRate < 10 ? autoRate.toFixed(1) : Math.round(autoRate)}×/s</span>{/if}
+    <span>{['Strip mall', 'Chapel', 'Church', 'Megachurch', 'Campus'][tier]}{#if plateOn} · <b class="gold">the plate is passing!</b>{:else if sceneEv?.kind === 'donor'} · <b class="gold">VIP pulling up — tap!</b>{:else if sceneEv?.kind === 'reporter'} · <b class="warn">ambush reporter — tap!</b>{:else if sceneEv?.kind === 'bait'} · <b class="warn">smoky envelope drifting…</b>{:else if s.taps < 30} · tap the pastor, the people, the building{/if}</span>
+    {#if autoRate > 0}<span class="auto">staff {autoRate < 10 ? autoRate.toFixed(1) : Math.round(autoRate)}×/s</span>{/if}
   </div>
 </div>
 
 <style>
   .scene { position: relative; border-bottom: 1px solid var(--line); background: #1a1410; overflow: hidden; }
   .scene.panic { animation: shake 0.5s infinite; }
-  .scene.hit { box-shadow: inset 0 0 60px rgba(217, 169, 60, 0.35); }
+  .scene.hit { box-shadow: inset 0 0 60px rgba(217, 169, 60, 0.45); }
   .scene.hit :global(.head) { animation-duration: 0.5s !important; }
-  .scene.flop :global(.head) { opacity: 0.35; animation: none; transition: opacity 1.5s; }
-  .scene.flop :global(.walker) { animation-direction: reverse; }
-  .scene.boom { box-shadow: inset 0 0 80px rgba(217, 169, 60, 0.45); animation: boomGlow 0.6s ease-in-out infinite alternate; }
-  svg { display: block; width: 100%; height: 200px; }
-  .caption { position: absolute; left: 12px; right: 12px; bottom: 6px; display: flex; justify-content: space-between; font-size: 0.62rem; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(239, 228, 207, 0.7); text-shadow: 0 1px 2px #000; pointer-events: none; }
+  .scene.flop :global(.head) { opacity: 0.38; animation: none; transition: opacity 1.5s; }
+  .scene.boom { box-shadow: inset 0 0 80px rgba(217, 169, 60, 0.5); animation: boomGlow 0.6s ease-in-out infinite alternate; }
+  svg { display: block; width: 100%; height: auto; max-height: 220px; aspect-ratio: 360 / 202; }
+  .caption { position: absolute; left: 10px; right: 10px; bottom: 5px; display: flex; justify-content: space-between; font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(239, 228, 207, 0.85); text-shadow: 0 1px 3px #000; pointer-events: none; }
   .caption .auto { color: var(--gold); }
   .caption .gold { color: var(--gold); font-weight: normal; animation: twinkle 0.8s ease-in-out infinite; }
-  .rays { animation: spin 90s linear infinite; transform-box: fill-box; transform-origin: center; }
+  .caption .warn { color: #ff6a3d; font-weight: normal; animation: twinkle 0.55s ease-in-out infinite; }
   .head { animation: bob ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom; }
-  .twinkle { animation: twinkle 3s ease-in-out infinite; }
-  .litwin { animation: lit ease-in-out infinite; }
-  .screen { animation: screen 0.8s steps(2) infinite; }
   .steam { animation: steam 2s ease-out infinite; }
   .blink { animation: blink 1s steps(1) infinite; }
-  .wave { animation: wave 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .flash { animation: blink 0.35s steps(2) infinite; }
   .pulse { animation: pulse 0.7s ease-out forwards; transform-box: fill-box; transform-origin: center; }
   .sparkle { animation: twinkle 1s ease-in-out infinite; }
-  .crossglow { animation: twinkle 2.5s ease-in-out infinite; }
-  .bell { animation: swing 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center top; }
   .jet { animation: fly 9s linear infinite; }
   .van { animation: idle 0.3s ease-in-out infinite alternate; }
   .devil .tail { animation: tail 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: left top; }
-  .cloud { animation: drift linear infinite; }
-  .c1 { animation-duration: 48s; --cy: 28px; }
-  .c2 { animation-duration: 70s; animation-delay: -25s; --cy: 50px; }
-  .birds { animation: birds 26s linear infinite; }
-  .traffic { animation: traffic 8s linear infinite; }
-  .walker { animation: walk linear infinite; }
   .hot { cursor: pointer; }
-  .hot:active { filter: brightness(1.4); }
+  .hot:active { filter: brightness(1.35); }
   .head.ready:hover { filter: brightness(1.25); }
-  .pastor:hover { filter: drop-shadow(0 0 3px #d9a93c); }
+  .pastor:hover { filter: drop-shadow(0 0 3px #e3b341); }
   .plate { animation: platePass linear forwards; }
-  .plate .ring { animation: wave 1.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .plate .ring, .donor .ring, .ambush .ring, .bait .ring { animation: wave 1.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .donor { animation: donorPass linear forwards; }
+  .ambush { animation: ambushPass linear forwards; }
+  .bait { animation: platePass linear forwards; }
   .pop { animation: popUp 1.1s ease-out forwards; pointer-events: none; }
-  @keyframes platePass { 0% { transform: translate(-30px, 70px); } 12% { transform: translate(60px, 62px); } 88% { transform: translate(300px, 62px); } 100% { transform: translate(400px, 70px); } }
+  @keyframes platePass { 0% { transform: translate(-34px, 64px); } 12% { transform: translate(62px, 56px); } 88% { transform: translate(298px, 56px); } 100% { transform: translate(404px, 64px); } }
+  @keyframes donorPass { 0% { transform: translate(-48px, 186px); } 14% { transform: translate(78px, 186px); } 86% { transform: translate(282px, 186px); } 100% { transform: translate(408px, 186px); } }
+  @keyframes ambushPass { 0% { transform: translate(390px, 168px); } 25% { transform: translate(244px, 166px); } 85% { transform: translate(214px, 166px); } 100% { transform: translate(390px, 168px); } }
   @keyframes popUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-18px); } }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
-  @keyframes twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
-  @keyframes lit { 0%, 100% { fill: #8d6bb3; } 50% { fill: #c3a6e0; } }
-  @keyframes screen { from { fill: #b8c8d8; } to { fill: #dde6ee; } }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.8px); } }
+  @keyframes twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.95; } }
   @keyframes steam { from { opacity: 0.8; transform: translateY(0); } to { opacity: 0; transform: translateY(-8px); } }
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.1; } }
   @keyframes wave { from { transform: scale(0.3); opacity: 0.9; } to { transform: scale(1.4); opacity: 0; } }
   @keyframes pulse { from { transform: scale(1); opacity: 1; } to { transform: scale(7); opacity: 0; } }
-  @keyframes swing { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
-  @keyframes fly { from { transform: translate(-40px, 40px); } to { transform: translate(400px, 22px); } }
-  @keyframes idle { from { transform: translate(40px, 154px); } to { transform: translate(40px, 153.3px); } }
+  @keyframes fly { from { transform: translate(-48px, 32px); } to { transform: translate(410px, 18px); } }
+  @keyframes idle { from { transform: translate(26px, 174px); } to { transform: translate(26px, 173.3px); } }
   @keyframes tail { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
-  @keyframes drift { from { transform: translate(-60px, var(--cy, 30px)); } to { transform: translate(420px, var(--cy, 30px)); } }
-  @keyframes birds { from { transform: translate(380px, 36px); } to { transform: translate(-60px, 20px); } }
-  @keyframes traffic { from { transform: translate(-30px, 194px); } to { transform: translate(390px, 194px); } }
-  @keyframes walk { 0% { transform: translate(150px, 184px); opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(180px, 128px); opacity: 0; } }
-  @keyframes boomGlow { from { filter: brightness(1); } to { filter: brightness(1.25) saturate(1.2); } }
+  @keyframes boomGlow { from { filter: brightness(1); } to { filter: brightness(1.22) saturate(1.18); } }
   @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1px); } 75% { transform: translateX(1px); } }
 </style>

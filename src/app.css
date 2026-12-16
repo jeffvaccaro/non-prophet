@@ -66,7 +66,7 @@ button.primary {
 
 /* ---------- header ---------- */
 .header {
-  padding: 12px 14px 8px;
+  padding: 8px 12px 6px;
   border-bottom: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(227, 179, 65, 0.06), transparent);
 }
@@ -87,7 +87,7 @@ button.primary {
   margin: 6px 0 2px;
 }
 .souls .n {
-  font-size: 2.6rem;
+  font-size: 2.15rem;
   color: var(--gold);
   text-shadow: 0 0 24px rgba(227, 179, 65, 0.35);
   font-variant-numeric: tabular-nums;
@@ -105,13 +105,13 @@ button.primary {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 .stat {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 6px 10px;
+  padding: 5px 9px;
 }
 .stat .k {
   font-size: 0.65rem;
@@ -173,17 +173,17 @@ button.primary {
 .pulpit {
   position: relative;
   overflow: hidden;
-  padding: 14px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
 }
 .preach {
-  width: 170px;
-  height: 170px;
-  border-radius: 50%;
-  font-size: 1.4rem;
+  width: min(100%, 340px);
+  height: 54px;
+  border-radius: 999px;
+  font-size: 1.1rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   background: radial-gradient(circle at 35% 30%, #f6d57a, #b8862a 60%, #7a5516);
@@ -222,7 +222,7 @@ button.primary {
   }
 }
 .sermon-progress {
-  width: 170px;
+  width: min(100%, 340px);
   height: 4px;
   background: var(--panel-2);
   border-radius: 2px;
@@ -293,8 +293,8 @@ button.primary {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 10px 12px;
-  margin-bottom: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
 }
 .item .name {
   font-size: 1rem;
@@ -476,7 +476,7 @@ button.primary {
   .row, .bars { gap: 6px; }
   .stat { padding: 4px 8px; }
   .stat .v { font-size: 0.95rem; }
-  .preach { width: 140px; height: 140px; font-size: 1.2rem; }
+  .preach { width: 100%; height: 48px; font-size: 1rem; }
   .tabs button { font-size: 0.7rem; padding: 8px 2px; letter-spacing: 0.04em; }
   .panel { padding: 8px 8px 20px; }
   .subtabs button { font-size: 0.7rem; padding: 6px 2px; }
@@ -490,4 +490,36 @@ button.primary {
   .wallet { padding: 5px 10px; gap: 8px; }
   .wallet .cash { font-size: 1rem; }
   .wallet .staff { display: none; }
+}
+
+/* ---------- desktop two-column split: zero up/down scrolling between pulpit and shop ---------- */
+@media (min-width: 840px) {
+  .app {
+    max-width: 980px;
+    height: 100vh;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 410px 1fr;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  .pulpit {
+    padding: 12px 14px;
+  }
+  .preach {
+    width: 136px;
+    height: 136px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+  }
+  .sermon-progress {
+    width: 170px;
+  }
+  .panel {
+    overflow-y: auto;
+    padding: 10px 14px 20px;
+  }
+  .tabs {
+    border-top: 0;
+  }
 }

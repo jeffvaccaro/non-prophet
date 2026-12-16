@@ -10,5 +10,5 @@ npm run check    # svelte-check + tsc
 npm run build
 ```
 
-Dev URL params: `?speed=10` (time multiplier), `?reset` (wipe save).
+Dev URL params: `?speed=10` (time multiplier).
 Svelte 5 + Vite + TypeScript. Saves to localStorage. Mobile-first layout.

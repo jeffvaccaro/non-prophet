@@ -21,6 +21,8 @@ export interface Effects {
   harmPerSec?: number;
   /** Oratory practice per second (coaching, study). */
   oratoryPerSec?: number;
+  /** Soft ceiling for this training item (0–100); only preaching pushes all the way to 100. */
+  oratoryCap?: number;
 }
 
 export interface Unlock {
@@ -65,7 +67,7 @@ export interface Delta {
   /** Fraction of current souls. Negative = people renounce. */
   soulsPct?: number;
   loyaltyYears?: number;
-  /** Chance (0–1) the gamble pays off; on a win, gain `gambleWin` × the cash that was staked. */
+  /** Chance (0–1) the gamble pays off; on a win, total return is `gambleWin` × the stake (e.g. 3 = triples stake, net +2×). */
   gamble?: number;
   gambleWin?: number;
   /** The Adversary's foothold. */
@@ -117,6 +119,37 @@ export interface Sermon {
   text: string;
   line: string;
   delta: Delta;
+  /** Optional condition so situational sermons appear when they actually fit your church. */
+  requires?: {
+    owned?: string;
+    heatMin?: number;
+    faithMax?: number;
+    congregationMin?: number;
+    temptationMin?: number;
+  };
+}
+
+export interface SundayOccasion {
+  id: string;
+  title: string;
+  /** Short hint shown on the Sunday header — flavor + mechanical stakes without raw %s. */
+  note: string;
+  /** Preferred tone gets a mood lift; awkward tone takes a mood hit. */
+  favors?: Tone[];
+  punishes?: Tone[];
+  /** Multipliers applied to sermon outcomes on this Sunday. */
+  cashMult?: number;
+  soulsMult?: number;
+  congMult?: number;
+  heatMult?: number;
+  ledgerMult?: number;
+  variance?: number;
+  requires?: {
+    owned?: string;
+    heatMin?: number;
+    buzzMin?: number;
+    congregationMin?: number;
+  };
 }
 
 export interface DilemmaOption {
@@ -158,4 +191,53 @@ export interface Ending {
   id: EndingId;
   title: string;
   lines: string[];
+}
+
+export type PulpitEventKind = 'hotmic' | 'silence';
+
+export interface PulpitEvent {
+  kind: PulpitEventKind;
+  until: number;
+  duration: number;
+  text: string;
+  broken: boolean;
+}
+
+export type SceneEventKind = 'donor' | 'reporter' | 'bait';
+
+export interface SceneEvent {
+  kind: SceneEventKind;
+  until: number;
+  duration: number;
+}
+
+export interface InboxOption {
+  label: string;
+  result: string;
+  delta: Delta;
+  oratory?: number;
+}
+
+export interface InboxTemplate {
+  id: string;
+  from: string;
+  subject: string;
+  text: string;
+  options: [InboxOption, InboxOption];
+  requires?: {
+    heatMin?: number;
+    congregationMin?: number;
+    owned?: string;
+    oratoryMax?: number;
+  };
+}
+
+export interface InboxMessage {
+  uid: number;
+  id: string;
+  t: number;
+  from: string;
+  subject: string;
+  text: string;
+  resolved?: string;
 }

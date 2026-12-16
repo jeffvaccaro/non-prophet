@@ -3,12 +3,12 @@
   import { BOOM_MULT, BOOM_SECONDS, TAPS_PER_SERMON } from '../game/content';
   import { fmt } from '../game/format';
 
-  let floats = $state<{ id: number; x: number; y: number; text: string; staff?: boolean }[]>([]);
+  let floats = $state<{ id: number; x: number; y: number; text: string; staff?: boolean; bad?: boolean }[]>([]);
   let nextId = 0;
 
-  function spawn(x: number, y: number, text: string, staff = false) {
+  function spawn(x: number, y: number, text: string, staff = false, bad = false) {
     const id = nextId++;
-    floats.push({ id, x, y, text, staff });
+    floats.push({ id, x, y, text, staff, bad });
     setTimeout(() => (floats = floats.filter((f) => f.id !== id)), 900);
   }
 
@@ -19,7 +19,10 @@
     if (!r) return;
     const target = e.currentTarget as HTMLElement;
     const box = target.parentElement!.getBoundingClientRect();
-    spawn(e.clientX - box.left + (Math.random() * 40 - 20), e.clientY - box.top - 10, `+${fmt(r.souls)}`);
+    const x = e.clientX - box.left + (Math.random() * 40 - 20);
+    const y = e.clientY - box.top - 10;
+    if (r.penalty) spawn(x, y, r.penalty, false, true);
+    else spawn(x, y, `+${fmt(r.souls)}`);
   }
 
   // Staff preaches pop up around the pulpit (throttled to ~2/s) so you can see them working.
@@ -42,24 +45,55 @@
 
   const progress = $derived((game.s.tapsSinceSermon / TAPS_PER_SERMON) * 100);
   const st = $derived(game.stats);
+  const s = $derived(game.s);
+  const pev = $derived(s.pulpitEvent && st.pulpitEventLeft > 0 ? s.pulpitEvent : null);
 </script>
 
-<section class="pulpit" class:boom={st.booming} bind:this={section}>
+<section
+  class="pulpit"
+  class:boom={st.booming}
+  class:hotmic={pev?.kind === 'hotmic'}
+  class:silence={pev?.kind === 'silence'}
+  bind:this={section}
+>
+  <button class="preach" onpointerdown={onTap} disabled={s.ended}>
+    {#if pev?.kind === 'hotmic'}
+      HOT MIC!
+      <small>hands off!</small>
+    {:else if pev?.kind === 'silence'}
+      Shhh…
+      <small>hold still</small>
+    {:else}
+      Preach
+      <small>{st.booming ? 'TAP! TAP! TAP!' : 'tap the pulpit'}</small>
+    {/if}
+  </button>
+
+  <div class="sermon-progress"><div style:width="{progress}%"></div></div>
   {#if st.booming}
     <div class="boom-banner">
-      <b>SOUL BOOM — ×{BOOM_MULT}</b>
-      <span>{game.s.boomText}</span>
+      <div class="boom-top">
+        <b>SOUL BOOM — ×{BOOM_MULT}</b>
+        <span class="boom-pb" class:newpb={game.boomBeatPb}>
+          {s.boomTaps} taps · PB {s.bestBoomTaps}{#if game.boomBeatPb} 🏆 NEW PB!{/if}
+        </span>
+      </div>
+      <span>{s.boomText}</span>
       <div class="boom-track"><div style:width="{(st.boomLeft / BOOM_SECONDS) * 100}%"></div></div>
     </div>
+  {:else if pev}
+    <div class="trap-banner {pev.kind}">
+      <b>{pev.kind === 'hotmic' ? '🔴 HOT MIC — DON\'T TALK!' : '🕊️ MOMENT OF SILENCE'}</b>
+      <span>{pev.text}</span>
+      <div class="boom-track"><div style:width="{(st.pulpitEventLeft / pev.duration) * 100}%"></div></div>
+    </div>
+  {:else}
+    <div class="hint">
+      next sermon in {TAPS_PER_SERMON - s.tapsSinceSermon} taps{#if s.bestBoomTaps > 0} · boom PB {s.bestBoomTaps}{/if}
+    </div>
   {/if}
-  <button class="preach" onpointerdown={onTap} disabled={game.s.ended}>
-    Preach
-    <small>{st.booming ? 'TAP! TAP! TAP!' : 'tap the pulpit'}</small>
-  </button>
-  <div class="sermon-progress"><div style:width="{progress}%"></div></div>
-  <div class="hint">next sermon in {TAPS_PER_SERMON - game.s.tapsSinceSermon} taps</div>
   {#each floats as f (f.id)}
-    <span class="float" class:staff={f.staff} style:left="{f.x}px" style:top="{f.y}px">{f.text}</span>
+    <span class="float" class:staff={f.staff} class:bad={f.bad} style:left="{f.x}px" style:top="{f.y}px">{f.text}</span>
   {/each}
 </section>
 
@@ -70,26 +104,68 @@
     font-weight: normal;
     opacity: 0.9;
   }
-  .boom-banner {
+  .float.bad {
+    color: #ff6a3d;
+    font-size: 0.95rem;
+  }
+  .boom-banner,
+  .trap-banner {
     width: 100%;
+    border-radius: 10px;
+    padding: 7px 11px;
+    text-align: center;
+    font-size: 0.78rem;
+  }
+  .boom-banner {
     background: linear-gradient(90deg, #7a5516, #e3b341, #7a5516);
     color: #1a1206;
-    border-radius: 10px;
-    padding: 8px 12px;
-    text-align: center;
-    font-size: 0.8rem;
     animation: boomPulse 0.6s ease-in-out infinite alternate;
   }
+  .boom-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
   .boom-banner b {
+    letter-spacing: 0.14em;
+    font-size: 0.85rem;
+  }
+  .boom-pb {
+    font-size: 0.72rem;
+    font-weight: bold;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(26, 18, 6, 0.22);
+    font-variant-numeric: tabular-nums;
+  }
+  .boom-pb.newpb {
+    background: #1a1206;
+    color: #f6d57a;
+  }
+  .trap-banner.hotmic {
+    background: linear-gradient(90deg, #6e160e, #c93320, #6e160e);
+    color: #fff3ee;
+    border: 1px solid #ff7a59;
+    animation: boomPulse 0.35s ease-in-out infinite alternate;
+  }
+  .trap-banner.silence {
+    background: linear-gradient(90deg, #28203b, #473966, #28203b);
+    color: #ebe3fa;
+    border: 1px solid #9b7bd1;
+  }
+  .trap-banner b {
     display: block;
-    letter-spacing: 0.2em;
-    font-size: 0.95rem;
+    letter-spacing: 0.14em;
+    font-size: 0.82rem;
+    margin-bottom: 2px;
   }
   .boom-track {
     height: 4px;
     background: rgba(0, 0, 0, 0.3);
     border-radius: 2px;
-    margin-top: 6px;
+    margin-top: 5px;
     overflow: hidden;
   }
   .boom-track div {
@@ -100,9 +176,22 @@
     animation: boomBtn 0.4s ease-in-out infinite alternate;
     box-shadow: 0 0 0 6px rgba(227, 179, 65, 0.35), 0 0 40px #e3b341;
   }
+  .hotmic .preach {
+    background: radial-gradient(circle at 35% 30%, #ff825c, #b8291a 60%, #6b140b);
+    color: #fff;
+    border-color: #ff6a3d;
+    box-shadow: 0 0 0 6px rgba(255, 106, 61, 0.3), 0 0 28px rgba(255, 70, 40, 0.55);
+    animation: boomPulse 0.35s ease-in-out infinite alternate;
+  }
+  .silence .preach {
+    background: radial-gradient(circle at 35% 30%, #6f5d96, #3c3057 60%, #241c36);
+    color: #ece4fc;
+    border-color: #9b7bd1;
+    box-shadow: 0 0 0 6px rgba(155, 123, 209, 0.2);
+  }
   @keyframes boomPulse {
     from { filter: brightness(1); }
-    to { filter: brightness(1.25); }
+    to { filter: brightness(1.22); }
   }
   @keyframes boomBtn {
     from { transform: scale(1); }

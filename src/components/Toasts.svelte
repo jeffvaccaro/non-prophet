@@ -7,6 +7,7 @@
   let nextId = 0;
   let seenTotal = -1;
   let lastPlate = 0;
+  let pending: { kind: Kind; icon: string; title: string; body: string; ms: number }[] = [];
 
   const dismiss = (id: number) => {
     const t = toasts.find((x) => x.id === id);
@@ -40,11 +41,12 @@
       const ms = t.match(/^([\d,]+) SOULS!/);
       return { kind: 'gold', icon: '✨', title: ms ? `${ms[1]} souls — a miracle` : 'Soul Boom — a miracle', body, ms: 6000 };
     }
-    if (icon === '🔥' || icon === '🔱' || icon === '✨') {
+    if (icon === '🔥' || icon === '🔱' || icon === '✨' || icon === '🏆' || icon === '🚗' || icon === '🕊️' || icon === '🎙️' || icon === '✝️') {
       const i = t.indexOf('. ');
       const title = i > 0 ? t.slice(0, i) : t;
       const body = i > 0 ? t.slice(i + 2) : '';
-      return { kind: icon === '✨' ? 'good' : 'bad', icon, title, body, ms: 5500 };
+      const kind: Kind = icon === '🏆' || icon === '🚗' || icon === '✝️' ? 'gold' : icon === '✨' || icon === '🕊️' || icon === '🎙️' ? 'good' : 'bad';
+      return { kind, icon, title, body, ms: 5500 };
     }
     // Dilemma / comeback results: "Title: text"
     const d = t.match(/^([^:.!?]{3,40}):\s+(.+)$/);
@@ -61,7 +63,7 @@
       seenTotal = total;
       return;
     }
-    if (total > seenTotal && top) {
+    if (total > seenTotal && top && top.toast !== false) {
       const p = parse(top.text);
       if (top.kind === 'gossip' && top.from) {
         p.icon = '💬';
@@ -69,9 +71,20 @@
         p.kind = 'info';
       }
       const body = p.body.length > 120 ? p.body.slice(0, 117) + '…' : p.body;
-      push(p.kind, p.icon, p.title, body, p.ms);
+      const item = { kind: p.kind, icon: p.icon, title: p.title, body, ms: p.ms };
+      if (game.s.modal) pending = [...pending.slice(-1), item];
+      else push(item.kind, item.icon, item.title, item.body, item.ms);
     }
     seenTotal = total;
+  });
+
+  // Release queued toasts (e.g. Sunday gossip) once the modal closes.
+  $effect(() => {
+    if (!game.s.modal && pending.length) {
+      const q = pending;
+      pending = [];
+      for (const item of q) push(item.kind, item.icon, item.title, item.body, item.ms);
+    }
   });
 
   // The plate is passing.

@@ -82,10 +82,10 @@
     </div>
   </div>
 
-  {#if s.grace > 0 || s.showLedger}
+  {#if st.graceMult > 1 || s.showLedger}
     <div class="ledger">
-      {#if s.grace > 0}Grace ×{st.graceMult.toFixed(2)}{/if}
-      {#if s.grace > 0 && s.showLedger} · {/if}
+      {#if st.graceMult > 1}Grace ×{st.graceMult.toFixed(2)}{/if}
+      {#if st.graceMult > 1 && s.showLedger} · {/if}
       {#if s.showLedger}The Ledger: {s.ledger >= 0 ? '+' : ''}{Math.round(s.ledger)}{/if}
     </div>
   {/if}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { game } from '../game/state.svelte';
+  import { game, inboxTemplateById } from '../game/state.svelte';
   import { ORATORY_TIERS, SECONDS_PER_YEAR } from '../game/content';
   import type { MailKind } from '../game/types';
 
@@ -28,9 +28,41 @@
     s.faith >= 80 ? 'The room is warm. People linger after.' :
     s.faith <= 35 ? 'Attendance is polite. Coffee hour empties fast.' : 'Business as usual. The parking lot needs restriping.'
   );
+
+  const pendingInbox = $derived(s.inbox.filter((m) => !m.resolved));
+  const recentAnswered = $derived(s.inbox.filter((m) => m.resolved).slice(0, 3));
 </script>
 
 <section class="grapevine">
+  {#if pendingInbox.length > 0 || recentAnswered.length > 0}
+    <div class="inbox">
+      <div class="k">Pastor's Inbox {#if pendingInbox.length > 0}<span class="pill">{pendingInbox.length} awaiting reply</span>{/if}</div>
+      {#each pendingInbox as msg (msg.uid)}
+        {@const tpl = inboxTemplateById(msg.id)}
+        <div class="card pending">
+          <div class="meta"><b>{msg.from}</b> · {year(msg.t)}</div>
+          <div class="subj">{msg.subject}</div>
+          <p>{msg.text}</p>
+          {#if tpl}
+            <div class="replies">
+              {#each tpl.options as opt, i}
+                <button onclick={() => game.replyInbox(msg.uid, i as 0 | 1)}>
+                  <b>{opt.label}</b>
+                </button>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      {/each}
+      {#each recentAnswered as msg (msg.uid)}
+        <div class="card done">
+          <div class="meta"><b>{msg.from}</b> · {msg.subject}</div>
+          <div class="res">✓ {msg.resolved}</div>
+        </div>
+      {/each}
+    </div>
+  {/if}
+
   <div class="rep">
     <div class="k">What they're saying</div>
     <div class="tier">{tier[1]} <span class="pct">· oratory {Math.round(s.oratory)}%</span></div>
@@ -65,6 +97,77 @@
 </section>
 
 <style>
+  .inbox {
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pill {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #1a1206;
+    font-weight: bold;
+    letter-spacing: 0.04em;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 9px 11px;
+  }
+  .card.pending {
+    border-color: rgba(227, 179, 65, 0.45);
+    background: linear-gradient(180deg, rgba(227, 179, 65, 0.06), var(--panel));
+  }
+  .card.done {
+    opacity: 0.72;
+    padding: 7px 10px;
+  }
+  .card .meta {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .card .meta b {
+    color: var(--gold);
+  }
+  .card .subj {
+    font-size: 0.92rem;
+    margin: 2px 0 4px;
+  }
+  .card p {
+    font-size: 0.82rem;
+    line-height: 1.4;
+    margin: 0 0 8px;
+    color: var(--text);
+    opacity: 0.9;
+  }
+  .card .res {
+    font-size: 0.78rem;
+    font-style: italic;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .replies {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .replies button {
+    text-align: left;
+    padding: 7px 9px;
+    font-size: 0.78rem;
+  }
+  .replies button b {
+    display: block;
+    font-weight: normal;
+    color: var(--text);
+  }
   .rep {
     background: var(--panel);
     border: 1px solid var(--line);

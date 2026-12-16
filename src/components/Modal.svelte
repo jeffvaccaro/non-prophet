@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { dilemmaById, game, GRACE_BONUS, sermonById } from '../game/state.svelte';
+  import { dilemmaById, game, GRACE_BONUS, occasionById, sermonById } from '../game/state.svelte';
   import { COMEBACKS, TITLES } from '../game/content';
   import { money, whole } from '../game/format';
   import type { Tone } from '../game/types';
@@ -7,6 +7,7 @@
   const m = $derived(game.s.modal);
   let name = $state('');
   let title = $state('Pastor');
+  let titleOpen = $state(false);
   let showLedger = $state(true);
 
   // Fast tappers: ignore input for a beat after a modal pops up *unprompted*, so a stray tap can't
@@ -35,29 +36,11 @@
     wild: 'Wildcard',
   };
 
-  function describeDelta(d: import('../game/types').Delta): string {
-    const out: string[] = [];
-    if ((d.cashSeconds && d.cashSeconds > 0) || (d.cashPct && d.cashPct > 0)) out.push('big offering');
-    if ((d.cashSeconds && d.cashSeconds < 0) || (d.cashPct && d.cashPct < 0)) out.push('costs money');
-    if (d.gamble) out.push('a gamble');
-    if (d.faith && d.faith > 0) out.push('+faith');
-    if (d.faith && d.faith < 0) out.push('−faith');
-    if (d.heat && d.heat > 0) out.push('+heat');
-    if (d.heat && d.heat < 0) out.push('−heat');
-    if (d.wallet && d.wallet < 0) out.push('drains wallets');
-    if (d.souls && d.souls > 0) out.push('+souls');
-    if ((d.soulsPct && d.soulsPct < 0) || (d.congregationPct && d.congregationPct < 0)) out.push('people leave');
-    if (d.loyaltyYears) out.push('loyalty');
-    if (d.lives) out.push('real people helped');
-    if (d.harmed || d.harmedPct) out.push('real people hurt');
-    if (d.temptation && d.temptation > 0) out.push('the Adversary notices');
-    return out.join(' · ');
-  }
 </script>
 
 {#if m}
   <div class="backdrop" class:unarmed={!armed}>
-    <div class="modal" class:reckoning={m.kind === 'reckoning'} class:sunday={m.kind === 'sermon' || m.kind === 'reveal'} class:scandal={m.kind === 'news' && m.scandal} class:blessing={m.kind === 'news' && !m.scandal}>
+    <div class="modal" class:welcome={m.kind === 'welcome'} class:reckoning={m.kind === 'reckoning'} class:sunday={m.kind === 'sermon' || m.kind === 'reveal'} class:scandal={m.kind === 'news' && m.scandal} class:blessing={m.kind === 'news' && !m.scandal}>
       {#if m.kind === 'welcome'}
         <div class="kicker">Non-Prophet</div>
         <h2>You have a calling.</h2>
@@ -67,18 +50,32 @@
         </p>
         <p>What do they call you?</p>
         <div class="namerow">
-          <select bind:value={title}>
-            {#each TITLES as t}<option value={t}>{t}</option>{/each}
-          </select>
-          <input bind:value={name} placeholder="your name" maxlength="24" />
+          <div class="titlepick">
+            <button type="button" class="titlebtn" aria-haspopup="listbox" aria-expanded={titleOpen} onclick={() => (titleOpen = !titleOpen)}>
+              <span>{title}</span>
+              <span class="chev" class:open={titleOpen}>▾</span>
+            </button>
+            {#if titleOpen}
+              <div class="titlemenu" role="listbox">
+                {#each TITLES as t}
+                  <button type="button" role="option" aria-selected={t === title} class:selected={t === title} onclick={() => { title = t; titleOpen = false; }}>
+                    {t}
+                  </button>
+                {/each}
+              </div>
+            {/if}
+          </div>
+          <input bind:value={name} placeholder="your name" maxlength="24" onfocus={() => (titleOpen = false)} />
         </div>
         <div class="actions">
           <button class="primary" onclick={() => game.setName(title, name)}>Open the doors</button>
         </div>
 
       {:else if m.kind === 'sermon'}
-        <div class="kicker">Sunday · {whole(game.s.congregation)} in the room</div>
+        {@const occ = m.occasion ? occasionById(m.occasion) : undefined}
+        <div class="kicker">{occ ? occ.title : 'Sunday'} · {whole(game.s.congregation)} in the room</div>
         <h2>What do you tell them?</h2>
+        {#if occ}<div class="occasion">{occ.note}</div>{/if}
         <div class="pews" aria-hidden="true">
           {#each Array(24) as _, i}<span style:animation-delay="{(i * 0.17) % 1.4}s"></span>{/each}
         </div>
@@ -137,7 +134,7 @@
           </div>
           <p class="sub">{m.sub}</p>
           <div class="actions">
-            <button class="primary" onclick={() => game.closeModal()}>Amen</button>
+            <button class="primary" onclick={() => game.closeModal()}>{m.quality === 'flop' ? 'Cut to commercial' : m.quality === 'hit' ? 'Take a bow' : 'Carry on'}</button>
           </div>
         </div>
 
@@ -150,7 +147,6 @@
           {#each d.options as opt, i}
             <button onclick={() => game.chooseDilemma(d, i)}>
               <b>{opt.label}</b>
-              <i>{describeDelta(opt.delta)}</i>
             </button>
           {/each}
         </div>
@@ -186,9 +182,12 @@
             unspecified, and reopen under a new name with a loyal core and a clean slate.
           </p>
         {/if}
+        {@const gain = Math.max(1, game.graceOnRepent())}
+        {@const nextMult = 1 + (Math.max(game.s.graceEarned, game.s.grace) + gain) * GRACE_BONUS}
         <p>
-          You'll receive <b>{Math.max(1, game.graceOnRepent())} Grace</b> (permanent +{GRACE_BONUS * 100}% income and
-          growth each) and a loyal remnant follows you. Your church, cash, and buildings reset. Your age does not.
+          You'll receive <b>+{gain} Grace</b> (bringing you to <b>×{nextMult.toFixed(2)}</b> income and growth, plus
+          <b>{gain}</b> to spend on permanent Spiritual Gifts) and a loyal remnant follows you. Your church, cash, and
+          buildings reset. Your age and Souls Saved do not.
         </p>
         <div class="actions">
           {#if !m.forced}<button onclick={() => game.closeModal()}>Not yet</button>{/if}
@@ -215,7 +214,6 @@
           {#each COMEBACKS as cb}
             <button onclick={() => game.chooseComeback(cb)}>
               <b>{cb.name}</b>
-              <i>{describeDelta(cb.delta)}</i>
             </button>
           {/each}
         </div>
@@ -289,22 +287,88 @@
     from { transform: translateY(16px) scale(0.97); opacity: 0; }
     to { transform: none; opacity: 1; }
   }
+  .modal.welcome {
+    overflow: visible;
+  }
   .namerow {
     display: flex;
     gap: 8px;
+    align-items: stretch;
   }
-  .namerow select {
-    font: inherit;
-    font-size: 1.1rem;
-    padding: 10px 8px;
+  .titlepick {
+    position: relative;
+    margin: 8px 0 12px;
+  }
+  .titlebtn {
+    height: 100%;
+    min-width: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    padding: 0 12px;
     border-radius: 8px;
     border: 1px solid var(--line);
     background: var(--bg);
     color: var(--text);
-    margin: 8px 0 12px;
+  }
+  .titlebtn:hover,
+  .titlebtn[aria-expanded='true'] {
+    border-color: var(--gold-dim);
+  }
+  .chev {
+    font-size: 0.75rem;
+    color: var(--muted);
+    transition: transform 0.15s;
+  }
+  .chev.open {
+    transform: rotate(180deg);
+  }
+  .titlemenu {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 4px);
+    min-width: 146px;
+    max-height: 224px;
+    overflow-y: auto;
+    z-index: 30;
+    background: var(--panel-2);
+    border: 1px solid var(--gold-dim);
+    border-radius: 10px;
+    padding: 4px;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .titlemenu button {
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 400;
+    text-align: left;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+  }
+  .titlemenu button:hover {
+    background: rgba(227, 179, 65, 0.14);
+    color: var(--gold);
+  }
+  .titlemenu button.selected {
+    background: rgba(227, 179, 65, 0.22);
+    color: var(--gold);
+    font-weight: 600;
   }
   .namerow input {
     flex: 1;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 0.95rem;
   }
   .real {
     display: block;
@@ -366,6 +430,16 @@
     font-style: italic;
     color: var(--muted);
     margin: -4px 0 10px;
+  }
+  .occasion {
+    font-size: 0.78rem;
+    color: var(--gold);
+    background: rgba(227, 179, 65, 0.1);
+    border: 1px solid rgba(227, 179, 65, 0.35);
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin: 4px 0 10px;
+    line-height: 1.35;
   }
   /* ---- the reveal ---- */
   .reveal { position: relative; }
