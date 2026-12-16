@@ -34,6 +34,7 @@ import {
   TAPS_PER_SERMON,
 } from './content';
 import { sound } from './sound';
+import { native } from './native';
 import { cosmetics } from './cosmetics.svelte';
 import { handleBillingReturnUrl } from './billing';
 import { getRoomCode, setRoomCode, submitScore } from './leaderboard';
@@ -590,6 +591,19 @@ class Game {
       document.addEventListener('visibilitychange', () => document.hidden && this.save());
       window.addEventListener('pagehide', () => this.save());
       window.addEventListener('beforeunload', () => this.save());
+      native.init({
+        onBackground: () => {
+          this.save();
+          return {
+            churchName: this.s.churchName,
+            capHours: cosmetics.has('halo-prism') ? 12 : 8,
+            active: !this.s.ended && !this.s.modal && this.s.chapter >= 2,
+          };
+        },
+        onForeground: () => {
+          this.lastTick = performance.now();
+        },
+      });
     }
   }
 
@@ -1023,6 +1037,7 @@ class Game {
     this.checkChapter();
     sound.buy();
     sound.ribbonCut();
+    native.success();
     this.post(`🏛️ Ribbon cutting! ${this.s.churchName} moved up to ${next.name}. ${next.blurb}`);
   }
 
@@ -1053,6 +1068,8 @@ class Game {
         if (info) this.post(info.toast);
       }
       sound.blessing();
+      native.success();
+      if (target >= 2) void native.requestNotificationsOnce();
     }
   }
 
@@ -1130,6 +1147,7 @@ class Game {
     this.boomBeatPb = false;
     this.wasBooming = true;
     sound.boom();
+    native.boom();
     this.post(text + ` Every preach counts ${BOOM_MULT}× for the next ${this.boomDuration} seconds.`);
   }
 
@@ -1371,6 +1389,7 @@ class Game {
       if (s.pulpitEvent.kind === 'hotmic') {
         s.pulpitEvent.broken = true;
         sound.hotmic();
+        native.warning();
         this.apply({ heat: 4, faith: -2, ledger: -3 });
         return { souls: 0, cash: 0, penalty: pick(['that aired!', 'camera 2 heard that', 'mute it!', '+4 heat!']) };
       } else {
@@ -1386,6 +1405,7 @@ class Game {
     if (this.sermonsUnlocked) s.tapsSinceSermon++;
     const r = this.tapEffect(true);
     sound.tap(this.stats.booming);
+    native.tap();
     if (this.stats.booming) {
       s.boomTaps++;
       s.boomSouls += r.souls;
@@ -1393,7 +1413,7 @@ class Game {
         const firstBeat = !this.boomBeatPb && s.bestBoomTaps > 0;
         s.bestBoomTaps = s.boomTaps;
         this.boomBeatPb = true;
-        if (firstBeat) sound.newPb();
+        if (firstBeat) { sound.newPb(); native.boom(); }
       }
       if (s.boomSouls > s.bestBoomSouls) s.bestBoomSouls = s.boomSouls;
     }
@@ -1436,6 +1456,7 @@ class Game {
     if (item.category === 'pastoral' && !this.s.deeds.toys.includes(item.id)) this.s.deeds.toys.push(item.id);
     if (item.category === 'ministry' && !this.s.deeds.community.includes(item.id)) this.s.deeds.community.push(item.id);
     sound.buy();
+    native.strike();
     const heatMult = item.category === 'pastoral' && has(this.s, 'lowplaces') ? 0.5 : 1;
     if (item.onBuy) this.apply({ heat: (item.onBuy.heat ?? 0) * heatMult, ledger: item.onBuy.ledger });
     this.checkChapter();
@@ -1982,6 +2003,7 @@ class Game {
     s.souls += souls;
     s.platesCaught++;
     sound.plate(tier);
+    native.boom();
     if (tier === 'jackpot') {
       this.post(`🏆 Elite drone jackpot! Snagged $${Math.round(cash).toLocaleString()} out of the sky.`, 'note', 'the parking lot', false);
     }

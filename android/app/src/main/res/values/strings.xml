@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Non-Prophet</string>
+    <string name="title_activity_main">Non-Prophet</string>
+    <string name="package_name">com.jeffvaccaro.nonprophet</string>
+    <string name="custom_url_scheme">com.jeffvaccaro.nonprophet</string>
+</resources>

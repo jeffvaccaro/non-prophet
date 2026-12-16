@@ -17,6 +17,7 @@ import {
 import { cosmetics } from './cosmetics.svelte';
 import { submitScore } from './leaderboard';
 import { sound } from './sound';
+import { native } from './native';
 import { game } from './state.svelte';
 
 const DEVIL_SAVE_KEY = 'non-prophet-devil-save';
@@ -360,7 +361,10 @@ class DevilGame {
   whisper(): { influence: number; souls: number } | null {
     if (!this.s.active || !this.s.target || this.s.ended || this.s.modal) return null;
     this.s.whispers++;
-    sound.tap(false);
+    if (this.s.active && this.s.target) {
+      sound.tap(false);
+      native.tap();
+    }
     return this.applyWhisper(true);
   }
 
@@ -394,6 +398,7 @@ class DevilGame {
     this.s.influence -= devilUpgradeCost(u, n);
     this.s.owned[u.id] = n + 1;
     sound.buy();
+    native.strike();
     if (n === 0) this.log(`🔱 Deployed ${u.icon} ${u.name}. ${u.truth}`, 'devil');
     this.save();
   }
@@ -432,6 +437,7 @@ class DevilGame {
 
     sound.buy();
     sound.scandal();
+    native.strike();
     this.log(`${strike.icon} ${strike.name}: ${strike.line} (+${claimed.toLocaleString()} claimed!)`, 'strike');
 
     if (s.temptation >= 100) this.finish('devil_takeover', 'temptation');
@@ -496,6 +502,7 @@ class DevilGame {
     s.faith = clamp(s.faith - 6, 0, 100);
     s.temptation = clamp(s.temptation + 3.5 * mods.temptVuln, 0, 100);
     sound.plate('big');
+    native.boom();
     this.log(`⚡ Intercepted a prayer wave! +${influence} Influence · −6 Faith · +Temptation.`, 'devil');
     if (s.temptation >= 100) this.finish('devil_takeover', 'temptation');
     else this.save();

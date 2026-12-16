@@ -7,6 +7,8 @@
   let { category }: { category: Category } = $props();
 
   const items = $derived(ITEMS.filter((i) => i.category === category));
+  const staffPreachers = $derived(category === 'staff' ? items.filter((i) => !i.effects.oratoryPerSec) : []);
+  const staffTraining = $derived(category === 'staff' ? items.filter((i) => Boolean(i.effects.oratoryPerSec)) : []);
   const curBldg = $derived(game.currentBuilding);
   const nextBldg = $derived(game.nextBuilding);
   const reqOwnedItem = $derived(nextBldg?.minOwned ? ITEMS.find((i) => i.id === nextBldg.minOwned![0]) : undefined);
@@ -31,7 +33,7 @@
     if (e.soulsPerTap) out.push(`+${e.soulsPerTap} souls/tap`);
     if (e.soulsPerSec) out.push(`+${e.soulsPerSec} souls/s`);
     if (e.cashPerSec) out.push(`+$${e.cashPerSec}/s`);
-    if (e.autoTaps) out.push(`${e.autoTaps} preaches/s each`);
+    if (e.autoTaps) out.push(`auto-preaches ${e.autoTaps}×/s (passive souls & cash)`);
     if (e.oratoryPerSec) out.push(`+${(e.oratoryPerSec * 60).toFixed(1)} charisma/yr${e.oratoryCap ? ` (up to ${e.oratoryCap}%)` : ''}`);
     if (e.incomeMult) out.push(`×${e.incomeMult} income`);
     if (e.upkeep) out.push(`−$${e.upkeep}/s upkeep`);
@@ -123,7 +125,7 @@
   </div>
 {/if}
 
-{#each items as item (item.id)}
+{#snippet itemCard(item: Item)}
   {@const n = game.s.owned[item.id] ?? 0}
   {@const mm = milestoneMult(n)}
   {@const open = game.isUnlocked(item)}
@@ -156,11 +158,54 @@
       </div>
     </div>
   {/if}
-{/each}
+{/snippet}
+
+{#if category === 'staff'}
+  <div class="staff-head">
+    <b>🤖 Auto-Preachers</b>
+    <p>Tap Preach automatically every second for passive Souls, Cash &amp; Faith. Catch: letting staff do all the talking makes your personal Charisma rust faster — pair them with Training below.</p>
+  </div>
+  {#each staffPreachers as item (item.id)}
+    {@render itemCard(item)}
+  {/each}
+
+  <div class="staff-head training">
+    <b>🎓 Charisma Training</b>
+    <p>Passively raises your Charisma up to each course's cap so your sermons hit harder, crowd growth stays strong, and staff rust stays offset.</p>
+  </div>
+  {#each staffTraining as item (item.id)}
+    {@render itemCard(item)}
+  {/each}
+{:else}
+  {#each items as item (item.id)}
+    {@render itemCard(item)}
+  {/each}
+{/if}
 
 <style>
-  .count {
-    white-space: nowrap;
+  .staff-head {
+    background: linear-gradient(180deg, rgba(227, 179, 65, 0.08), var(--panel));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 8px 11px;
+    margin-bottom: 8px;
+  }
+  .staff-head.training {
+    margin-top: 12px;
+  }
+  .staff-head b {
+    display: block;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--gold);
+    margin-bottom: 2px;
+  }
+  .staff-head p {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.4;
+    color: var(--muted);
   }
   .item {
     grid-template-columns: auto 1fr auto;
