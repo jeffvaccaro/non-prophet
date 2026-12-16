@@ -1,6 +1,7 @@
 <script lang="ts">
   import { game } from '../game/state.svelte';
   import { ui } from '../game/ui.svelte';
+  import { cosmetics } from '../game/cosmetics.svelte';
   import { SECONDS_PER_YEAR } from '../game/content';
   import { fmt, money, whole } from '../game/format';
 
@@ -424,7 +425,7 @@
           onkeydown={key(() => tapPlate())}
         >
           <!-- Generous invisible hit circle so fast snipes feel crisp and fair -->
-          <circle cx="0" cy="0" r="22" fill="transparent" />
+          <circle cx="0" cy="0" r={cosmetics.has('halo-neon') ? 29 : 22} fill="transparent" />
           <g transform="scale({dir} 1)">
             {#if flyer.elite}
               <!-- Sleek gilded Art Deco broadcast quad-drone (fast, 3× reward!) -->

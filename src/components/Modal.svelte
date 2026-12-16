@@ -2,6 +2,7 @@
   import { dilemmaById, game, GRACE_BONUS, MAX_FORCED_STRIKES, occasionById, sermonById } from '../game/state.svelte';
   import { COMEBACKS, STAGE_NAMES, TITLES } from '../game/content';
   import { buildShareText } from '../game/leaderboard';
+  import { cosmetics } from '../game/cosmetics.svelte';
   import { money, whole } from '../game/format';
   import type { Tone } from '../game/types';
 
@@ -289,7 +290,8 @@
         <p>
           In the full release, we ask once here to <b>plant a seed of $0.99</b>. Since you're playing the
           friends web preview, it's <b>$0.00 today</b> — and planting a symbolic seed unlocks the
-          <b>Megachurch Neon Halo</b> plus a wildly unnecessary official Thank-You Note.
+          <b>Megachurch Neon Halo</b> (20% slower Doves/Drones + bigger hitbox), the <b>1× / 2× Speed toggle</b>,
+          and your official Stewardship Thank-You Note.
         </p>
         <div class="actions">
           <button onclick={() => game.passCollectionPlate()}>Pass the plate along</button>
@@ -323,6 +325,9 @@
         <p class="sub">{#if e.loss}Your Spiritual Gifts carry into the next life.{:else}He sets the sticky note down without comment. He reads the other two numbers twice.{/if}</p>
         <div class="lines">
           {#each e.lines as line}<p>{line}</p>{/each}
+          {#if cosmetics.hasPaidBlessing && !e.loss}
+            <p><em>"I also see you picked up a few earthly perks from the Blessings Store," St. Peter adds. "Very tasteful. Doesn't move the Ledger, though."</em></p>
+          {/if}
         </div>
         <label style="display:flex;gap:8px;align-items:center;font-size:0.85rem;margin-top:8px">
           <input type="checkbox" bind:checked={showLedger} style="width:auto;margin:0" />

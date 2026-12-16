@@ -57,6 +57,17 @@
       {s.churchName}{#if s.otherSide} <span class="other-pill">🔱 OTHER SIDE</span>{/if}
     </span>
     <span class="church-right">
+      {#if cosmetics.has('keepsake-thankyou')}
+        <button
+          type="button"
+          class="spd"
+          class:fast={game.speed === 2}
+          onclick={() => game.toggleFastSpeed()}
+          title="Supporter perk: toggle 1× / 2× game speed"
+        >
+          {game.speed}×
+        </button>
+      {/if}
       <span class="age">Year {Math.floor(st.year)}</span>
       <span class="audio-wrap">
         <button
@@ -204,6 +215,21 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
+  }
+  .spd {
+    padding: 1px 6px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .spd.fast {
+    border-color: var(--gold);
+    color: #1a1206;
+    background: var(--gold);
   }
   .audio-wrap {
     position: relative;

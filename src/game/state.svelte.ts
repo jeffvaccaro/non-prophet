@@ -500,7 +500,14 @@ export function unlockHint(item: Item): string {
 class Game {
   s = $state<State>(fresh());
   stats = $derived(computeStats(this.s));
-  speed = 1;
+  speed = $state(1);
+  toggleFastSpeed() {
+    if (!cosmetics.has('keepsake-thankyou')) return;
+    this.speed = this.speed === 2 ? 1 : 2;
+  }
+  get boomDuration(): number {
+    return BOOM_SECONDS + (cosmetics.has('halo-crown') ? 5 : 0);
+  }
   boomBeatPb = $state(false);
   private wasBooming = false;
   private recentTapTimes: number[] = [];
@@ -582,7 +589,7 @@ class Game {
     const s = this.s;
     if (s.ended || s.modal) return;
     const capped = Math.min(seconds, 2 * 3600);
-    const earned = Math.max(0, this.stats.net) * capped * 0.5;
+    const earned = Math.max(0, this.stats.net) * capped * (cosmetics.has('halo-prism') ? 0.8 : 0.5);
     s.cash += earned;
     s.lifetimeCash += earned;
     if (earned > 1 && !s.modal) s.modal = { kind: 'offline', cash: earned, seconds: capped };
@@ -613,7 +620,7 @@ class Game {
 
     // Quadratic decay: each extra point of faith costs more to hold, so regen has diminishing returns.
     const f01 = s.faith / 100;
-    s.faith = clamp(s.faith + (st.faithRegen - f01 * f01 * 4) * dt, 0, 100);
+    s.faith = clamp(s.faith + (st.faithRegen - f01 * f01 * 4 * (cosmetics.has('theme-stained') ? 0.85 : 1)) * dt, 0, 100);
     s.wallet = clamp(s.wallet + ((1 - s.wallet) * 0.01 - st.walletDrain) * dt, 0.1, 1.5);
     s.heat = clamp(s.heat + (st.heatPerSec - st.heatDecay) * dt, 0, 100);
     s.lives += st.livesPerSec * dt;
@@ -815,7 +822,7 @@ class Game {
 
   private startBoom(text: string) {
     const s = this.s;
-    s.boomUntil = s.ageSeconds + BOOM_SECONDS;
+    s.boomUntil = s.ageSeconds + this.boomDuration;
     s.boomText = text;
     s.boomTaps = 0;
     s.boomSouls = 0;
@@ -1105,7 +1112,7 @@ class Game {
     s.cash += cash;
     s.lifetimeCash += cash;
     s.faith = clamp(s.faith + (manual ? 1.5 : 0.08), 0, 100);
-    if (manual) s.oratory = clamp(s.oratory + 0.008 * Math.max(0.12, Math.pow(1 - s.oratory / 105, 1.4)), 0, 100);
+    if (manual) s.oratory = clamp(s.oratory + 0.008 * (cosmetics.has('theme-stained') ? 1.15 : 1) * Math.max(0.12, Math.pow(1 - s.oratory / 105, 1.4)), 0, 100);
     return { souls, cash };
   }
 
@@ -1180,7 +1187,7 @@ class Game {
 
     // Sundays are practice. Flops teach the most, if you survive them.
     const headRoom = Math.max(0.12, Math.pow(1 - s.oratory / 105, 1.4));
-    s.oratory = clamp(s.oratory + (quality === 'flop' ? 1.2 : quality === 'hit' ? 0.5 : 0.9) * headRoom, 0, 100);
+    s.oratory = clamp(s.oratory + (quality === 'flop' ? 1.2 : quality === 'hit' ? 0.5 : 0.9) * (cosmetics.has('theme-stained') ? 1.15 : 1) * headRoom, 0, 100);
     s.lastQuality = quality;
     s.lastSundayAt = s.ageSeconds;
     s.buzz = clamp(quality === 'hit' ? s.buzz + 1 : quality === 'flop' ? s.buzz - 1 : s.buzz * 0.5, -3, 3);
@@ -1494,7 +1501,7 @@ class Game {
 
   /** Tell the Adversary where to go. Costs a little faith; He doesn't leave quietly. */
   rebuke(): string | null {
-    if (this.s.ended || this.s.modal || this.s.temptation < 1 || !this.cooldownOk('rebuke', 30)) return null;
+    if (this.s.ended || this.s.modal || this.s.temptation < 1 || !this.cooldownOk('rebuke', cosmetics.has('fork-chrome') ? 22.5 : 30)) return null;
     this.apply({ temptation: -10, faith: -2, ledger: 2 });
     return pick(['"Get thee behind me."', 'He smiles. He steps back.', '"Not today."', 'He tips his hat.']);
   }
@@ -1502,7 +1509,7 @@ class Game {
   /** Talk to the reporter. Lowers heat; costs a chunk of the plate in "hospitality." */
   pressConference(): string | null {
     const s = this.s;
-    if (s.ended || s.modal || s.heat < 10 || !this.cooldownOk('press', 60)) return null;
+    if (s.ended || s.modal || s.heat < 10 || !this.cooldownOk('press', cosmetics.has('fork-chrome') ? 45 : 60)) return null;
     this.apply({ heat: -12, cashSeconds: -45 });
     sound.buy();
     return pick(['"No further questions."', 'You buy lunch. It helps.', '"Off the record—"', 'She writes something down.']);
@@ -1601,6 +1608,7 @@ class Game {
       'cubic-bezier(0.45, 0.05, 0.55, 0.95)', // smooth surge through center
     ]);
 
+    if (cosmetics.has('halo-neon')) duration *= 1.2;
     const until = s.ageSeconds + duration;
     s.plateUntil = until;
     s.flyer = { id: s.flyerSeq++, elite, x0, y0, cx, cy, x1, y1, path, easing, dir, duration, until };
@@ -1646,7 +1654,7 @@ class Game {
       }
     }
 
-    const cash = Math.max(this.stats.gross, 1) * 45 * mult;
+    const cash = Math.max(this.stats.gross, 1) * 45 * mult * (cosmetics.has('theme-velvet') ? 1.15 : 1);
     const souls = this.stats.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * 8 * Math.min(mult, 4);
     s.cash += cash;
     s.lifetimeCash += cash;
@@ -1668,7 +1676,7 @@ class Game {
       const roll = Math.random();
       const secs = roll < 0.4 ? 25 + Math.random() * 20 : roll < 0.82 ? 60 + Math.random() * 50 : 160 + Math.random() * 120;
       const whale = roll >= 0.82;
-      const cash = Math.max(this.stats.gross, 1) * secs;
+      const cash = Math.max(this.stats.gross, 1) * secs * (cosmetics.has('theme-velvet') ? 1.15 : 1);
       const added = 3 + Math.round(s.congregation * 0.01);
       this.apply({ cash, congregation: added, faith: 4 });
       if (whale) sound.newPb();
@@ -1715,7 +1723,7 @@ class Game {
 
   get otherSideUnlocked(): boolean {
     void this.s.ended;
-    return this.s.otherSide || isOtherSideUnlocked();
+    return this.s.otherSide || cosmetics.has('fork-gold') || isOtherSideUnlocked();
   }
 
   poachCost(move: PoachMove): number {
@@ -1733,7 +1741,7 @@ class Game {
     const s = this.s;
     if (!this.canPoach(move) || !s.rival) return null;
     const cost = this.poachCost(move);
-    if (!this.cooldownOk(`poach_${move.id}`, move.cooldown)) return null;
+    if (!this.cooldownOk(`poach_${move.id}`, move.cooldown * (cosmetics.has('fork-gold') ? 0.8 : 1))) return null;
     s.cash -= cost;
     const stolen = Math.max(2, Math.round(s.rival.flock * move.stealPct));
     s.rival.flock = Math.max(5, s.rival.flock - stolen);

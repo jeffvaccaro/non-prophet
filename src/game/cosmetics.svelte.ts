@@ -11,6 +11,8 @@ export interface CosmeticItem {
   name: string;
   icon: string;
   priceLabel: string;
+  /** Gameplay / QoL perk granted permanently once unlocked (active regardless of which look you equip). */
+  perk?: string;
   blurb: string;
   truth: string;
   /** Optional Stripe Payment Link URL for future live monetization. */
@@ -36,8 +38,9 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Megachurch Neon Halo',
     icon: '💫',
     priceLabel: '$0.99',
+    perk: 'Swooping Doves & Drones fly 20% slower with a larger catch hitbox.',
     blurb: 'Cyan-gold LED halo visible from the interstate.',
-    truth: 'Requires a dedicated 20-amp breaker. Purely cosmetic.',
+    truth: 'Requires a dedicated 20-amp breaker. Much easier to snipe passing windfalls.',
   },
   {
     id: 'halo-crown',
@@ -46,8 +49,9 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Televangelist Sunburst Crown',
     icon: '👑',
     priceLabel: '$1.99',
+    perk: 'Soul Booms last +5s longer (25s instead of 20s) for bigger PBs.',
     blurb: 'Radiant golden rays for prime-time close-ups.',
-    truth: 'Does not add Grace, cash, or souls. Looks fantastic in HD.',
+    truth: 'Still cannot move the Ledger — just buys you five extra seconds of glory.',
   },
   {
     id: 'halo-prism',
@@ -56,8 +60,9 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Stained-Glass Prism Halo',
     icon: '🌈',
     priceLabel: '$1.99',
+    perk: 'Offline collection jumps from 50% → 80% while you are away.',
     blurb: 'Shifting cathedral glass spectrum.',
-    truth: 'Purely cosmetic. Still cannot buy your way past St. Peter.',
+    truth: 'The plate passes more efficiently even when you sleep in.',
   },
 
   // ---- Pitchforks ----
@@ -78,8 +83,9 @@ export const COSMETICS: CosmeticItem[] = [
     name: '24K Gold Pitchfork',
     icon: '✨',
     priceLabel: '$1.99',
+    perk: 'Instantly unlocks "The Other Side" rival mode + −20% Poach cooldowns.',
     blurb: 'If you are going down, go down with tasteful trim.',
-    truth: 'Purely cosmetic. St. Peter is not impressed by karat weight.',
+    truth: 'Skip straight across the highway. St. Peter is still not impressed by karat weight.',
   },
   {
     id: 'fork-chrome',
@@ -88,8 +94,9 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Executive Obsidian Fork',
     icon: '🖤',
     priceLabel: '$0.99',
+    perk: 'Rebuke & Press Conference cooldowns reduced by 25%.',
     blurb: 'Matte-black & chrome finish.',
-    truth: 'Matches the blacked-out VIP SUVs in the parking lot.',
+    truth: 'Matches the blacked-out VIP SUVs — and speeds up crisis control.',
   },
 
   // ---- Sanctuary Themes ----
@@ -110,8 +117,9 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Midnight Stained Glass',
     icon: '🔷',
     priceLabel: '$1.99',
+    perk: 'Faith decays 15% slower + +15% Oratory practice gain.',
     blurb: 'Deep cathedral sapphire & gilded trim.',
-    truth: 'Makes the strip mall feel vaguely European.',
+    truth: 'Makes the strip mall feel vaguely European — and holds the room longer.',
   },
   {
     id: 'theme-velvet',
@@ -120,8 +128,9 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Red Velvet Auditorium',
     icon: '🎭',
     priceLabel: '$1.99',
+    perk: '+15% bigger Dove, Drone & VIP SUV payouts.',
     blurb: 'Plush crimson theater drapery & warm brass.',
-    truth: 'Purely visual. Zero boost to tithes or Oratory.',
+    truth: 'Donors tip heavier when the carpet feels expensive.',
   },
 
   // ---- The Pure Satire Keepsake ----
@@ -129,11 +138,12 @@ export const COSMETICS: CosmeticItem[] = [
     id: 'keepsake-thankyou',
     slot: 'keepsake',
     value: 'thankyou',
-    name: 'A Genuine Thank-You Note',
+    name: 'Supporter Thank-You Note',
     icon: '💌',
     priceLabel: '$2.99',
-    blurb: 'Supports Non-Prophet and grants you an official Stewardship Thank-You Certificate.',
-    truth: 'Literally gives you a thank-you note and a tiny ✨ badge. Zero gameplay advantage — buying your way to heaven does not work.',
+    perk: 'Unlocks a live 1× / 2× Game Speed toggle + official certificate & ✨ badge.',
+    blurb: 'Supports Non-Prophet and grants your official Stewardship Certificate.',
+    truth: 'Run a full ministry in half the time. St. Peter will still have a comment.',
   },
 ];
 
@@ -187,6 +197,10 @@ class CosmeticsStore {
     return this.s.owned.includes(id);
   }
 
+  get hasPaidBlessing(): boolean {
+    return this.s.owned.some((id) => !FREE_IDS.includes(id));
+  }
+
   isEquipped(item: CosmeticItem): boolean {
     if (item.slot === 'halo') return this.s.halo === item.value;
     if (item.slot === 'fork') return this.s.fork === item.value;
@@ -230,7 +244,7 @@ class CosmeticsStore {
     const starter = ['halo-neon', 'keepsake-thankyou'];
     this.s.owned = Array.from(new Set([...this.s.owned, ...starter]));
     this.s.halo = 'neon';
-    this.s.thankYouNote = `Official Preview Receipt for ${pastorName || 'Pastor'}: $0.00 charged ($0.99 in spirit). Thank you for testing Non-Prophet! Unlocked the Megachurch Neon Halo & your official ✨ Blessed badge. No Grace, cash, or souls were harmed in this transaction.`;
+    this.s.thankYouNote = `Official Preview Receipt for ${pastorName || 'Pastor'}: $0.00 charged ($0.99 in spirit). Thank you for testing Non-Prophet! Unlocked the Megachurch Neon Halo (20% slower Doves/Drones + bigger hitbox), the 1×/2× Speed toggle, and your official ✨ Blessed badge.`;
     sound.buy();
     sound.blessing();
     this.save();

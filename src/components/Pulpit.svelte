@@ -1,6 +1,6 @@
 <script lang="ts">
   import { EMPTY_ROOM_SECONDS, FORECLOSURE_SECONDS, game, TAKEOVER_SECONDS } from '../game/state.svelte';
-  import { BOOM_MULT, BOOM_SECONDS, POACH_MOVES, TAPS_PER_SERMON } from '../game/content';
+  import { BOOM_MULT, POACH_MOVES, TAPS_PER_SERMON } from '../game/content';
   import { fmt, money } from '../game/format';
 
   let floats = $state<{ id: number; x: number; y: number; text: string; staff?: boolean; bad?: boolean }[]>([]);
@@ -104,7 +104,7 @@
         </span>
       </div>
       <span>{s.boomText}</span>
-      <div class="boom-track"><div style:width="{(st.boomLeft / BOOM_SECONDS) * 100}%"></div></div>
+      <div class="boom-track"><div style:width="{(st.boomLeft / game.boomDuration) * 100}%"></div></div>
     </div>
   {:else if pev}
     <div class="trap-banner {pev.kind}">

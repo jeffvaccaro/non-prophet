@@ -13,10 +13,10 @@
 <section class="blessings">
   <div class="b-banner">
     <div class="b-kicker">Blessings Store · Free Preview Mode</div>
-    <div class="b-title">100% Cosmetic — Never Pay-to-Win</div>
+    <div class="b-title">Earthly Perks &amp; Cosmetics — Fair Leaderboards</div>
     <p class="b-note">
-      Buying your way to heaven defeats the whole point of Non-Prophet. Nothing here sells Grace, souls, or cash.
-      While we're in web preview for friends, every cosmetic below is <b>free to unlock and try</b>.
+      Every Blessing unlocks a <b>permanent quality-of-life perk</b> that stays active across all lives even if you
+      wear a different look — without ever selling raw Grace, cash, or souls. Free to unlock &amp; test in web preview!
     </p>
   </div>
 
@@ -44,6 +44,7 @@
               {item.name}
               {#if eq}<span class="b-tag">Active</span>{:else if owned}<span class="b-tag owned">Owned</span>{/if}
             </div>
+            {#if item.perk}<div class="b-perk">⚡ {item.perk}</div>{/if}
             <div class="b-blurb">{item.blurb}</div>
             <div class="b-truth">{item.truth}</div>
           </div>
@@ -186,6 +187,12 @@
     font-size: 0.76rem;
     color: var(--text);
     opacity: 0.88;
+  }
+  .b-perk {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--green);
+    margin: 2px 0;
   }
   .b-truth {
     font-size: 0.72rem;

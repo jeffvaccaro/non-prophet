@@ -200,15 +200,20 @@ reads at the end.
       *Most Kept*, *Most Lost*, *Fastest Crash*), Weekly / All-Time toggle,
       anonymous device ID, local + community-seeded fallback, and one-click
       clipboard **Share** cards on Reckoning, Hall of Pastors, and Leaderboard.
-    - Added plug-and-play backend templates in `backend/` (`supabase-schema.sql`,
-      `cloudflare-worker.ts`, `README.md`) wired to GitHub Actions env vars.
-27. **Blessings Store & Year-10 Collection Plate (Zero Pay-to-Win):**
+    - Connected live **Supabase** global leaderboard (`kxxrqfutsazddegvzjoi`)
+      with RLS + explicit `anon` grants and `sb_publishable_` key support.
+27. **Blessings Store (Earthly QoL Perks + Cosmetics) & Year-10 Collection Plate:**
     - Added **Pastor → Blessings** (`src/components/Blessings.svelte`,
-      `src/game/cosmetics.svelte.ts`) with live-equipping **Halo Styles**
-      (Classic, Megachurch Neon, Sunburst Crown, Stained-Glass Prism),
-      **Pitchfork Skins** (Crimson, 24K Gold, Executive Obsidian), **Sanctuary
-      Accent Themes** (Warm Gold, Midnight Stained Glass, Red Velvet), and the
-      satirical **Genuine Thank-You Note** certificate (`✨` badge).
+      `src/game/cosmetics.svelte.ts`) with 8 permanent quality-of-life perks
+      (active across all lives regardless of equipped visual look, never selling
+      raw Grace, souls, or cash): **Neon Halo** (20% slower Doves/Drones +
+      larger hitbox), **Sunburst Crown** (25s Soul Booms), **Prism Halo** (80%
+      offline collection), **24K Gold Pitchfork** (instant *The Other Side*
+      unlock + −20% Poach cooldowns), **Executive Obsidian Fork** (−25% Rebuke &
+      Press Conference cooldowns), **Midnight Stained Glass** (−15% Faith decay
+      + +15% Oratory gain), **Red Velvet Auditorium** (+15% Dove/Drone/VIP SUV
+      payouts), and **Supporter Thank-You Note** (`1×/2×` Game Speed toggle in
+      Header + certificate + `✨` badge + dry St. Peter roast line at Reckoning).
     - Added one-time Year-10 satirical **Collection Plate** modal (free preview
       unlock for friends; `checkoutUrl` ready for Stripe later).
 
