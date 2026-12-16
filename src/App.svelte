@@ -9,11 +9,14 @@
   import Pastor from './components/Pastor.svelte';
   import Leaderboard from './components/Leaderboard.svelte';
   import Blessings from './components/Blessings.svelte';
+  import DevilMode from './components/DevilMode.svelte';
+  import DevilTargetModal from './components/DevilTargetModal.svelte';
   import Modal from './components/Modal.svelte';
   import Toasts from './components/Toasts.svelte';
   import type { Category } from './game/types';
   import { ui } from './game/ui.svelte';
   import { cosmetics } from './game/cosmetics.svelte';
+  import { devil } from './game/devil.svelte';
   import { DILEMMAS, EVENTS, ITEMS, SERMONS } from './game/content';
   import { money } from './game/format';
 
@@ -29,10 +32,17 @@
 
   onMount(() => {
     game.start();
-    (window as any).np = Object.assign(game, { content: { ITEMS, SERMONS, DILEMMAS, EVENTS } });
+    if (devil.s.active && devil.s.target && !devil.s.ended) {
+      ui.devilActive = true;
+      devil.resume();
+    }
+    (window as any).np = Object.assign(game, { devil, content: { ITEMS, SERMONS, DILEMMAS, EVENTS } });
   });
 </script>
 
+{#if ui.devilActive && devil.s.target}
+  <DevilMode />
+{:else}
 <div class="app theme-{cosmetics.s.theme}" class:other-side={game.s.otherSide}>
   <div class="stage">
     <Header />
@@ -122,6 +132,8 @@
   <Modal />
   <Toasts />
 </div>
+{/if}
+<DevilTargetModal />
 
 <style>
   .badge {

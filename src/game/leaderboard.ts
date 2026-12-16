@@ -1,7 +1,7 @@
 import type { EndingId } from './types';
 import { ENDINGS } from './content';
 
-export type BoardCategory = 'saved' | 'lost' | 'kept' | 'realdeals' | 'crash';
+export type BoardCategory = 'saved' | 'lost' | 'kept' | 'realdeals' | 'devils' | 'crash';
 export type BoardPeriod = 'weekly' | 'alltime';
 
 export interface BoardRow {
@@ -232,6 +232,9 @@ export function sortBoardRows(rows: BoardRow[], cat: BoardCategory, period: Boar
   if (cat === 'crash') {
     filtered = filtered.filter((r) => isLossEnding(r.ending));
     filtered.sort((a, b) => a.years - b.years || b.scandals - a.scandals);
+  } else if (cat === 'devils') {
+    filtered = filtered.filter((r) => r.otherSide);
+    filtered.sort((a, b) => b.soulsLost - a.soulsLost);
   } else if (cat === 'saved') {
     filtered.sort((a, b) => b.souls - a.souls);
   } else if (cat === 'lost') {
@@ -263,11 +266,13 @@ export async function fetchLeaderboard(cat: BoardCategory, period: BoardPeriod):
         lost: 'souls_lost.desc',
         kept: 'personal.desc',
         realdeals: 'lives.desc',
+        devils: 'souls_lost.desc',
         crash: 'years.asc',
       };
       const filters: string[] = [`order=${orderMap[cat]}`, 'limit=25'];
       if (period === 'weekly') filters.push(`created_at=gte.${new Date(Date.now() - 7 * DAY).toISOString()}`);
       if (cat === 'crash') filters.push('ending=in.(indicted,foreclosed,takeover,abandoned)');
+      if (cat === 'devils') filters.push('other_side=eq.true');
       const res = await fetch(`${SUPABASE_URL}/rest/v1/leaderboard?select=*&${filters.join('&')}`, {
         headers: supabaseHeaders(),
       });

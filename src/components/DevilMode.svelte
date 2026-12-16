@@ -1,0 +1,609 @@
+<script lang="ts">
+  import { cosmetics } from '../game/cosmetics.svelte';
+  import { devil, devilUpgradeCost } from '../game/devil.svelte';
+  import { archetypeMeta, CONTRACT_YEARS, DEVIL_UPGRADES, EXODUS_STRIKES, type DevilUpgrade, type ExodusStrike } from '../game/devilContent';
+  import { fmt, pct, whole } from '../game/format';
+  import { game } from '../game/state.svelte';
+  import { ui } from '../game/ui.svelte';
+
+  let tab = $state<'shop' | 'feed'>('shop');
+  let floats = $state<{ id: number; x: number; y: number; text: string }[]>([]);
+  let nextFloat = 0;
+  let shared = $state(false);
+
+  const s = $derived(devil.s);
+  const st = $derived(devil.stats);
+  const t = $derived(s.target);
+  const arch = $derived(t ? archetypeMeta(t.archetype) : null);
+  const backdrop = $derived(`${import.meta.env.BASE_URL}art/tier${t?.tier ?? 1}.jpg`);
+  const heads = $derived(Math.max(2, Math.min(20, Math.round((1 - st.claimedPct) * 20))));
+  const forkStroke = $derived(cosmetics.s.fork === 'gold' ? '#f6d57a' : cosmetics.s.fork === 'chrome' ? '#cfd8e6' : '#ff6a57');
+
+  function spawnFloat(x: number, y: number, text: string) {
+    const id = nextFloat++;
+    floats.push({ id, x, y, text });
+    setTimeout(() => (floats = floats.filter((f) => f.id !== id)), 850);
+  }
+
+  function onWhisper(e: PointerEvent) {
+    if (e.button !== 0 || s.ended) return;
+    const r = devil.whisper();
+    if (!r) return;
+    const btn = e.currentTarget as HTMLElement;
+    const box = btn.parentElement!.getBoundingClientRect();
+    spawnFloat(e.clientX - box.left + (Math.random() * 44 - 22), e.clientY - box.top - 10, `+${fmt(r.souls)} 🔱`);
+  }
+
+  function onStrike(strike: ExodusStrike) {
+    const r = devil.fireStrike(strike);
+    if (r) spawnFloat(140, 24, `${strike.icon} +${fmt(r.claimed)} claimed!`);
+  }
+
+  function describeUpgrade(u: DevilUpgrade): string {
+    const e = u.effects;
+    const out: string[] = [];
+    if (e.influencePerSec) out.push(`+${fmt(e.influencePerSec, 1)} inf/s`);
+    if (e.whisperPower) out.push(`+${fmt(e.whisperPower, 1)} inf/tap`);
+    if (e.autoWhispers) out.push(`${e.autoWhispers} auto-whispers/s`);
+    if (e.temptPerSec) out.push(`+${(e.temptPerSec * 10).toFixed(1)} tempt`);
+    if (e.heatPerSec) out.push(`+${(e.heatPerSec * 10).toFixed(1)} heat`);
+    if (e.faithDrain) out.push(`−faith`);
+    if (e.siphonPctPerSec) out.push(`siphons flock`);
+    return out.join(' · ');
+  }
+
+  function exitToPastor() {
+    devil.exitToPastor();
+    ui.devilActive = false;
+  }
+
+  function pickNewMark() {
+    devil.exitToPastor();
+    ui.devilActive = false;
+    ui.devilPickerOpen = true;
+  }
+
+  async function shareRoast() {
+    const txt = devil.buildRoastShareText();
+    try {
+      await navigator.clipboard.writeText(txt);
+      shared = true;
+      setTimeout(() => (shared = false), 2000);
+    } catch {
+      prompt('Copy your Devil Mode roast:', txt);
+    }
+  }
+
+  function fmtTime(sec: number): string {
+    const m = Math.floor(sec / 60);
+    const r = Math.floor(sec % 60);
+    return `${m}:${r < 10 ? '0' : ''}${r}`;
+  }
+</script>
+
+<div class="app devil-app theme-{cosmetics.s.theme}">
+  <div class="stage">
+    <header class="d-header">
+      <div class="d-top">
+        <span class="d-brand">🔱 THE ADVERSARY <small>vs {t?.name ?? 'Pastor'}</small></span>
+        <span class="d-right">
+          {#if cosmetics.has('keepsake-thankyou')}
+            <button type="button" class="spd" class:fast={game.speed === 2} onclick={() => game.toggleFastSpeed()}>
+              {game.speed}×
+            </button>
+          {/if}
+          <span class="d-clock">Yr {Math.min(CONTRACT_YEARS, Math.floor(st.year))}/{CONTRACT_YEARS} · {fmtTime(st.timeLeft)}</span>
+          <button type="button" class="back-btn" onclick={exitToPastor}>← Pastor</button>
+        </span>
+      </div>
+
+      <div class="d-hero">
+        <svg class="d-fork" viewBox="0 0 60 60" aria-hidden="true">
+          <path d="M30 58 V22 M18 8 V24 q12 10 24 0 V8 M30 6 V22" fill="none" stroke={forkStroke} stroke-width="4" stroke-linecap="round" />
+          <circle cx="30" cy="40" r="11" fill="#5a1d1d" />
+          <path d="M22 34 l5 4 M38 34 l-5 4" stroke="#ffb3a7" stroke-width="2" />
+        </svg>
+        <div>
+          <div class="d-big">{whole(s.soulsClaimed)}</div>
+          <div class="d-lbl">Souls Claimed · {(st.claimedPct * 100).toFixed(1)}% of {whole(t?.souls ?? 0)}</div>
+          <div class="d-sub">+{fmt(st.soulSiphonPerSec, 1)}/s siphoning</div>
+        </div>
+      </div>
+
+      <div class="d-row">
+        <div class="d-stat">
+          <div class="k">Influence</div>
+          <div class="v">{whole(s.influence)}</div>
+          <div class="sub">{st.chilled ? '❄️ chilled · ' : ''}+{fmt(st.influencePerSec, 1)}/s</div>
+        </div>
+        <div class="d-stat">
+          <div class="k">Mark: {t?.church}</div>
+          <div class="v">{arch?.icon} {arch?.label}</div>
+          <div class="sub">{whole(s.targetSoulsLeft)} souls left</div>
+        </div>
+      </div>
+
+      <div class="bars three">
+        <div class="bar d-tempt" title="Hit 100% for Hostile Takeover victory!">
+          Temptation {pct(s.temptation)}
+          <div class="track"><div class="fill" style:width="{s.temptation}%"></div></div>
+        </div>
+        <div class="bar heat" title="Hit 100% for Scandal Collapse victory!">
+          Target Heat {pct(s.heat)}
+          <div class="track"><div class="fill" style:width="{s.heat}%"></div></div>
+        </div>
+        <div class="bar faith" title="Lower Target Faith to siphon souls faster!">
+          Target Faith {pct(s.faith)}
+          <div class="track"><div class="fill" style:width="{s.faith}%"></div></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Target Church Scene with YOU (the Adversary) at the fence -->
+    <div class="d-scene" class:hot={s.temptation >= 75 || s.heat >= 75}>
+      <svg viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-label="Target church scene">
+        <image href={backdrop} x="0" y="0" width="360" height="202" preserveAspectRatio="xMidYMid slice" />
+        <!-- Crimson twilight corruption tint scaling with Temptation -->
+        <rect x="0" y="0" width="360" height="202" fill="#3b0c12" opacity={0.18 + (s.temptation / 100) * 0.36} />
+        <rect x="0" y="156" width="360" height="46" fill="#120b0c" opacity="0.58" />
+
+        <!-- Target's shrinking congregation -->
+        {#each Array(heads) as _, i (i)}
+          {@const x = 68 + ((i * 23) % 210)}
+          {@const y = 166 + (i % 2) * 7}
+          <g opacity="0.88">
+            <circle cx={x} cy={y - 3} r="2.7" fill="#e9cfae" stroke="#181210" stroke-width="0.7" />
+            <path d="M{x - 3.6},{y + 0.5} L{x + 3.6},{y + 0.5} L{x + 4.4},{y + 9} H{x - 4.4} Z" fill="#4f5f6e" stroke="#181210" stroke-width="0.6" />
+          </g>
+        {/each}
+
+        <!-- News van appears when you push Target Heat >= 50 -->
+        {#if s.heat >= 50}
+          <g transform="translate(22 172)">
+            <rect x="2" y="2" width="44" height="14" rx="2" fill="#f1e9dc" stroke="#181210" stroke-width="0.9" />
+            <rect x="2" y="8" width="44" height="3" fill="#c93320" />
+            <text x="16" y="7" font-size="4.4" font-weight="bold" fill="#181210">NEWS 4</text>
+            <circle cx="11" cy="16" r="3.4" fill="#181210" />
+            <circle cx="37" cy="16" r="3.4" fill="#181210" />
+          </g>
+        {/if}
+
+        <!-- YOU: The Adversary in a very good suit, glowing at the right fence -->
+        <g transform="translate(314 178) scale({1.05 + (s.temptation / 100) * 0.25})" class="you-devil">
+          <ellipse cx="0" cy="4" rx="11" ry="3" fill="#000" opacity="0.55" />
+          <circle cx="0" cy="-14" r="16" fill="#e03a2d" opacity="0.22" />
+          <path d="M-2.8,0 v4 M2.8,0 v4" stroke="#120c0e" stroke-width="2.1" stroke-linecap="round" />
+          <path d="M-6.8,-17 C-6,-19.5 6,-19.5 6.8,-17 L7.5,1 H-7.5 Z" fill="#1a1216" stroke="#ff6a57" stroke-width="0.8" />
+          <polygon points="-1.7,-18 1.7,-18 0,-11" fill="#f1e9dc" />
+          <line x1="0" y1="-17.5" x2="0" y2="-11.5" stroke="#c93320" stroke-width="1.2" />
+          <ellipse cx="0" cy="-24" rx="4.8" ry="5.5" fill="#181214" stroke="#ff6a57" stroke-width="0.7" />
+          <path d="M-3.5,-28 C-6,-34 -7,-35 -4,-36 C-3,-33 -1.5,-30 -1.5,-28.5 Z" fill="#e03a2d" />
+          <path d="M3.5,-28 C6,-34 7,-35 4,-36 C3,-33 1.5,-30 1.5,-28.5 Z" fill="#e03a2d" />
+          <circle cx="-1.8" cy="-24.5" r="1.1" fill="#f6d57a" />
+          <circle cx="1.8" cy="-24.5" r="1.1" fill="#f6d57a" />
+        </g>
+      </svg>
+      <div class="d-caption">
+        <span>{t?.church}</span>
+        <span>Goal: 100% Temptation or Heat</span>
+      </div>
+    </div>
+
+    <!-- Whisper Button + 4 Active Exodus Strikes below (button never shifts) -->
+    <section class="d-pulpit">
+      <button class="whisper-btn" class:chilled={st.chilled} onpointerdown={onWhisper} disabled={s.ended}>
+        Whisper
+        <small>{st.chilled ? 'rebuked — keep pushing!' : 'plant doubts in the pews'}</small>
+      </button>
+
+      <div class="strikes-grid">
+        {#each EXODUS_STRIKES as sk (sk.id)}
+          {@const cd = Math.ceil(devil.strikeCooldownLeft(sk))}
+          <button
+            class="strike-btn"
+            disabled={!devil.canFireStrike(sk)}
+            onclick={() => onStrike(sk)}
+            title="{sk.desc}"
+          >
+            <span>{sk.icon} {sk.name}</span>
+            <small>{cd > 0 ? `${cd}s` : `${whole(devil.strikeCost(sk))} inf`}</small>
+          </button>
+        {/each}
+      </div>
+
+      {#each floats as f (f.id)}
+        <span class="d-float" style:left="{f.x}px" style:top="{f.y}px">{f.text}</span>
+      {/each}
+    </section>
+  </div>
+
+  <!-- Right Desk: Temptations Shop & Live Contract Feed -->
+  <div class="desk">
+    <div class="sticky-top">
+      <nav class="tabs">
+        <button class:on={tab === 'shop'} onclick={() => (tab = 'shop')}>Temptations</button>
+        <button class:on={tab === 'feed'} onclick={() => (tab = 'feed')}>Contract Feed ({s.feed.length})</button>
+      </nav>
+      <div class="d-wallet">
+        <span class="inf">🔱 {whole(s.influence)} Influence</span>
+        <span class="inf-rate">+{fmt(st.influencePerSec, 1)}/s</span>
+      </div>
+    </div>
+
+    <main class="panel">
+      {#if tab === 'shop'}
+        <p class="cat-note">Spend Influence to corrupt {t?.name}'s church. Break their Faith to siphon souls faster.</p>
+        {#each DEVIL_UPGRADES as u (u.id)}
+          {@const n = s.owned[u.id] ?? 0}
+          <div class="item devil-item" class:owned={n > 0}>
+            <div class="icon">{u.icon}</div>
+            <div>
+              <div class="name">{u.name}{#if n}<span>×{n}</span>{/if}</div>
+              <div class="blurb">{u.blurb}</div>
+              <div class="truth">{u.truth}</div>
+              <div class="fx">{describeUpgrade(u)}</div>
+            </div>
+            <button class="buy" disabled={!devil.canBuyUpgrade(u)} onclick={() => devil.buyUpgrade(u)}>
+              {whole(devilUpgradeCost(u, n))} inf
+            </button>
+          </div>
+        {/each}
+      {:else}
+        <ul class="d-feed">
+          {#each s.feed as item}
+            <li class={item.kind}>
+              <span class="yr">Yr {Math.max(1, Math.floor(1 + item.t / 60))}</span>
+              <span>{item.text}</span>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </main>
+  </div>
+
+  <!-- Devil Contract Ending Modal -->
+  {#if s.ended && devil.endingData}
+    {@const end = devil.endingData}
+    <div class="backdrop">
+      <div class="modal devil-end" class:won={end.won}>
+        <div class="kicker">
+          🔱 Devil Contract Complete · Year {Math.max(1, Math.min(CONTRACT_YEARS, Math.ceil(s.ageSeconds / 60)))}
+        </div>
+        <h2>{end.title}</h2>
+        <div class="end-summary">
+          <div><b>{whole(s.soulsClaimed)}</b><small>Souls Claimed ({(st.claimedPct * 100).toFixed(1)}%)</small></div>
+          <div><b>{s.strikesFired}</b><small>Exodus Strikes</small></div>
+          <div><b>{s.countersFaced}</b><small>Pastor Counters</small></div>
+        </div>
+        <p class="end-target">
+          Mark: <b>{t?.name}</b> of <b>{t?.church}</b>
+          {#if s.winReason === 'temptation'} · Broken at 100% Temptation!
+          {:else if s.winReason === 'heat'} · Collapsed at 100% Heat!
+          {:else} · 10-Year Contract Expired{/if}
+        </p>
+        <div class="lines">
+          {#each end.lines as line}<p>{line}</p>{/each}
+        </div>
+        <div class="actions">
+          <button onclick={shareRoast}>{shared ? '✓ Copied!' : '📋 Share Roast'}</button>
+          <button class="crimson" onclick={pickNewMark}>🎯 Pick Another Mark</button>
+          <button class="primary" onclick={exitToPastor}>← Back to Pastor Mode</button>
+        </div>
+      </div>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .devil-app {
+    --line: #4d2222;
+    --gold-dim: #9e3d32;
+  }
+  .d-header {
+    padding: 8px 12px 10px;
+    background: linear-gradient(180deg, #2b1012, #180d0e);
+    border-bottom: 1px solid var(--line);
+  }
+  .d-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: #ff9c8e;
+    margin-bottom: 6px;
+  }
+  .d-brand small {
+    color: var(--muted);
+    letter-spacing: 0;
+  }
+  .d-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .d-clock {
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+  .back-btn,
+  .spd {
+    padding: 2px 7px;
+    font-size: 0.68rem;
+    border-radius: 6px;
+  }
+  .spd.fast {
+    background: var(--gold);
+    color: #1a1206;
+    border-color: var(--gold);
+    font-weight: 700;
+  }
+  .d-hero {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin: 4px 0 8px;
+  }
+  .d-fork {
+    width: 42px;
+    height: 42px;
+    flex: none;
+  }
+  .d-big {
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: #ff6a57;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .d-lbl {
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #d6a49d;
+    margin-top: 2px;
+  }
+  .d-sub {
+    font-size: 0.7rem;
+    color: var(--gold);
+  }
+  .d-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .d-stat {
+    background: rgba(20, 10, 12, 0.7);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 8px;
+  }
+  .d-stat .k {
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .d-stat .v {
+    font-size: 0.96rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .d-stat .sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+  .d-tempt .fill {
+    background: linear-gradient(90deg, #b8291a, #ff6a57);
+  }
+  .d-scene {
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    background: #140b0c;
+    overflow: hidden;
+  }
+  .d-scene.hot {
+    box-shadow: inset 0 0 42px rgba(224, 58, 45, 0.65);
+  }
+  .d-scene svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 210px;
+    aspect-ratio: 360 / 202;
+  }
+  .d-caption {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 224, 218, 0.88);
+    text-shadow: 0 1px 3px #000;
+    pointer-events: none;
+  }
+  .d-pulpit {
+    position: relative;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .whisper-btn {
+    width: 100%;
+    max-width: 280px;
+    padding: 14px 18px;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%, #ff7a59, #a8241d 60%, #4e0f10);
+    border: 2px solid #ff7a6b;
+    color: #fff3ee;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 6px 24px rgba(180, 32, 24, 0.45);
+  }
+  .whisper-btn:active {
+    transform: scale(0.97);
+  }
+  .whisper-btn.chilled {
+    border-color: #79b8ff;
+    box-shadow: 0 0 16px rgba(121, 184, 255, 0.35);
+  }
+  .whisper-btn small {
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: none;
+    opacity: 0.9;
+  }
+  .strikes-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .strike-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 7px 6px;
+    font-size: 0.74rem;
+    border-radius: 8px;
+    border: 1px solid rgba(224, 86, 75, 0.5);
+    background: rgba(88, 18, 18, 0.45);
+    color: #ffece8;
+    font-variant-numeric: tabular-nums;
+  }
+  .strike-btn:hover:not(:disabled) {
+    border-color: #ff7a6b;
+    background: rgba(140, 28, 28, 0.65);
+  }
+  .strike-btn small {
+    font-size: 0.68rem;
+    color: var(--gold);
+  }
+  .d-float {
+    position: absolute;
+    pointer-events: none;
+    color: #ff8e7a;
+    font-weight: 700;
+    font-size: 0.88rem;
+    animation: dFloat 0.85s ease-out forwards;
+  }
+  @keyframes dFloat {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-28px); }
+  }
+  .d-wallet {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px;
+    background: rgba(24, 12, 14, 0.95);
+    border-bottom: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+  .inf {
+    color: #ff8e7a;
+    font-weight: 700;
+    font-size: 0.96rem;
+  }
+  .inf-rate {
+    font-size: 0.76rem;
+    color: var(--gold);
+  }
+  .devil-item {
+    grid-template-columns: auto 1fr auto;
+  }
+  .devil-item .icon {
+    font-size: 1.45rem;
+    width: 34px;
+    text-align: center;
+  }
+  .d-feed {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .d-feed li {
+    display: grid;
+    grid-template-columns: 38px 1fr;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .d-feed li.pastor {
+    border-color: rgba(111, 191, 115, 0.45);
+    background: rgba(111, 191, 115, 0.08);
+  }
+  .d-feed li.strike {
+    border-color: rgba(255, 106, 61, 0.55);
+    background: rgba(168, 34, 34, 0.16);
+  }
+  .d-feed .yr {
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .devil-end {
+    border-color: #c93b2b;
+    box-shadow: 0 0 54px rgba(201, 59, 43, 0.4);
+  }
+  .devil-end.won {
+    border-color: var(--gold);
+    box-shadow: 0 0 54px rgba(227, 179, 65, 0.35);
+  }
+  .end-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 10px 0;
+    text-align: center;
+  }
+  .end-summary > div {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 6px;
+  }
+  .end-summary b {
+    display: block;
+    font-size: 1.05rem;
+    color: var(--gold);
+  }
+  .end-summary small {
+    font-size: 0.66rem;
+    color: var(--muted);
+  }
+  .end-target {
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+  .crimson {
+    background: #7c1f1f;
+    border-color: #c9473d;
+    color: #fff;
+  }
+</style>

@@ -34,6 +34,7 @@ import {
 import { sound } from './sound';
 import { cosmetics } from './cosmetics.svelte';
 import { submitScore } from './leaderboard';
+import { ui } from './ui.svelte';
 import type { BuildingTier, Comeback, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
 
 export const SAVE_KEY = 'non-prophet-save';
@@ -587,7 +588,7 @@ class Game {
 
   private offline(seconds: number) {
     const s = this.s;
-    if (s.ended || s.modal) return;
+    if (s.ended || s.modal || ui.devilActive) return;
     const capped = Math.min(seconds, 2 * 3600);
     const earned = Math.max(0, this.stats.net) * capped * (cosmetics.has('halo-prism') ? 0.8 : 0.5);
     s.cash += earned;
@@ -608,7 +609,7 @@ class Game {
   private tick(dt: number) {
     const s = this.s;
     // The world waits while you decide. Otherwise a sermon left open overnight ages you a century.
-    if (s.ended || s.modal) return;
+    if (s.ended || s.modal || ui.devilActive) return;
     const st = this.stats;
 
     s.ageSeconds += dt;
@@ -1055,7 +1056,7 @@ class Game {
 
   preach(): { souls: number; cash: number; penalty?: string } | undefined {
     const s = this.s;
-    if (s.ended || s.modal) return;
+    if (s.ended || s.modal || ui.devilActive) return;
     const now = performance.now();
     this.recentTapTimes.push(now);
     while (this.recentTapTimes.length && now - this.recentTapTimes[0] > 1000) this.recentTapTimes.shift();

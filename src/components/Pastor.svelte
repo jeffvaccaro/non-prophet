@@ -2,6 +2,8 @@
   import { game, GRACE_BONUS, loadHall, MAX_CUT } from '../game/state.svelte';
   import { ENDINGS, ITEMS, ORATORY_TIERS, PERKS, RETIRE_YEAR } from '../game/content';
   import { buildShareText } from '../game/leaderboard';
+  import { ui } from '../game/ui.svelte';
+  import { devil } from '../game/devil.svelte';
   import { money, whole } from '../game/format';
 
   const s = $derived(game.s);
@@ -24,6 +26,7 @@
     1: `${artBase}home1.jpg`,
     2: `${artBase}home2.jpg`,
     3: `${artBase}home3.jpg`,
+    4: `${artBase}home4.jpg`,
     5: `${artBase}home5.jpg`,
   };
 
@@ -229,24 +232,19 @@
   </div>
 
   <div class="card other-card">
-    <div class="k">New Game+ · The Other Side</div>
-    {#if game.s.otherSide}
+    <div class="k">New Game+ · Devil Mode (The Other Side)</div>
+    {#if game.otherSideUnlocked}
       <div class="cutrow">
         <div class="truth" style="flex:1">
-          🔱 You are running the rival church across the highway against <b>{game.s.rival?.name ?? 'the neighbor'}</b>.
-          Temptation boosts your draw and never causes a takeover.
+          🔱 Unlocked! Put on the very good suit, pick a #1 pastor from the live leaderboard, and corrupt their church in a 10-year contract.
+          <i>(Your Pastor save stays paused and safe.)</i>
         </div>
-        <button onclick={() => confirm('Return to the regular pulpit in a fresh life? (Keeps Spiritual Gifts)') && game.bornAgain(game.s.showLedger, false)}>Normal mode</button>
-      </div>
-    {:else if game.otherSideUnlocked}
-      <div class="cutrow">
-        <div class="truth" style="flex:1">
-          🔱 Unlocked! Cross the highway, run the flashy rival dome, and poach an AI pastor's flock.
-        </div>
-        <button class="crimson" onclick={() => confirm('Start a new life on The Other Side? (Keeps Spiritual Gifts)') && game.bornAgain(game.s.showLedger, true)}>Play The Other Side</button>
+        <button class="crimson" onclick={() => (ui.devilPickerOpen = true)}>
+          {devil.s.target && !devil.s.ended ? 'Resume / Pick Mark' : 'Play Devil Mode'}
+        </button>
       </div>
     {:else}
-      <div class="truth">🔒 Finish a life as <b>The Fraud</b>, <b>The Indictment</b>, or <b>Hostile Takeover</b> to unlock the rival church across the highway.</div>
+      <div class="truth">🔒 Finish a life as <b>The Fraud</b>, <b>The Indictment</b>, or <b>Hostile Takeover</b> (or unlock the <b>24K Gold Pitchfork</b> in Blessings) to play as the Adversary.</div>
     {/if}
   </div>
 

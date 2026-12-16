@@ -231,7 +231,7 @@ Things Jeff said no to or that got reverted:
 ```
 public/art/
   tier0.jpg .. tier4.jpg  5 WPA/Art Deco painted sanctuary backdrops (16:9)
-  home0..3.jpg, home5.jpg 5 WPA/Art Deco painted Pastor residences (Tier 4 has SVG fallback)
+  home0..5.jpg            All 6 WPA/Art Deco painted Pastor residences (16:9)
 public/audio/
   coins-short.mp3         Mixkit royalty-free Coins spend SFX (default)
   coins-clink.mp3         Mixkit royalty-free Clink spend SFX (alternate)
@@ -295,23 +295,13 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
 
 Prioritized next steps:
 
-1. **Devil Mode ("The Other Side" v2 — Play as the Adversary):** See
-   `DEVIL_MODE_PLAN.md` for the full 4-phase living plan (pulling real #1
-   pastors from the live Supabase leaderboard as boss marks, `Whisper` +
-   Temptation traps + Exodus strikes + AI Pastor counter-moves in a 10-year
-   contract, isolated from your main Pastor save).
-2. **Generate `public/art/home4.jpg` ("The Compound")** once image-generation
-   quota resets and add `4: `${artBase}home4.jpg`` to `homeArt` in
-   `Pastor.svelte` (currently uses a matching Art Deco SVG fallback).
-2. **Plug in a live Supabase or Cloudflare D1 backend** using `backend/README.md`
-   to flip the Shared Leaderboard from seeded/local mode to live cross-friend
-   global rankings.
-3. **Full human playthrough (Year 1 → Reckoning + The Other Side)** — feel out
-   late-game pacing, poaching balance, and cosmetics on the live link.
-4. **Live Stripe checkout (optional)** — add Stripe Payment Link URLs to
+1. **Full human playthrough (Normal + Devil Mode)** — feel out late-game pacing,
+   Devil Mode balance vs. Tough Saint & Juicy Televangelist leaderboard bosses,
+   and audio mix at `1×` and `2×` speed.
+2. **Live Stripe checkout (optional)** — add Stripe Payment Link URLs to
    `COSMETICS` in `src/game/cosmetics.svelte.ts` whenever ready to move out of
    Free Preview mode.
-5. **Mobile packaging (Capacitor).** Wrap for iOS/Android, tune safe-area /
+3. **Mobile packaging (Capacitor).** Wrap for iOS/Android, tune safe-area /
    haptic feedback on taps & Boom PBs, add local push notifications for offline
    collection / inbox letters, and audit touch targets on real phones.
 

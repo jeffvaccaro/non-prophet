@@ -76,29 +76,29 @@ Instead of building another church and preaching sermons, you **are the man in t
   - `finishContract(outcome)` — plays dark fanfare/funeral audio, logs to Hall/Supabase, opens Devil Reckoning modal
 - [x] Verify Phase 1 with `npm run check`.
 
-### Phase 2 — Target Picker & Devil Mode UI (`src/components/DevilMode.svelte`, `src/components/DevilTargetModal.svelte`)
-- [ ] Build **Choose Your Mark** modal (`DevilTargetModal.svelte`):
+### Phase 2 — Target Picker & Devil Mode UI (`src/components/DevilMode.svelte`, `src/components/DevilTargetModal.svelte`) — ✅ DONE
+- [x] Build **Choose Your Mark** modal (`DevilTargetModal.svelte`):
   - Fetches live Supabase leaderboard rows (with fallback AI bosses)
   - Displays each mark's Name, Church, Souls, Ending, and Boss Difficulty badge (`🔥 Juicy Mark` / `🛡️ Tough Saint` / `⚖️ Balanced`)
   - Clicking a mark launches the 10-year Contract immediately
-- [ ] Build **Devil Mode Screen** (`DevilMode.svelte`):
-  - Crimson-obsidian header: **🔱 Souls Claimed**, **Influence** (+/s), Target's **Temptation / Heat / Faith** bars, Contract clock (`Year X / 10`), and `"← Back to Pastor Mode"` exit button (preserving your Pastor save!)
-  - Target Sanctuary visual stage (shows target church's tier art + glowing Adversary at the fence + live counter-move toasts)
+- [x] Build **Devil Mode Screen** (`DevilMode.svelte`):
+  - Crimson-obsidian header: **🔱 Souls Claimed**, **Influence** (+/s), Target's **Temptation / Heat / Faith** bars, Contract clock (`Year X / 10`), and `"← Pastor"` exit button (preserving your Pastor save!)
+  - Target Sanctuary visual stage (shows target church's tier art + glowing Adversary at the fence + News 4 van at Heat ≥ 50)
   - **`Whisper`** main button + **4 Active Exodus Strike** buttons directly below it (button never shifts!)
   - **Temptations Shop** tab (8 traps) + **Contract Feed** tab (live log of your schemes & the AI Pastor's counter-moves)
-- [ ] Verify Phase 2 with `npm run check` & `npm run build`.
+- [x] Verify Phase 2 with `npm run check` & `npm run build`.
 
-### Phase 3 — Endings, Share Card & Leaderboard Hook
-- [ ] Build Devil Contract Reckoning modal (outcome, Souls Claimed, Years taken, Target broken or survived, **📋 Share Roast Card** button, **Pick Another Mark** button, **Return to Pastor Mode** button).
-- [ ] Update `backend/supabase-schema.sql` & `src/game/leaderboard.ts` (add Devil endings if needed or map cleanly to `overlord`/`abandoned` + optional `target_name` / Devil roast share text).
-- [ ] Add a dedicated **"😈 Devils"** (or **"Most Claimed"**) filter on **Pastor → Board** showing top Devil Mode runs!
-- [ ] Verify live Supabase submission & `npm run check`.
+### Phase 3 — Endings, Share Card & Leaderboard Hook — ✅ DONE
+- [x] Build Devil Contract Reckoning modal (outcome, Souls Claimed, Years taken, Target broken or survived, **📋 Share Roast** button, **🎯 Pick Another Mark** button, **← Back to Pastor Mode** button).
+- [x] Submit finished Devil Mode contracts to live Supabase (`other_side: true`, `souls_lost` = Souls Claimed).
+- [x] Add a dedicated **"😈 Devils"** tab on **Pastor → Board** showing top Devil Mode runs!
+- [x] Verify live Supabase submission & `npm run check`.
 
-### Phase 4 — Wire Entry Points, Clean Up Legacy Reskin & Ship
-- [ ] Wire **Pastor → Profile ("Play The Other Side")** and **Reckoning ("🔱 Play The Other Side")** to open `DevilTargetModal` (and enter `DevilMode.svelte`) instead of restarting the normal church save.
-- [ ] Keep **24K Gold Pitchfork** perk (`cosmetics.has('fork-gold')`) granting instant Devil Mode unlock + **−20% Exodus Strike cooldowns** (and Supporter `1×/2×` speed working in Devil Mode too!).
-- [ ] Remove legacy `otherSide` church-poach clutter from normal `Pulpit.svelte` / `state.svelte.ts` so Normal Mode stays crisp and Devil Mode is a true standalone experience.
-- [ ] Full playtest against both a Tough Saint boss and a Juicy Televangelist boss, update `HANDOFF.md` & `DESIGN.md`, commit, and push live to GitHub Pages.
+### Phase 4 — Wire Entry Points, Clean Up Legacy Reskin & Ship — ✅ DONE
+- [x] Wire **Pastor → Profile ("Play Devil Mode")** and **Reckoning ("🔱 Play Devil Mode")** to open `DevilTargetModal` (and enter `DevilMode.svelte`) while keeping your Pastor save paused and untouched.
+- [x] Keep **24K Gold Pitchfork** perk (`cosmetics.has('fork-gold')`) granting instant Devil Mode unlock + **−20% Exodus Strike cooldowns** (and Supporter `1×/2×` speed working in Devil Mode too!).
+- [x] Remove legacy `otherSide` church-poach clutter from normal `Pulpit.svelte` so Normal Mode stays crisp and Devil Mode is a true standalone experience.
+- [x] Update `HANDOFF.md`, commit, and push live to GitHub Pages.
 
 ---
 

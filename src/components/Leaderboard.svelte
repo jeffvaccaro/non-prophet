@@ -17,6 +17,7 @@
     { id: 'realdeals', label: 'Real Deals', metric: 'Lives Changed' },
     { id: 'kept', label: 'Most Kept', metric: 'Personal Net Worth' },
     { id: 'lost', label: 'Most Lost', metric: 'Souls Lost' },
+    { id: 'devils', label: '😈 Devils', metric: 'Souls Claimed' },
     { id: 'crash', label: 'Fastest Crash', metric: 'Years Survived' },
   ];
 
@@ -51,7 +52,7 @@
 
   function metricValue(r: BoardRow): string {
     if (cat === 'saved') return whole(r.souls);
-    if (cat === 'lost') return whole(r.soulsLost);
+    if (cat === 'lost' || cat === 'devils') return whole(r.soulsLost);
     if (cat === 'kept') return money(r.personal);
     if (cat === 'realdeals') return `${r.lives.toLocaleString()} lives`;
     return `Yr ${r.years}`;

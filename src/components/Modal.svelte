@@ -3,6 +3,7 @@
   import { COMEBACKS, STAGE_NAMES, TITLES } from '../game/content';
   import { buildShareText } from '../game/leaderboard';
   import { cosmetics } from '../game/cosmetics.svelte';
+  import { ui } from '../game/ui.svelte';
   import { money, whole } from '../game/format';
   import type { Tone } from '../game/types';
 
@@ -336,7 +337,7 @@
         <div class="actions">
           <button onclick={shareEnding}>{shared ? '✓ Copied!' : '📋 Share'}</button>
           {#if game.otherSideUnlocked}
-            <button class="crimson-btn" onclick={() => game.bornAgain(showLedger, true)}>🔱 Play The Other Side</button>
+            <button class="crimson-btn" onclick={() => { game.bornAgain(showLedger, false); ui.devilPickerOpen = true; }}>🔱 Play Devil Mode</button>
           {/if}
           <button class="primary" onclick={() => game.bornAgain(showLedger, false)}>{e.loss ? 'Start a new life' : 'Be born again'}</button>
         </div>

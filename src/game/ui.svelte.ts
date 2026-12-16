@@ -9,6 +9,8 @@ class UI {
   build = $state<Category>('church');
   spend = $state<Category>('ministry');
   pastor = $state<PastorTab>('profile');
+  devilPickerOpen = $state(false);
+  devilActive = $state(false);
 
   show(category: Category) {
     if (category === 'church' || category === 'generator' || category === 'staff') {
