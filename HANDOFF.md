@@ -295,7 +295,12 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
 
 Prioritized next steps:
 
-1. **Generate `public/art/home4.jpg` ("The Compound")** once image-generation
+1. **Devil Mode ("The Other Side" v2 — Play as the Adversary):** See
+   `DEVIL_MODE_PLAN.md` for the full 4-phase living plan (pulling real #1
+   pastors from the live Supabase leaderboard as boss marks, `Whisper` +
+   Temptation traps + Exodus strikes + AI Pastor counter-moves in a 10-year
+   contract, isolated from your main Pastor save).
+2. **Generate `public/art/home4.jpg` ("The Compound")** once image-generation
    quota resets and add `4: `${artBase}home4.jpg`` to `homeArt` in
    `Pastor.svelte` (currently uses a matching Art Deco SVG fallback).
 2. **Plug in a live Supabase or Cloudflare D1 backend** using `backend/README.md`
