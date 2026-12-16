@@ -125,7 +125,7 @@
     <div class="k">Oratory</div>
     <div class="v">{tierName} <span class="truth">· {Math.round(s.oratory)}%</span></div>
     <div class="truth">{tierNote} Practise at the pulpit and on Sundays; train with the night class, the coach, the prompter. Let the staff do all the talking and it rusts.</div>
-    <div class="truth">Right now: word of mouth ×{st.oratoryMult.toFixed(2)} · {(st.oratoryPerSec - st.oratoryRust) * 60 >= 0 ? '+' : ''}{((st.oratoryPerSec - st.oratoryRust) * 60).toFixed(1)}%/yr net{#if s.oratory < 30} · people are quietly leaving because of the preaching{/if}.</div>
+    <div class="truth">Right now: word of mouth ×{st.oratoryMult.toFixed(2)} · {(st.oratoryPerSec - st.oratoryRust) * 60 >= 0 ? '+' : ''}{((st.oratoryPerSec - st.oratoryRust) * 60).toFixed(1)}%/yr net{#if s.oratory < 20} · people are quietly leaving because of the preaching{/if}.</div>
     {#if s.bestBoomTaps > 0 || s.taps > 0}
       <div class="truth">Records: {s.taps.toLocaleString()} preaches{#if s.bestCps > 0} · peak {s.bestCps}/s{/if}{#if s.bestBoomTaps > 0} · Soul Boom PB {s.bestBoomTaps} taps ({(s.bestBoomTaps / 20).toFixed(1)}/s, {whole(s.bestBoomSouls)} souls){/if}.</div>
     {/if}

@@ -233,6 +233,8 @@ export interface Stats {
   temptationDrift: number;
   /** Souls/s the Adversary is currently claiming. */
   soulDrain: number;
+  /** Souls/s backsliding because Faith dropped below 30%. */
+  backslidePerSec: number;
   /** Cash/s routed to the pastor's own account. */
   cutPerSec: number;
   livesPerSec: number;
@@ -379,6 +381,7 @@ export function computeStats(s: State): Stats {
     sceneEventLeft: s.sceneEvent ? Math.max(0, s.sceneEvent.until - s.ageSeconds) : 0,
     temptationDrift: 0,
     soulDrain: 0,
+    backslidePerSec: 0,
     cutPerSec: 0,
     livesPerSec: 0,
     harmPerSec: 0,
@@ -432,7 +435,7 @@ export function computeStats(s: State): Stats {
   const loyal = s.ageSeconds < s.loyaltyUntil;
   // Word of mouth: a bad preacher bleeds people even at high faith; a great one is a draw in itself.
   // A rough patch (buzz ≤ −2) makes people drift; an electric room pulls them in.
-  st.churn = s.congregation * ((1 - f) * 0.003 + Math.max(0, 0.3 - s.oratory / 100) * 0.004) * (loyal ? 0.5 : 1) * (s.buzz <= -2 ? 1.4 : 1);
+  st.churn = s.congregation * ((1 - f) * 0.003 + Math.max(0, 0.2 - s.oratory / 100) * 0.004) * (loyal ? 0.5 : 1) * (s.buzz <= -2 ? 1.4 : 1);
   const soulsBonus = 1 + Math.log10(1 + s.souls) * 0.15;
   st.growth =
     s.congregation < st.capacity ? st.attraction * bt.attractionMult * (0.5 + f) * soulsBonus * st.graceMult * st.oratoryMult * (1 + s.buzz * 0.06) : 0;
@@ -441,10 +444,11 @@ export function computeStats(s: State): Stats {
   const greed = st.pastoralCount * 0.01 + s.cut * 0.08 + (has(s, 'lowplaces') ? 0.01 : 0);
   const sin = Math.max(0, -s.ledger) / 4000 + s.heat / 2000;
   const virtue = f * 0.03 + Math.min(st.ministryCount, 30) * 0.003 + Math.max(0, s.ledger) / 8000;
-  st.temptationDrift = 0.012 + greed + sin - virtue;
+  st.temptationDrift = 0.007 + greed + sin - virtue;
   if (has(s, 'shepherd') && st.temptationDrift > 0) st.temptationDrift *= 0.5;
   // Passive drain is a trickle; the real losses arrive as exodus events with a story attached.
   st.soulDrain = s.souls * (s.temptation / 100) * 0.0004;
+  st.backslidePerSec = s.faith < BACKSLIDE_FAITH ? s.souls * ((BACKSLIDE_FAITH - s.faith) / 100) * 0.004 : 0;
   // Higher skill rusts faster, especially when you let staff do all the talking.
   const staffFactor = 1 + Math.min(2, Math.log10(1 + st.autoTaps));
   st.oratoryRust = s.oratory > 15 ? ((s.oratory - 15) / 85) * 0.026 * staffFactor : 0;
@@ -602,7 +606,7 @@ class Game {
 
     s.souls += (s.congregation * f01 * 0.02 + st.soulsPerSec) * dt;
     if (s.faith < BACKSLIDE_FAITH) {
-      const lost = s.souls * ((BACKSLIDE_FAITH - s.faith) / 100) * 0.004 * dt;
+      const lost = Math.min(s.souls, st.backslidePerSec * dt);
       s.souls -= lost;
       s.soulsLost += lost;
     }

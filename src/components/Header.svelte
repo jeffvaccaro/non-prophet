@@ -28,6 +28,24 @@
   const s = $derived(game.s);
   const st = $derived(game.stats);
   const showEvil = $derived(s.soulsLost >= 1 || s.temptation >= 5);
+  const totalSoulLoss = $derived(st.soulDrain + st.backslidePerSec);
+  const soulLossLabel = $derived.by(() => {
+    if (st.backslidePerSec > 0.05 && st.soulDrain > 0.05) {
+      return `low faith + Tempt ${pct(s.temptation)} · −${fmt(totalSoulLoss, 1)}/s`;
+    }
+    if (st.backslidePerSec > 0.05) {
+      return `backsliding (faith <30%) · −${fmt(st.backslidePerSec, 1)}/s`;
+    }
+    return `Temptation ${pct(s.temptation)}${st.soulDrain > 0.05 ? ` · −${fmt(st.soulDrain, 1)}/s` : ''}`;
+  });
+  const congNet = $derived(st.growth - st.churn);
+  const shrinkReason = $derived.by(() => {
+    if (congNet >= -0.005) return '';
+    if (s.faith < 45) return 'low faith';
+    if (s.oratory < 20) return 'low oratory';
+    if (s.buzz <= -2) return 'cold room';
+    return 'need outreach';
+  });
 </script>
 
 <header class="header" class:boom={st.booming}>
@@ -100,7 +118,7 @@
       </div>
     </div>
     {#if showEvil}
-      <div class="lost" title="The Adversary's share">
+      <div class="lost" title="Souls lost to low Faith (<30% backsliding), Temptation, or scandals. Preach & build Faith-regen to stop backsliding; Rebuke the Adversary or build Ministry to lower Temptation.">
         <svg class="fork" viewBox="0 0 60 60" aria-hidden="true">
           <path d="M30 58 V22 M18 8 V24 q12 10 24 0 V8 M30 6 V22" fill="none" stroke="#e0564b" stroke-width="4" stroke-linecap="round" />
           <circle cx="30" cy="40" r="11" fill="#5a1d1d" />
@@ -109,7 +127,7 @@
         <div>
           <div class="n">{whole(s.soulsLost)}</div>
           <div class="l">Souls Lost</div>
-          <div class="temp">Temptation {pct(s.temptation)}{#if st.soulDrain > 0.05} · −{fmt(st.soulDrain, 1)}/s{/if}</div>
+          <div class="temp" class:draining={totalSoulLoss > 0.05}>{soulLossLabel}</div>
         </div>
       </div>
     {/if}
@@ -123,14 +141,14 @@
         {st.net >= 0 ? '+' : ''}{money(st.net)}/s
       </div>
     </div>
-    <div class="stat">
+    <div class="stat" title="Joining: +{fmt(st.growth, 2)}/s · Leaving: −{fmt(st.churn, 2)}/s">
       <div class="k">Congregation</div>
       <div class="v">{whole(s.congregation)} <span class="sub">/ {whole(st.capacity)}</span></div>
-      <div class="sub">
+      <div class="sub" style:color={s.congregation < st.capacity && congNet < -0.005 ? 'var(--red)' : undefined}>
         {#if s.congregation >= st.capacity}
           {st.capacityCapped ? 'fire-code cap · upgrade church' : 'standing room only'}
         {:else}
-          {(st.growth - st.churn) >= 0 ? '+' : ''}{fmt(st.growth - st.churn, 2)}/s
+          {congNet >= 0 ? '+' : ''}{fmt(congNet, 2)}/s{#if shrinkReason} · {shrinkReason}{/if}
         {/if}
       </div>
     </div>
@@ -315,6 +333,9 @@
   .temp {
     font-size: 0.65rem;
     color: var(--muted);
+  }
+  .temp.draining {
+    color: #e88a7f;
   }
   .compass {
     font-size: 0.65rem;

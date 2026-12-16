@@ -15,8 +15,9 @@ reads at the end.
   televangelism, never believers. Congregants are sympathetic; the pastor's
   gender is the player's; the writing is pronoun-neutral.
 - **Platform:** web now (Svelte 5 + Vite + TypeScript, localStorage saves,
-  responsive desktop 2-column split + mobile-first compact layout). Capacitor
-  wrap for iOS/Android is the intended route.
+  responsive desktop 2-column split + mobile-first compact layout, live on
+  GitHub Pages at https://jeffvaccaro.github.io/non-prophet/). Capacitor wrap
+  for iOS/Android is the intended route.
 - **Owner:** Jeff (@jeffvaccaro). The project folder is
   `C:\Users\jeffv\source\non-prophet`.
 
@@ -263,30 +264,25 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
 Prioritized next steps:
 
 1. **Generate `public/art/home4.jpg` ("The Compound")** once image-generation
-   quota resets and add `4: '/art/home4.jpg'` to `homeArt` in `Pastor.svelte`
-   (currently uses a matching Art Deco SVG fallback).
-2. **Congregation-shrink clarity & Oratory threshold polish:** show *why*
-   congregation is negative under the Congregation stat (`low faith` / `low
-   oratory` / `cold room` / `need outreach`), drop the bad-preaching bleed line
-   from `30%` → `20%` Oratory (since starts are `25%`), and optionally swap the
-   Heat ≥ 85% scene shake for a pulsing crimson border glow.
-3. **Full human playthrough (Year 1 → Reckoning)** — feel out late-game pacing
+   quota resets and add `4: `${artBase}home4.jpg`` to `homeArt` in
+   `Pastor.svelte` (currently uses a matching Art Deco SVG fallback).
+2. **Full human playthrough (Year 1 → Reckoning)** — feel out late-game pacing
    with the earned Building Tiers, lose-state balance, tightened Oratory curve,
    and audio mix at `1×` speed.
-4. **Prestige & New Game+ depth ("The Other Side").** Spiritual Gifts and
+3. **Prestige & New Game+ depth ("The Other Side").** Spiritual Gifts and
    visible-Ledger toggle exist; nothing yet makes a *second life* feel
    mechanically distinct. Proposal on the table: after a Fraud/Indicted ending,
    unlock **The Other Side** (play the rival across the highway; exodus events
    become your moves against an AI pastor).
-5. **Shared leaderboard.** Smallest viable backend: Supabase or Cloudflare
+4. **Shared leaderboard.** Smallest viable backend: Supabase or Cloudflare
    Worker with one table matching `HallEntry` (name, church, ending, souls,
    lost, lives, harmed, personal, years, scandals), anonymous device id, weekly
    boards for Most Saved / Most Lost / Most Kept / Real Deals.
-6. **Monetization.** Free through ~Year 10, then "The Collection Plate comes
+5. **Monetization.** Free through ~Year 10, then "The Collection Plate comes
    around once" ($0.99 one-time forever unlock framed like seed faith) +
    optional cosmetic **Blessings Store** (halo styles, steeple skins, thank-you
    note). Hard rule: **never sell Grace, souls, or cash.**
-7. **Mobile packaging (Capacitor).** Wrap for iOS/Android, tune safe-area /
+6. **Mobile packaging (Capacitor).** Wrap for iOS/Android, tune safe-area /
    haptic feedback on taps & Boom PBs, add local push notifications for offline
    collection / inbox letters, and audit touch targets on real phones.
 

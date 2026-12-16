@@ -548,7 +548,7 @@
 
 <style>
   .scene { position: relative; border-bottom: 1px solid var(--line); background: #1a1410; overflow: hidden; }
-  .scene.panic { animation: shake 0.5s infinite; }
+  .scene.panic { box-shadow: inset 0 0 42px rgba(224, 58, 45, 0.55); border-bottom-color: #e03a2d; animation: panicGlow 0.65s ease-in-out infinite alternate; }
   .scene.hit { box-shadow: inset 0 0 60px rgba(217, 169, 60, 0.45); }
   .scene.hit :global(.head) { animation-duration: 0.5s !important; }
   .scene.flop :global(.head) { opacity: 0.38; animation: none; transition: opacity 1.5s; }
@@ -601,5 +601,5 @@
   @keyframes idle { from { transform: translate(26px, 174px); } to { transform: translate(26px, 173.3px); } }
   @keyframes tail { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
   @keyframes boomGlow { from { filter: brightness(1); } to { filter: brightness(1.22) saturate(1.18); } }
-  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1px); } 75% { transform: translateX(1px); } }
+  @keyframes panicGlow { from { box-shadow: inset 0 0 22px rgba(224, 58, 45, 0.35); } to { box-shadow: inset 0 0 54px rgba(224, 58, 45, 0.72); } }
 </style>
