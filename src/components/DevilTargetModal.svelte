@@ -44,12 +44,14 @@
     ui.devilPickerOpen = false;
     ui.devilActive = true;
     devil.startContract(t);
+    window.scrollTo({ top: 0 });
   }
 
   function resumeCurrent() {
     ui.devilPickerOpen = false;
     ui.devilActive = true;
     devil.resume();
+    window.scrollTo({ top: 0 });
   }
 
   function close() {

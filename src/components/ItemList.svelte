@@ -35,10 +35,10 @@
     if (e.oratoryPerSec) out.push(`+${(e.oratoryPerSec * 60).toFixed(1)} oratory/yr${e.oratoryCap ? ` (up to ${e.oratoryCap}%)` : ''}`);
     if (e.incomeMult) out.push(`×${e.incomeMult} income`);
     if (e.upkeep) out.push(`−$${e.upkeep}/s upkeep`);
-    if (e.heatPerSec && e.heatPerSec > 0) out.push('+heat');
-    if (e.heatPerSec && e.heatPerSec < 0) out.push('−heat');
-    if (i.onBuy?.heat && i.onBuy.heat > 0) out.push(`+${i.onBuy.heat} heat`);
-    if (i.onBuy?.heat && i.onBuy.heat < 0) out.push(`${i.onBuy.heat} heat`);
+    if (e.heatPerSec && e.heatPerSec > 0) out.push('+heat/s');
+    if (e.heatPerSec && e.heatPerSec < 0) out.push('−heat/s');
+    if (i.onBuy?.heat && i.onBuy.heat > 0) out.push(`+${i.onBuy.heat} heat on buy`);
+    if (i.onBuy?.heat && i.onBuy.heat < 0) out.push(`−${Math.abs(i.onBuy.heat)} heat on buy`);
     return out.join(' · ');
   }
   /** Only items that actively add or subtract per second get a live cycle bar (never static Church upgrades or pure capacity/multiplier items). */

@@ -29,6 +29,21 @@
   };
 
   const pev = $derived(game.s.pulpitEvent && game.stats.pulpitEventLeft > 0 ? game.s.pulpitEvent : null);
+  let pulpitEl = $state<HTMLElement | null>(null);
+  let pulpitVisible = $state(true);
+
+  $effect(() => {
+    const el = pulpitEl;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        pulpitVisible = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.1 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  });
 
   onMount(() => {
     game.start();
@@ -47,7 +62,9 @@
   <div class="stage">
     <Header />
     <Sanctuary />
-    <Pulpit />
+    <div bind:this={pulpitEl}>
+      <Pulpit />
+    </div>
     <footer class="footer desk-footer">
       <span>{game.displayName || 'Pastor'} · {game.s.pastNames.length + 1} church{game.s.pastNames.length ? 'es' : ''}</span>
       <span>
@@ -72,15 +89,17 @@
         {#if game.stats.autoTaps > 0}
           <span class="staff">staff {game.stats.autoTaps < 10 ? game.stats.autoTaps.toFixed(1) : Math.round(game.stats.autoTaps)}/s</span>
         {/if}
-        <button
-          class="mini-preach"
-          class:hotmic={pev?.kind === 'hotmic'}
-          class:silence={pev?.kind === 'silence'}
-          onclick={() => game.preach()}
-          disabled={game.s.ended}
-        >
-          {pev?.kind === 'hotmic' ? 'HOT MIC!' : pev?.kind === 'silence' ? 'Shhh…' : game.s.otherSide ? 'Pitch' : 'Preach'}
-        </button>
+        {#if !pulpitVisible}
+          <button
+            class="mini-preach"
+            class:hotmic={pev?.kind === 'hotmic'}
+            class:silence={pev?.kind === 'silence'}
+            onclick={() => game.preach()}
+            disabled={game.s.ended}
+          >
+            {pev?.kind === 'hotmic' ? 'HOT MIC!' : pev?.kind === 'silence' ? 'Shhh…' : 'Preach'}
+          </button>
+        {/if}
       </div>
     </div>
 

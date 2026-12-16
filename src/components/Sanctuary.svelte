@@ -542,7 +542,7 @@
   </svg>
 
   <div class="caption">
-    <span>{['Strip mall', 'Chapel', 'Church', 'Megachurch', 'Campus'][tier]}{#if sceneEv?.kind === 'donor'} · <b class="gold">VIP pulling up — tap!</b>{:else if sceneEv?.kind === 'reporter'} · <b class="warn">ambush reporter — tap!</b>{:else if sceneEv?.kind === 'bait'} · <b class="warn">smoky envelope drifting…</b>{:else if s.taps < 30} · tap the pastor, the people, the building{/if}</span>
+    <span>{['Strip mall', 'Chapel', 'Church', 'Megachurch', 'Campus'][tier]}{#if sceneEv?.kind === 'donor'} · <b class="gold">VIP pulling up — tap!</b>{:else if sceneEv?.kind === 'reporter'} · <b class="warn">ambush reporter — tap!</b>{:else if sceneEv?.kind === 'bait'} · <b class="warn">smoky envelope drifting…</b>{:else if s.taps < 30}&nbsp;· tap the pastor, the people, the building{/if}</span>
     {#if autoRate > 0}<span class="auto">staff {autoRate < 10 ? autoRate.toFixed(1) : Math.round(autoRate)}×/s</span>{/if}
   </div>
 </div>

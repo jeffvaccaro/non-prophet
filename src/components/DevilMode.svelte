@@ -55,12 +55,14 @@
   function exitToPastor() {
     devil.exitToPastor();
     ui.devilActive = false;
+    window.scrollTo({ top: 0 });
   }
 
   function pickNewMark() {
     devil.exitToPastor();
     ui.devilActive = false;
     ui.devilPickerOpen = true;
+    window.scrollTo({ top: 0 });
   }
 
   async function shareRoast() {
@@ -150,7 +152,7 @@
         <!-- Target's shrinking congregation -->
         {#each Array(heads) as _, i (i)}
           {@const x = 68 + ((i * 23) % 210)}
-          {@const y = 166 + (i % 2) * 7}
+          {@const y = 154 + (i % 2) * 7}
           <g opacity="0.88">
             <circle cx={x} cy={y - 3} r="2.7" fill="#e9cfae" stroke="#181210" stroke-width="0.7" />
             <path d="M{x - 3.6},{y + 0.5} L{x + 3.6},{y + 0.5} L{x + 4.4},{y + 9} H{x - 4.4} Z" fill="#4f5f6e" stroke="#181210" stroke-width="0.6" />
@@ -159,7 +161,7 @@
 
         <!-- News van appears when you push Target Heat >= 50 -->
         {#if s.heat >= 50}
-          <g transform="translate(22 172)">
+          <g transform="translate(22 162)">
             <rect x="2" y="2" width="44" height="14" rx="2" fill="#f1e9dc" stroke="#181210" stroke-width="0.9" />
             <rect x="2" y="8" width="44" height="3" fill="#c93320" />
             <text x="16" y="7" font-size="4.4" font-weight="bold" fill="#181210">NEWS 4</text>
@@ -169,7 +171,7 @@
         {/if}
 
         <!-- YOU: The Adversary in a very good suit, glowing at the right fence -->
-        <g transform="translate(314 178) scale({1.05 + (s.temptation / 100) * 0.25})" class="you-devil">
+        <g transform="translate(314 166) scale({1.05 + (s.temptation / 100) * 0.25})" class="you-devil">
           <ellipse cx="0" cy="4" rx="11" ry="3" fill="#000" opacity="0.55" />
           <circle cx="0" cy="-14" r="16" fill="#e03a2d" opacity="0.22" />
           <path d="M-2.8,0 v4 M2.8,0 v4" stroke="#120c0e" stroke-width="2.1" stroke-linecap="round" />

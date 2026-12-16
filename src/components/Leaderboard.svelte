@@ -184,18 +184,18 @@
     background: rgba(227, 179, 65, 0.12);
   }
   .cats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
   }
   .cats button {
-    flex: 1 1 auto;
-    padding: 5px 8px;
-    font-size: 0.74rem;
+    padding: 5px 6px;
+    font-size: 0.72rem;
     border-radius: 7px;
     background: var(--panel);
     color: var(--muted);
     border: 1px solid var(--line);
+    text-align: center;
   }
   .cats button.on {
     border-color: var(--gold);

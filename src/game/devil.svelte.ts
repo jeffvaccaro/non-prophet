@@ -96,12 +96,12 @@ export function devilUpgradeCost(u: DevilUpgrade, owned: number): number {
 function archetypeMods(target: DevilTarget | null) {
   const a = target?.archetype ?? 'balanced';
   if (a === 'saint') {
-    return { faithRegen: 2.35, temptVuln: 0.78, heatVuln: 0.8, counterMin: 20, counterSpan: 12 };
+    return { faithRegen: 2.55, temptVuln: 0.65, heatVuln: 0.68, shield: 0.95, counterMin: 17, counterSpan: 10 };
   }
   if (a === 'televangelist') {
-    return { faithRegen: 1.05, temptVuln: 1.25, heatVuln: 1.3, counterMin: 30, counterSpan: 14 };
+    return { faithRegen: 1.15, temptVuln: 1.15, heatVuln: 1.2, shield: 0.34, counterMin: 27, counterSpan: 12 };
   }
-  return { faithRegen: 1.65, temptVuln: 1.0, heatVuln: 1.0, counterMin: 24, counterSpan: 13 };
+  return { faithRegen: 1.8, temptVuln: 0.88, heatVuln: 0.9, shield: 0.55, counterMin: 22, counterSpan: 11 };
 }
 
 export function computeDevilStats(s: DevilState): DevilStats {
@@ -138,13 +138,14 @@ export function computeDevilStats(s: DevilState): DevilStats {
 
   if (chilled) st.influencePerSec *= 0.65;
 
-  // Low Faith makes the target much more vulnerable to Temptation & Soul siphoning.
-  const vulnerability = 1.45 - (s.faith / 100) * 0.9; // 0.55 at 100% Faith .. 1.45 at 0% Faith
-  st.temptPerSec = Math.max(0, st.temptPerSec * mods.temptVuln * vulnerability - (s.faith / 100) * 0.16);
-  st.heatPerSec = Math.max(0, st.heatPerSec * mods.heatVuln - 0.08);
+  // Low Faith makes the target much more vulnerable; high Faith actively shields Temptation & Heat!
+  const vulnerability = 1.5 - (s.faith / 100) * 1.05; // 0.45 at 100% Faith .. 1.50 at 0% Faith
+  const faithShield = (s.faith / 100) * mods.shield;
+  st.temptPerSec = Math.max(-0.2, st.temptPerSec * mods.temptVuln * vulnerability - faithShield);
+  st.heatPerSec = Math.max(-0.16, st.heatPerSec * mods.heatVuln - faithShield * 0.75);
 
   const baseSouls = s.target?.souls ?? 100_000;
-  const temptSiphon = (s.temptation / 100) * 0.00055 * vulnerability;
+  const temptSiphon = (s.temptation / 100) * 0.0008 * vulnerability;
   st.soulSiphonPerSec = baseSouls * (siphonPct * vulnerability + temptSiphon);
   return st;
 }
@@ -300,13 +301,13 @@ class DevilGame {
     const inf = st.whisperPower * k * (st.chilled ? 0.7 : 1);
     s.influence += inf;
 
-    const vuln = 1.4 - (s.faith / 100) * 0.8;
+    const vuln = 1.45 - (s.faith / 100) * 0.95;
     const mods = archetypeMods(s.target);
-    s.temptation = clamp(s.temptation + 0.16 * k * vuln * mods.temptVuln, 0, 100);
-    s.faith = clamp(s.faith - 0.22 * k, 0, 100);
+    s.temptation = clamp(s.temptation + 0.032 * k * vuln * mods.temptVuln, 0, 100);
+    s.faith = clamp(s.faith - 0.28 * k, 0, 100);
 
     const base = s.target?.souls ?? 100_000;
-    const souls = Math.min(s.targetSoulsLeft, Math.max(15, base * 0.00055 * vuln * k));
+    const souls = Math.min(s.targetSoulsLeft, Math.max(20, base * 0.00065 * vuln * k));
     s.soulsClaimed += souls;
     s.targetSoulsLeft = Math.max(0, s.targetSoulsLeft - souls);
     return { influence: inf, souls };

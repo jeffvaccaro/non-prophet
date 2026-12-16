@@ -1349,11 +1349,11 @@ class Game {
 
     if (d.faith) {
       s.faith = clamp(s.faith + d.faith, 0, 100);
-      if (describe && Math.round(Math.abs(d.faith)) >= 1) out.push(`${d.faith > 0 ? '+' : ''}${Math.round(d.faith)} faith`);
+      if (describe && Math.round(Math.abs(d.faith)) >= 1) out.push(`${d.faith > 0 ? '+' : '−'}${Math.round(Math.abs(d.faith))} faith`);
     }
     if (d.heat) {
       s.heat = clamp(s.heat + d.heat, 0, 100);
-      if (describe && Math.round(Math.abs(d.heat)) >= 1) out.push(`${d.heat > 0 ? '+' : ''}${Math.round(d.heat)} heat`);
+      if (describe && Math.round(Math.abs(d.heat)) >= 1) out.push(`${d.heat > 0 ? '+' : '−'}${Math.round(Math.abs(d.heat))} heat`);
     }
     if (d.ledger) s.ledger += d.ledger;
     if (d.wallet) s.wallet = clamp(s.wallet + d.wallet, 0.1, 1.5);
@@ -1361,14 +1361,20 @@ class Game {
     const cong = (d.congregation ?? 0) + (d.congregationPct ?? 0) * s.congregation;
     if (cong) {
       s.congregation = Math.max(1, s.congregation + cong);
-      if (describe && Math.round(Math.abs(cong)) >= 1) out.push(`${cong > 0 ? '+' : '−'}${Math.round(Math.abs(cong))} members`);
+      if (describe && Math.round(Math.abs(cong)) >= 1) {
+        const mc = Math.round(Math.abs(cong));
+        out.push(`${cong > 0 ? '+' : '−'}${mc} ${mc === 1 ? 'member' : 'members'}`);
+      }
     }
 
     const souls = (d.souls ?? 0) + (d.soulsPct ?? 0) * s.souls;
     if (souls) {
       s.souls = Math.max(0, s.souls + souls);
       if (souls < 0) s.soulsLost += -souls;
-      if (describe && Math.round(Math.abs(souls)) >= 1) out.push(`${souls > 0 ? '+' : '−'}${Math.round(Math.abs(souls)).toLocaleString()} souls`);
+      if (describe && Math.round(Math.abs(souls)) >= 1) {
+        const sc = Math.round(Math.abs(souls));
+        out.push(`${souls > 0 ? '+' : '−'}${sc.toLocaleString()} ${sc === 1 ? 'soul' : 'souls'}`);
+      }
     }
     if (d.loyaltyYears) s.loyaltyUntil = s.ageSeconds + d.loyaltyYears * SECONDS_PER_YEAR;
     if (d.temptation) s.temptation = clamp(s.temptation + d.temptation, 0, 100);

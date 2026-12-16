@@ -16,6 +16,7 @@
   font-family: var(--font);
   color: var(--text);
   background: var(--bg);
+  color-scheme: dark;
   -webkit-tap-highlight-color: transparent;
 }
 
