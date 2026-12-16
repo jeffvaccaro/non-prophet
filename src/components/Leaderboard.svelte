@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { ENDINGS } from '../game/content';
   import { money, whole } from '../game/format';
+  import { copyText, shareOrCopy } from '../game/share';
   import {
     buildShareText,
     fetchLeaderboard,
@@ -33,10 +33,13 @@
   let remote = $state(false);
   let loading = $state(true);
   let copiedId = $state<string | null>(null);
+  let reqSeq = 0;
 
-  async function refresh() {
+  async function refresh(c: BoardCategory, p: BoardPeriod, r: string) {
+    const id = ++reqSeq;
     loading = true;
-    const res = await fetchLeaderboard(cat, period, scope === 'group' ? roomCode : '');
+    const res = await fetchLeaderboard(c, p, r);
+    if (id !== reqSeq) return; // Discard stale response from earlier tab/period click
     rows = res.rows;
     remote = res.remote;
     loading = false;
@@ -47,7 +50,6 @@
     roomCode = clean;
     roomDraft = clean;
     scope = clean ? 'group' : 'global';
-    void refresh();
   }
 
   function leaveRoom() {
@@ -55,33 +57,25 @@
     roomCode = '';
     roomDraft = '';
     scope = 'global';
-    void refresh();
   }
 
   async function copyInvite() {
     if (!roomCode) return;
     const url = `https://jeffvaccaro.github.io/non-prophet/?room=${roomCode}`;
-    try {
-      await navigator.clipboard.writeText(url);
+    const ok = await copyText(url);
+    if (ok) {
       inviteCopied = true;
       setTimeout(() => (inviteCopied = false), 2000);
-    } catch {
-      prompt('Share this Private Group invite link:', url);
     }
   }
 
-  onMount(() => {
-    void refresh();
-  });
-
   $effect(() => {
-    // Re-fetch when category, period, scope, roomCode, or game-ended state changes.
-    void cat;
-    void period;
-    void scope;
-    void roomCode;
+    // Single source of truth for fetches (category, period, scope, roomCode, or game-ended state).
+    const c = cat;
+    const p = period;
+    const r = scope === 'group' ? roomCode : '';
     void game.s.ended;
-    void refresh();
+    void refresh(c, p, r);
   });
 
   const endingMeta = (id: string) => ENDINGS.find((e) => e.id === id);
@@ -96,14 +90,12 @@
 
   async function shareRow(r: BoardRow) {
     const txt = buildShareText(r);
-    try {
-      await navigator.clipboard.writeText(txt);
+    const res = await shareOrCopy(txt, 'Non-Prophet Leaderboard');
+    if (res !== 'failed') {
       copiedId = r.id;
       setTimeout(() => {
         if (copiedId === r.id) copiedId = null;
       }, 1800);
-    } catch {
-      prompt('Copy your Non-Prophet result:', txt);
     }
   }
 </script>

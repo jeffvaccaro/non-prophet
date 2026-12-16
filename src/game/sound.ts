@@ -44,6 +44,8 @@ class SoundEngine {
   private activeCash: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
   prefs: AudioPrefs = { ...DEFAULT_PREFS };
 
+  private lifecycleBound = false;
+
   constructor() {
     try {
       const raw = localStorage.getItem(PREFS_KEY);
@@ -54,6 +56,32 @@ class SoundEngine {
     } catch {
       // ignore storage errors
     }
+    this.bindLifecycle();
+  }
+
+  private bindLifecycle() {
+    if (this.lifecycleBound || typeof window === 'undefined') return;
+    this.lifecycleBound = true;
+    const onVis = () => {
+      if (!this.ctx) return;
+      if (document.hidden) {
+        if (this.ctx.state === 'running') void this.ctx.suspend().catch(() => {});
+      } else if (!this.prefs.muted && this.ctx.state !== 'running') {
+        void this.ctx.resume().catch(() => {});
+      }
+    };
+    const onHide = () => {
+      if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend().catch(() => {});
+    };
+    const onGesture = () => {
+      if (this.ctx && !this.prefs.muted && this.ctx.state !== 'running') {
+        void this.ctx.resume().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', onHide);
+    window.addEventListener('pointerdown', onGesture, { passive: true });
+    window.addEventListener('touchstart', onGesture, { passive: true });
   }
 
   private save() {
@@ -115,7 +143,8 @@ class SoundEngine {
       void this.loadCashSample(ctx, this.prefs.buySound);
       void this.loadCashSample(ctx, 'chime');
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    // Handles both 'suspended' and iOS Safari/WKWebView 'interrupted' states
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     return this.ctx;
   }
 

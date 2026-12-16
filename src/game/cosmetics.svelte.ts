@@ -89,7 +89,7 @@ export const COSMETICS: CosmeticItem[] = [
     icon: '✨',
     priceLabel: '$1.99',
     sku: 'np_fork_gold',
-    perk: 'Instantly unlocks "The Other Side" rival mode + −20% Poach cooldowns.',
+    perk: 'Instantly unlocks Devil Mode + −20% Exodus Strike cooldowns.',
     blurb: 'If you are going down, go down with tasteful trim.',
     truth: 'Skip straight across the highway. The Gatekeeper is still not impressed by karat weight.',
   },
@@ -194,6 +194,11 @@ function loadCosmetics(): CosmeticsState {
 
 class CosmeticsStore {
   s = $state<CosmeticsState>(loadCosmetics());
+
+  /** Reload cosmetics from localStorage (used after Save Backup import without full page reload). */
+  reload() {
+    Object.assign(this.s, loadCosmetics());
+  }
 
   private save() {
     try {

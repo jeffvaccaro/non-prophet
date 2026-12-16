@@ -280,6 +280,12 @@ function supabaseHeaders(extra: Record<string, string> = {}): Record<string, str
   return h;
 }
 
+function fetchWithTimeout(url: string, init: RequestInit = {}, ms = 7000): Promise<Response> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, { ...init, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+}
+
 export async function fetchLeaderboard(
   cat: BoardCategory,
   period: BoardPeriod,
@@ -304,7 +310,7 @@ export async function fetchLeaderboard(
       if (cat === 'crash') filters.push('ending=in.(indicted,foreclosed,takeover,abandoned)');
       if (cat === 'devils') filters.push('other_side=eq.true');
       if (room) filters.push(`room_code=eq.${encodeURIComponent(room)}`);
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/leaderboard?select=*&${filters.join('&')}`, {
+      const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/leaderboard?select=*&${filters.join('&')}`, {
         headers: supabaseHeaders(),
       });
       if (res.ok) {
@@ -335,7 +341,7 @@ export async function fetchLeaderboard(
     }
   } else if (WORKER_API) {
     try {
-      const res = await fetch(`${WORKER_API}/scores?board=${cat}&period=${period}${room ? `&room=${encodeURIComponent(room)}` : ''}`);
+      const res = await fetchWithTimeout(`${WORKER_API}/scores?board=${cat}&period=${period}${room ? `&room=${encodeURIComponent(room)}` : ''}`);
       if (res.ok) {
         const data = (await res.json()) as BoardRow[];
         return { rows: data.map((r) => ({ ...r, isYou: r.deviceId === dev })), remote: true };

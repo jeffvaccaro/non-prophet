@@ -73,6 +73,17 @@ button {
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.hot,
+.prayer-orb,
+.scene svg,
+.d-scene svg {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 button:disabled {
   opacity: 0.45;
@@ -89,9 +100,19 @@ button.primary {
   max-width: 480px;
   margin: 0 auto;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+}
+.sticky-top {
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 10;
+  background: var(--bg);
 }
 
 /* ---------- header ---------- */
@@ -392,13 +413,14 @@ button.primary {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  z-index: 10;
+  padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  z-index: 40;
 }
 .modal {
   width: 100%;
   max-width: 440px;
-  max-height: 90vh;
+  max-height: 88vh;
+  max-height: 88dvh;
   overflow-y: auto;
   background: var(--panel);
   border: 1px solid var(--gold-dim);
@@ -530,11 +552,28 @@ button.primary {
   .app {
     max-width: 980px;
     height: 100vh;
+    height: 100dvh;
     min-height: 0;
     display: grid;
     grid-template-columns: 410px 1fr;
     overflow: hidden;
     padding-bottom: 0;
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .desk {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .sticky-top {
+    position: static;
   }
   .pulpit {
     padding: 12px 14px;

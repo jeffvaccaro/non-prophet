@@ -5,6 +5,7 @@
   import { ui } from '../game/ui.svelte';
   import { devil } from '../game/devil.svelte';
   import { money, whole } from '../game/format';
+  import { shareOrCopy } from '../game/share';
 
   const s = $derived(game.s);
   const st = $derived(game.stats);
@@ -43,14 +44,12 @@
   let copiedAt = $state<number | null>(null);
   async function shareHall(h: (typeof hall)[number]) {
     const txt = buildShareText(h);
-    try {
-      await navigator.clipboard.writeText(txt);
+    const res = await shareOrCopy(txt, 'Non-Prophet');
+    if (res !== 'failed') {
       copiedAt = h.at;
       setTimeout(() => {
         if (copiedAt === h.at) copiedAt = null;
       }, 1800);
-    } catch {
-      prompt('Copy your Non-Prophet result:', txt);
     }
   }
   const tierRow = $derived([...ORATORY_TIERS].reverse().find(([min]) => s.oratory >= min) ?? ORATORY_TIERS[0]);
@@ -63,49 +62,7 @@
 
 <section class="pastor">
   <div class="card house t{tier}">
-    {#if homeArt[tier]}
-      <img class="house-img" src={homeArt[tier]} alt={house[1]} />
-    {:else}
-      <!-- Tier 4 ("The Compound") matching WPA/Art Deco SVG until home4.jpg is generated -->
-      <svg class="house-svg" viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <linearGradient id="compSky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#3c263d" />
-            <stop offset="0.65" stop-color="#8e6a50" />
-            <stop offset="1" stop-color="#d9a93c" />
-          </linearGradient>
-        </defs>
-        <rect width="360" height="202" fill="url(#compSky)" />
-        {#each Array(12) as _, i}
-          <polygon points="180,145 170,-40 190,-40" fill="#e3b341" opacity="0.2" transform="rotate({-75 + i * 14} 180 145)" />
-        {/each}
-        <!-- distant hills & compound lawn -->
-        <path d="M0,148 Q90,126 180,140 T360,136 V202 H0 Z" fill="#4f3e30" />
-        <rect y="158" width="360" height="44" fill="#3b2f24" />
-        <!-- private airstrip & hangar on left -->
-        <polygon points="8,186 122,158 148,158 62,186" fill="#231c17" stroke="#1a1410" stroke-width="1" />
-        <line x1="36" y1="184" x2="128" y2="160" stroke="#e3b341" stroke-width="1" stroke-dasharray="6 5" opacity="0.7" />
-        <path d="M18,156 Q46,136 74,156 Z" fill="#c9b48f" stroke="#1a1410" stroke-width="1" />
-        <rect x="28" y="148" width="36" height="8" fill="#1a1410" />
-        <!-- three grand compound villas -->
-        {#each [[118, 56, 36], [178, 74, 46], [254, 54, 34]] as [vx, vw, vh]}
-          <rect x={vx} y={158 - vh} width={vw} height={vh} fill="#d7c2a0" stroke="#1a1410" stroke-width="1.1" />
-          <polygon points="{vx - 5},{158 - vh} {vx + vw / 2},{158 - vh - 16} {vx + vw + 5},{158 - vh}" fill="#2b211c" stroke="#1a1410" stroke-width="1" />
-          {#each Array(Math.floor(vw / 16)) as _, j}
-            <rect x={vx + 6 + j * 15} y={158 - vh + 8} width="8" height="10" fill="#f6d57a" stroke="#1a1410" stroke-width="0.7" />
-            <rect x={vx + 6 + j * 15} y={158 - vh + 22} width="8" height="10" fill="#f6d57a" stroke="#1a1410" stroke-width="0.7" />
-          {/each}
-        {/each}
-        <!-- infinity pool terrace on right -->
-        <polygon points="266,164 344,164 352,174 260,174" fill="#5e7f96" stroke="#efe4cf" stroke-width="1.2" />
-        <!-- sidewalk & street -->
-        <rect y="176" width="360" height="10" fill="#c9b48f" stroke="#1a1410" stroke-width="0.8" />
-        <rect y="186" width="360" height="16" fill="#1f1915" />
-        <!-- flanking cypresses -->
-        <path d="M10,176 C4,154 6,126 12,102 C18,126 20,154 14,176 Z" fill="#1a1410" />
-        <path d="M348,176 C342,154 344,126 350,102 C356,126 358,154 352,176 Z" fill="#1a1410" />
-      </svg>
-    {/if}
+    <img class="house-img" src={homeArt[tier]} alt={house[1]} />
     <div class="house-text">
       <div class="k">Residence</div>
       <div class="v">{house[1]}</div>
@@ -147,7 +104,7 @@
     <div class="truth">{tierNote} Preach, deliver messages, or train with the night class, coach &amp; prompter. Let staff do all the talking and it rusts.</div>
     <div class="truth">Right now: word of mouth ×{st.oratoryMult.toFixed(2)} · {(st.oratoryPerSec - st.oratoryRust) * 60 >= 0 ? '+' : ''}{((st.oratoryPerSec - st.oratoryRust) * 60).toFixed(1)}%/yr net{#if s.oratory < 20} · people are quietly leaving because of the preaching{/if}.</div>
     {#if s.bestBoomTaps > 0 || s.taps > 0}
-      <div class="truth">Records: {s.taps.toLocaleString()} preaches{#if s.bestCps > 0} · peak {s.bestCps}/s{/if}{#if s.bestBoomTaps > 0} · Soul Boom PB {s.bestBoomTaps} taps ({(s.bestBoomTaps / 20).toFixed(1)}/s, {whole(s.bestBoomSouls)} souls){/if}.</div>
+      <div class="truth">Records: {s.taps.toLocaleString()} preaches{#if s.bestCps > 0} · peak {s.bestCps}/s{/if}{#if s.bestBoomTaps > 0} · Soul Boom PB {s.bestBoomTaps} taps ({(s.bestBoomTaps / game.boomDuration).toFixed(1)}/s, {whole(s.bestBoomSouls)} souls){/if}.</div>
     {/if}
   </div>
 
@@ -344,6 +301,7 @@
   }
   .cutrow .rename {
     flex: 1;
+    min-width: 0;
     font: inherit;
     padding: 8px 10px;
     border-radius: 8px;

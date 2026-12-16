@@ -1,15 +1,26 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { EMPTY_ROOM_SECONDS, FORECLOSURE_SECONDS, game, TAKEOVER_SECONDS } from '../game/state.svelte';
   import { BOOM_MULT, SERMON_IDLE_SECONDS, TAPS_PER_SERMON } from '../game/content';
   import { fmt } from '../game/format';
 
   let floats = $state<{ id: number; x: number; y: number; text: string; staff?: boolean; bad?: boolean }[]>([]);
   let nextId = 0;
+  const floatTimers = new Set<ReturnType<typeof setTimeout>>();
+
+  onDestroy(() => {
+    for (const t of floatTimers) clearTimeout(t);
+    floatTimers.clear();
+  });
 
   function spawn(x: number, y: number, text: string, staff = false, bad = false) {
     const id = nextId++;
     floats.push({ id, x, y, text, staff, bad });
-    setTimeout(() => (floats = floats.filter((f) => f.id !== id)), 900);
+    const tm = setTimeout(() => {
+      floatTimers.delete(tm);
+      floats = floats.filter((f) => f.id !== id);
+    }, 900);
+    floatTimers.add(tm);
   }
 
   function onTap(e: PointerEvent) {
@@ -25,8 +36,18 @@
     else spawn(x, y, `+${fmt(r.souls)}`);
   }
 
+  function onKey(e: KeyboardEvent) {
+    if ((e.key !== 'Enter' && e.key !== ' ') || game.s.modal) return;
+    e.preventDefault();
+    const r = game.preach();
+    if (!r) return;
+    const w = section?.clientWidth ?? 360;
+    if (r.penalty) spawn(w / 2, 36, r.penalty, false, true);
+    else spawn(w / 2 + (Math.random() * 40 - 20), 36, `+${fmt(r.souls)}`);
+  }
+
   // Staff preaches pop up around the pulpit (throttled to ~2/s) so you can see them working.
-  let lastAuto = 0;
+  let lastAuto = game.s.autoPreaches;
   let lastPop = 0;
   let section = $state<HTMLElement | null>(null);
   $effect(() => {
@@ -82,7 +103,7 @@
   class:silence={pev?.kind === 'silence'}
   bind:this={section}
 >
-  <button class="preach" onpointerdown={onTap} disabled={s.ended}>
+  <button class="preach" onpointerdown={onTap} onkeydown={onKey} disabled={s.ended}>
     {#if pev?.kind === 'hotmic'}
       HOT MIC!
       <small>hands off!</small>

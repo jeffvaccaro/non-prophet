@@ -46,12 +46,14 @@
   });
 
   onMount(() => {
+    // Set devilActive BEFORE game.start() so Pastor offline gains never fire while resuming Devil Mode.
+    const resumingDevil = devil.s.active && devil.s.target && !devil.s.ended;
+    if (resumingDevil) ui.devilActive = true;
     game.start();
-    if (devil.s.active && devil.s.target && !devil.s.ended) {
-      ui.devilActive = true;
-      devil.resume();
+    if (resumingDevil) devil.resume();
+    if (import.meta.env.DEV) {
+      (window as unknown as Record<string, unknown>).np = { game, devil, content: { ITEMS, SERMONS, DILEMMAS, EVENTS } };
     }
-    (window as any).np = Object.assign(game, { devil, content: { ITEMS, SERMONS, DILEMMAS, EVENTS } });
   });
 </script>
 
@@ -220,7 +222,8 @@
   }
   .wallet {
     display: flex;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 6px 10px;
     align-items: center;
     padding: 5px 12px;
     background: rgba(20, 17, 15, 0.94);
@@ -285,27 +288,13 @@
   }
   @media (min-width: 840px) {
     .mini-preach,
+    .mini-msg,
     .mob-footer {
       display: none;
     }
     .desk-footer {
       display: flex;
       margin-top: auto;
-    }
-    .stage {
-      display: flex;
-      flex-direction: column;
-      border-right: 1px solid var(--line);
-      overflow-y: auto;
-    }
-    .desk {
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
-    }
-    .sticky-top {
-      position: static;
     }
   }
   @media (max-width: 340px) {

@@ -48,7 +48,8 @@ export function isNativePlatform(): boolean {
 }
 
 export function getBillingMode(): BillingMode {
-  if (isNativePlatform() && nativeAdapter) return 'native';
+  // Apple/Google compliance: NEVER fall back to Stripe external links or Free Preview inside a native app!
+  if (isNativePlatform()) return 'native';
   if (Object.keys(STRIPE_LINKS).length > 0) return 'stripe';
   return 'preview';
 }
@@ -65,12 +66,15 @@ export async function purchaseSku(
   const mode = getBillingMode();
 
   // 1. Native mobile store (StoreKit / Google Play via Capacitor adapter)
-  if (mode === 'native' && nativeAdapter) {
+  if (mode === 'native') {
+    if (!nativeAdapter) {
+      return { ok: false, msg: 'App Store connection is still initializing. Please try again in a moment.' };
+    }
     const res = await nativeAdapter.purchase(sku);
     if (!res.ok) {
       return { ok: false, msg: res.cancelled ? 'Purchase cancelled.' : res.error || 'Purchase could not be completed.' };
     }
-    const label = cosmetics.grantBySku(sku, pastorName);
+    const label = cosmetics.grantBySku(sku, pastorName, true);
     return { ok: true, msg: label ? `Unlocked ${label}!` : 'Purchase restored!' };
   }
 
@@ -114,7 +118,8 @@ export function handleBillingReturnUrl(pastorName: string): string | null {
 
 /** Required by Apple App Store & Google Play guidelines: restore prior non-consumable IAPs. */
 export async function restorePurchases(pastorName: string): Promise<{ ok: boolean; msg: string }> {
-  if (getBillingMode() === 'native' && nativeAdapter) {
+  if (getBillingMode() === 'native') {
+    if (!nativeAdapter) return { ok: false, msg: 'App Store connection is still initializing. Please try again.' };
     const res = await nativeAdapter.restore();
     if (!res.ok) return { ok: false, msg: res.error || 'Could not contact the store to restore purchases.' };
     let restored = 0;

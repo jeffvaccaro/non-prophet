@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { game } from '../game/state.svelte';
   import { ui } from '../game/ui.svelte';
   import { cosmetics } from '../game/cosmetics.svelte';
@@ -33,17 +34,42 @@
   const heads = $derived(Math.max(s.congregation >= 1 ? 1 : 0, Math.min(26, Math.floor((s.congregation / Math.max(st.capacity, 1)) * 26))));
   // Quantized bob speed so tapping Preach never resets CSS animations on every click.
   const bob = $derived(s.faith >= 75 ? '0.9s' : s.faith >= 40 ? '1.5s' : '2.3s');
-  const pulseKey = $derived(s.taps + s.autoPreaches);
+  // Throttle steeple pulse animation so high-rate staff auto-preaches don't churn the SVG DOM 10×/s.
+  let pulseKey = $state(0);
+  let lastPulseAt = 0;
+  let lastPulseCount = game.s.taps + game.s.autoPreaches;
+  $effect(() => {
+    const n = s.taps + s.autoPreaches;
+    if (n > lastPulseCount) {
+      const now = performance.now();
+      if (now - lastPulseAt >= 320) {
+        pulseKey++;
+        lastPulseAt = now;
+      }
+    }
+    lastPulseCount = n;
+  });
   const autoRate = $derived(st.autoTaps);
   const sign = $derived(s.churchName.toUpperCase().slice(0, 24));
 
   // ---- interaction: tap things in the picture
   let pops = $state<{ id: number; x: number; y: number; text: string; gold?: boolean }[]>([]);
   let popId = 0;
+  const popTimers = new Set<ReturnType<typeof setTimeout>>();
+
+  onDestroy(() => {
+    for (const t of popTimers) clearTimeout(t);
+    popTimers.clear();
+  });
+
   function pop(x: number, y: number, text: string, gold = false) {
     const id = popId++;
     pops.push({ id, x, y, text, gold });
-    setTimeout(() => (pops = pops.filter((p) => p.id !== id)), 1100);
+    const tm = setTimeout(() => {
+      popTimers.delete(tm);
+      pops = pops.filter((p) => p.id !== id);
+    }, 1100);
+    popTimers.add(tm);
   }
   function tapPastor() {
     const r = game.preach();

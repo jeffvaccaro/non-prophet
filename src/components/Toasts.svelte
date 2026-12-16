@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { game } from '../game/state.svelte';
 
   type Kind = 'info' | 'good' | 'bad' | 'gold' | 'unlock';
@@ -7,6 +8,10 @@
   let nextId = 0;
   let seenTotal = -1;
   let pending: { kind: Kind; icon: string; title: string; body: string; ms: number }[] = [];
+
+  onDestroy(() => {
+    for (const t of toasts) clearTimeout(t.timer);
+  });
 
   const dismiss = (id: number) => {
     const t = toasts.find((x) => x.id === id);
@@ -120,7 +125,7 @@
     display: flex;
     flex-direction: column-reverse;
     gap: 6px;
-    z-index: 20;
+    z-index: 30;
     pointer-events: none;
   }
   .toast {

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { ENDINGS } from '../game/content';
   import { devil } from '../game/devil.svelte';
   import { archetypeMeta, FALLBACK_MARKS, targetFromBoardRow, type DevilTarget } from '../game/devilContent';
@@ -8,36 +7,43 @@
   import { ui } from '../game/ui.svelte';
 
   let marks = $state<DevilTarget[]>([]);
-  let loading = $state(true);
+  let loading = $state(false);
   let remote = $state(false);
+  let loadSeq = 0;
 
-  onMount(async () => {
-    const [saved, real] = await Promise.all([
+  // Lazy-load fresh leaderboard marks only when the picker actually opens (zero unnecessary startup queries).
+  $effect(() => {
+    if (!ui.devilPickerOpen) return;
+    const seq = ++loadSeq;
+    loading = true;
+    void Promise.all([
       fetchLeaderboard('saved', 'alltime'),
       fetchLeaderboard('realdeals', 'alltime'),
-    ]);
-    remote = saved.remote || real.remote;
+    ]).then(([saved, real]) => {
+      if (seq !== loadSeq) return;
+      remote = saved.remote || real.remote;
 
-    const seen = new Set<string>();
-    const list: DevilTarget[] = [];
-    for (const r of [...saved.rows, ...real.rows]) {
-      if (r.otherSide) continue;
-      const key = `${r.name.toLowerCase()}|${r.church.toLowerCase()}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      list.push(targetFromBoardRow(r));
-      if (list.length >= 8) break;
-    }
-    for (const fb of FALLBACK_MARKS) {
-      if (list.length >= 6) break;
-      const key = `${fb.name.toLowerCase()}|${fb.church.toLowerCase()}`;
-      if (!seen.has(key)) {
+      const seen = new Set<string>();
+      const list: DevilTarget[] = [];
+      for (const r of [...saved.rows, ...real.rows]) {
+        if (r.otherSide) continue;
+        const key = `${r.name.toLowerCase()}|${r.church.toLowerCase()}`;
+        if (seen.has(key)) continue;
         seen.add(key);
-        list.push(fb);
+        list.push(targetFromBoardRow(r));
+        if (list.length >= 8) break;
       }
-    }
-    marks = list;
-    loading = false;
+      for (const fb of FALLBACK_MARKS) {
+        if (list.length >= 6) break;
+        const key = `${fb.name.toLowerCase()}|${fb.church.toLowerCase()}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          list.push(fb);
+        }
+      }
+      marks = list;
+      loading = false;
+    });
   });
 
   function pickMark(t: DevilTarget) {
@@ -62,7 +68,7 @@
 </script>
 
 {#if ui.devilPickerOpen}
-  <div class="backdrop" role="dialog" aria-label="Choose your mark">
+  <div class="backdrop" role="dialog" aria-modal="true" aria-label="Choose your mark">
     <div class="modal devil-pick">
       <div class="kicker">🔱 The Other Side · Play as the Adversary</div>
       <h2>Choose Your Mark.</h2>

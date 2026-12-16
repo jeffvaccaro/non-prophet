@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { cosmetics } from '../game/cosmetics.svelte';
   import { devil, devilDilemmaById, devilUpgradeCost } from '../game/devil.svelte';
   import { archetypeMeta, CONTRACT_YEARS, DEVIL_UPGRADES, EXODUS_STRIKES, type DevilUpgrade, type ExodusStrike } from '../game/devilContent';
   import { fmt, pct, whole } from '../game/format';
+  import { shareOrCopy } from '../game/share';
   import { game } from '../game/state.svelte';
   import { ui } from '../game/ui.svelte';
 
@@ -28,10 +30,21 @@
     return () => clearTimeout(tm);
   });
 
+  const activeTimers = new Set<ReturnType<typeof setTimeout>>();
+
+  onDestroy(() => {
+    for (const tm of activeTimers) clearTimeout(tm);
+    activeTimers.clear();
+  });
+
   function spawnScenePop(x: number, y: number, text: string) {
     const id = nextFloat++;
     scenePops.push({ id, x, y, text });
-    setTimeout(() => (scenePops = scenePops.filter((p) => p.id !== id)), 1100);
+    const tm = setTimeout(() => {
+      activeTimers.delete(tm);
+      scenePops = scenePops.filter((p) => p.id !== id);
+    }, 1100);
+    activeTimers.add(tm);
   }
 
   function onTapOrb(e: MouseEvent | KeyboardEvent) {
@@ -61,7 +74,11 @@
   function spawnFloat(x: number, y: number, text: string) {
     const id = nextFloat++;
     floats.push({ id, x, y, text });
-    setTimeout(() => (floats = floats.filter((f) => f.id !== id)), 850);
+    const tm = setTimeout(() => {
+      activeTimers.delete(tm);
+      floats = floats.filter((f) => f.id !== id);
+    }, 850);
+    activeTimers.add(tm);
   }
 
   function onWhisper(e: PointerEvent) {
@@ -71,6 +88,14 @@
     const btn = e.currentTarget as HTMLElement;
     const box = btn.parentElement!.getBoundingClientRect();
     spawnFloat(e.clientX - box.left + (Math.random() * 44 - 22), e.clientY - box.top - 10, `+${fmt(r.souls)} 🔱`);
+  }
+
+  function onWhisperKey(e: KeyboardEvent) {
+    if ((e.key !== 'Enter' && e.key !== ' ') || s.ended) return;
+    e.preventDefault();
+    const r = devil.whisper();
+    if (!r) return;
+    spawnFloat(140 + (Math.random() * 44 - 22), 20, `+${fmt(r.souls)} 🔱`);
   }
 
   function onStrike(strike: ExodusStrike) {
@@ -106,12 +131,10 @@
 
   async function shareRoast() {
     const txt = devil.buildRoastShareText();
-    try {
-      await navigator.clipboard.writeText(txt);
+    const res = await shareOrCopy(txt, 'Non-Prophet Devil Mode');
+    if (res !== 'failed') {
       shared = true;
       setTimeout(() => (shared = false), 2000);
-    } catch {
-      prompt('Copy your Devil Mode roast:', txt);
     }
   }
 
@@ -269,7 +292,7 @@
 
     <!-- Whisper Button + 4 Active Exodus Strikes below (button never shifts) -->
     <section class="d-pulpit">
-      <button class="whisper-btn" class:chilled={st.chilled} onpointerdown={onWhisper} disabled={s.ended}>
+      <button class="whisper-btn" class:chilled={st.chilled} onpointerdown={onWhisper} onkeydown={onWhisperKey} disabled={s.ended}>
         Whisper
         <small>{st.chilled ? 'rebuked — keep pushing!' : 'plant doubts in the pews'}</small>
       </button>
@@ -341,7 +364,7 @@
 
   <!-- Sinister Devil Dilemma / Result Modal -->
   {#if s.modal && !s.ended}
-    <div class="backdrop" class:unarmed={!armed}>
+    <div class="backdrop" class:unarmed={!armed} role="dialog" aria-modal="true">
       <div class="modal devil-modal">
         {#if s.modal.kind === 'dilemma'}
           {@const d = devilDilemmaById(s.modal.id)}
@@ -373,7 +396,7 @@
   <!-- Devil Contract Ending Modal -->
   {#if s.ended && devil.endingData}
     {@const end = devil.endingData}
-    <div class="backdrop">
+    <div class="backdrop" role="dialog" aria-modal="true">
       <div class="modal devil-end" class:won={end.won}>
         <div class="kicker">
           🔱 Devil Contract Complete · Year {Math.max(1, Math.min(CONTRACT_YEARS, Math.ceil(s.ageSeconds / 60)))}
@@ -479,9 +502,10 @@
   }
   .d-top {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 4px 8px;
     font-size: 0.72rem;
     letter-spacing: 0.08em;
     color: #ff9c8e;

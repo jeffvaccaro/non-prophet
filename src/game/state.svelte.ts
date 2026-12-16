@@ -40,6 +40,16 @@ import { getRoomCode, setRoomCode, submitScore } from './leaderboard';
 import { ui } from './ui.svelte';
 import type { BuildingTier, ChapterInfo, Comeback, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
 
+function storageGet(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function storageSet(key: string, val: string): boolean {
+  try { localStorage.setItem(key, val); return true; } catch { return false; }
+}
+function storageRemove(key: string) {
+  try { localStorage.removeItem(key); } catch { /* ignore */ }
+}
+
 export const SAVE_KEY = 'non-prophet-save';
 const SAVE_VERSION = 4;
 const RICH_THRESHOLD = 50_000_000;
@@ -557,12 +567,15 @@ class Game {
 
   // ---------- lifecycle ----------
 
+  private lifecycleBound = false;
+
   start() {
-    const params = new URLSearchParams(location.search);
-    // No URL-based reset: a stale `?reset` in a reloaded tab once wiped a 35-year run.
-    // The footer's Reset button (with confirmation) is the only way to erase a save.
-    this.speed = Number(params.get('speed')) || 1;
-    const inviteRoom = params.get('room');
+    if (this.timer) return;
+    if (import.meta.env.DEV) {
+      const sp = Number(new URLSearchParams(location.search).get('speed'));
+      if (Number.isFinite(sp) && sp >= 1 && sp <= 4) this.speed = sp;
+    }
+    const inviteRoom = new URLSearchParams(location.search).get('room');
     if (inviteRoom) {
       const code = setRoomCode(inviteRoom);
       if (code) setTimeout(() => this.post(`👥 Joined Private Group Leaderboard: ${code}. Open Pastor → Board to see your group!`), 500);
@@ -572,19 +585,31 @@ class Game {
     if (billingToast) setTimeout(() => this.post(billingToast), 450);
     this.lastTick = performance.now();
     this.timer = setInterval(() => this.frame(), 100);
-    addEventListener('visibilitychange', () => document.hidden && this.save());
-    addEventListener('beforeunload', () => this.save());
+    if (!this.lifecycleBound) {
+      this.lifecycleBound = true;
+      document.addEventListener('visibilitychange', () => document.hidden && this.save());
+      window.addEventListener('pagehide', () => this.save());
+      window.addEventListener('beforeunload', () => this.save());
+    }
   }
 
   private frame() {
     const now = performance.now();
     const real = (now - this.lastTick) / 1000;
     this.lastTick = now;
-    if (real > 10) {
+    if (!Number.isFinite(real) || real <= 0) return;
+    if (real > 30) {
       this.offline(real);
       return;
     }
-    this.tick(real * this.speed);
+    // Substep stalled frames (<= 0.5s game-dt per step) so mobile tab throttling never causes Euler blowup.
+    let rem = real * this.speed;
+    while (rem > 0.0001) {
+      const step = Math.min(rem, 0.5);
+      this.tick(step);
+      rem -= step;
+      if (this.s.ended || this.s.modal || ui.devilActive) break;
+    }
     this.sinceSave += real;
     if (this.sinceSave > 5) {
       this.sinceSave = 0;
@@ -594,7 +619,7 @@ class Game {
 
   save() {
     this.s.lastSaved = Date.now();
-    localStorage.setItem(SAVE_KEY, JSON.stringify(this.s));
+    storageSet(SAVE_KEY, JSON.stringify(this.s));
   }
 
   /** Export full profile (Pastor save, Hall of Pastors, Blessings, Group Code) as a portable backup string. */
@@ -604,8 +629,8 @@ class Game {
       v: 1,
       save: this.s,
       hall: loadHall(),
-      cosmetics: localStorage.getItem('non-prophet-cosmetics'),
-      otherSide: localStorage.getItem(OTHER_SIDE_KEY),
+      cosmetics: storageGet('non-prophet-cosmetics'),
+      otherSide: storageGet(OTHER_SIDE_KEY),
       room: getRoomCode(),
     };
     const bytes = new TextEncoder().encode(JSON.stringify(payload));
@@ -614,7 +639,7 @@ class Game {
     return 'NP1:' + btoa(bin);
   }
 
-  /** Restore a previously exported NP1 backup string safely. */
+  /** Restore a previously exported NP1 backup string safely without a full WebView reload. */
   importSaveCode(raw: string): { ok: boolean; msg: string } {
     try {
       const trimmed = raw.trim();
@@ -630,14 +655,20 @@ class Game {
         otherSide?: string | null;
         room?: string;
       };
-      if (!parsed.save || typeof parsed.save.version !== 'number') {
-        return { ok: false, msg: 'Backup code is missing save data.' };
+      const ver = parsed.save?.version;
+      if (!parsed.save || typeof ver !== 'number' || !Number.isInteger(ver) || ver < 1 || ver > SAVE_VERSION) {
+        return { ok: false, msg: 'Backup code has an incompatible or missing save version.' };
       }
-      localStorage.setItem(SAVE_KEY, JSON.stringify(parsed.save));
-      if (Array.isArray(parsed.hall)) localStorage.setItem(HALL_KEY, JSON.stringify(parsed.hall.slice(0, 20)));
-      if (typeof parsed.cosmetics === 'string') localStorage.setItem('non-prophet-cosmetics', parsed.cosmetics);
-      if (parsed.otherSide === '1') localStorage.setItem(OTHER_SIDE_KEY, '1');
-      if (parsed.room) setRoomCode(parsed.room);
+      if (typeof parsed.cosmetics === 'string') {
+        // Validate JSON before persisting
+        JSON.parse(parsed.cosmetics);
+        storageSet('non-prophet-cosmetics', parsed.cosmetics);
+        cosmetics.reload();
+      }
+      storageSet(SAVE_KEY, JSON.stringify(parsed.save));
+      if (Array.isArray(parsed.hall)) storageSet(HALL_KEY, JSON.stringify(parsed.hall.slice(0, 20)));
+      if (parsed.otherSide === '1') storageSet(OTHER_SIDE_KEY, '1');
+      if (typeof parsed.room === 'string' && parsed.room) setRoomCode(parsed.room);
       this.load();
       this.save();
       return { ok: true, msg: 'Save restored!' };
@@ -646,21 +677,61 @@ class Game {
     }
   }
 
+  private resetRuntimeFlags() {
+    this.warnedBankrupt = false;
+    this.warnedTakeover = false;
+    this.warnedEmpty = false;
+    this.sermonNotified = false;
+    this.wasBooming = false;
+    this.boomBeatPb = false;
+    this.tapAccum = 0;
+    this.recentTapTimes = [];
+  }
+
   private load() {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = storageGet(SAVE_KEY);
     if (!raw) return;
     try {
       const data = JSON.parse(raw) as Partial<State>;
-      if (!data.version || data.version > SAVE_VERSION) return;
-      Object.assign(this.s, { ...fresh(), ...data, version: SAVE_VERSION });
+      if (!data || typeof data !== 'object' || typeof data.version !== 'number' || data.version < 1 || data.version > SAVE_VERSION) return;
+      const base = fresh();
+      const merged: State = { ...base, ...data, version: SAVE_VERSION };
+      // Sanitize critical numeric & collection fields so a corrupt save never poisons math with NaN or crashes load()
+      const numOr = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+      merged.cash = Math.max(0, numOr(merged.cash, 0));
+      merged.lifetimeCash = Math.max(0, numOr(merged.lifetimeCash, 0));
+      merged.souls = Math.max(0, numOr(merged.souls, 0));
+      merged.soulsLost = Math.max(0, numOr(merged.soulsLost, 0));
+      merged.congregation = Math.max(1, numOr(merged.congregation, BASE_CAPACITY));
+      merged.peakCongregation = Math.max(merged.congregation, numOr(merged.peakCongregation, BASE_CAPACITY));
+      merged.faith = clamp(numOr(merged.faith, 50), 0, 100);
+      merged.heat = clamp(numOr(merged.heat, 0), 0, 100);
+      merged.oratory = clamp(numOr(merged.oratory, 25), 0, 100);
+      merged.temptation = clamp(numOr(merged.temptation, 0), 0, 100);
+      merged.ageSeconds = Math.max(0, numOr(merged.ageSeconds, 0));
+      merged.lastSaved = numOr(merged.lastSaved, Date.now());
+      merged.owned = merged.owned && typeof merged.owned === 'object' ? merged.owned : {};
+      merged.perks = Array.isArray(merged.perks) ? merged.perks : [];
+      merged.unlocked = Array.isArray(merged.unlocked) ? merged.unlocked : [];
+      merged.pastNames = Array.isArray(merged.pastNames) ? merged.pastNames : [];
+      merged.mail = Array.isArray(merged.mail) ? merged.mail : [];
+      merged.inbox = Array.isArray(merged.inbox) ? merged.inbox : [];
+      Object.assign(this.s, merged);
+
       if (this.s.grace > this.s.graceEarned) this.s.graceEarned = this.s.grace;
       if (data.buildingTier === undefined) {
         const itemCap = computeStats({ ...this.s, buildingTier: 0 }).rawCapacity;
-        this.s.buildingTier = Math.min(4, Math.floor(Math.log10(Math.max(itemCap, 12) / 12) * 1.6));
+        this.s.buildingTier = Math.min(BUILDING_TIERS.length - 1, Math.floor(Math.log10(Math.max(itemCap, 12) / 12) * 1.6));
+      } else {
+        this.s.buildingTier = clamp(Math.floor(numOr(this.s.buildingTier, 0)), 0, BUILDING_TIERS.length - 1);
       }
       // Repair saves accidentally bumped to Tier 4 (+6,000 base cap) by the initial buildingTier migration.
       while (this.s.buildingTier > 0) {
         const req = BUILDING_TIERS[this.s.buildingTier];
+        if (!req) {
+          this.s.buildingTier--;
+          continue;
+        }
         const missingCong = this.s.peakCongregation < req.minCongregation;
         const missingOwned =
           req.minOwned !== undefined &&
@@ -669,30 +740,36 @@ class Game {
         if (missingCong || missingOwned) this.s.buildingTier--;
         else break;
       }
-      if (!this.s.deeds) this.s.deeds = { toys: [], community: [], choices: [], apologies: this.s.pastNames.length, maxTier: this.s.buildingTier, maxCut: Math.round(this.s.cut * 100) };
+      if (!this.s.deeds || typeof this.s.deeds !== 'object') {
+        this.s.deeds = { toys: [], community: [], choices: [], apologies: this.s.pastNames.length, maxTier: this.s.buildingTier, maxCut: Math.round(this.s.cut * 100) };
+      }
+      if (!Array.isArray(this.s.deeds.toys)) this.s.deeds.toys = [];
+      if (!Array.isArray(this.s.deeds.community)) this.s.deeds.community = [];
+      if (!Array.isArray(this.s.deeds.choices)) this.s.deeds.choices = [];
       for (const it of ITEMS) {
         if ((this.s.owned[it.id] ?? 0) > 0) {
           if (it.category === 'pastoral' && !this.s.deeds.toys.includes(it.id)) this.s.deeds.toys.push(it.id);
           if (it.category === 'ministry' && !this.s.deeds.community.includes(it.id)) this.s.deeds.community.push(it.id);
         }
       }
-      this.s.deeds.maxTier = Math.max(this.s.deeds.maxTier, this.s.buildingTier);
-      this.s.deeds.maxCut = Math.max(this.s.deeds.maxCut, Math.round(this.s.cut * 100));
+      this.s.deeds.maxTier = Math.max(numOr(this.s.deeds.maxTier, 0), this.s.buildingTier);
+      this.s.deeds.maxCut = Math.max(numOr(this.s.deeds.maxCut, 0), Math.round(this.s.cut * 100));
       if (data.chapter === undefined) {
         this.s.chapter = Math.max(computeChapter(this.s), this.s.ageSeconds >= 240 ? 4 : 1);
       } else {
-        this.s.chapter = Math.max(1, Math.min(5, Math.max(data.chapter, computeChapter(this.s))));
+        this.s.chapter = Math.max(1, Math.min(5, Math.max(numOr(data.chapter, 1), computeChapter(this.s))));
       }
+      this.resetRuntimeFlags();
       const away = (Date.now() - this.s.lastSaved) / 1000;
-      if (away > 30) this.offline(away);
+      if (Number.isFinite(away) && away > 30) this.offline(away);
     } catch {
-      localStorage.removeItem(SAVE_KEY);
+      storageRemove(SAVE_KEY);
     }
   }
 
   private offline(seconds: number) {
     const s = this.s;
-    if (s.ended || s.modal || ui.devilActive) return;
+    if (s.ended || s.modal || ui.devilActive || !Number.isFinite(seconds) || seconds <= 0) return;
     const boosted = cosmetics.has('halo-prism');
     const capHours = boosted ? 12 : 8;
     const eff = boosted ? 0.8 : 0.5;
@@ -727,17 +804,16 @@ class Game {
 
     this.checkUnlocks();
     this.checkChapter();
-    if ((cash >= 1 || members >= 1 || souls >= 5 || letters > 0) && !s.modal) {
+    // Only interrupt with the "While you were away" modal when gone >= 60s (shorter away bursts credit silently).
+    if (capped >= 60 && (cash >= 1 || members >= 1 || souls >= 5 || letters > 0) && !s.modal) {
       s.modal = { kind: 'offline', cash, members, souls, letters, seconds: capped, capHours, boosted };
     }
   }
 
   wipe() {
-    localStorage.removeItem(SAVE_KEY);
+    storageRemove(SAVE_KEY);
     Object.assign(this.s, fresh());
-    this.warnedBankrupt = false;
-    this.warnedTakeover = false;
-    this.warnedEmpty = false;
+    this.resetRuntimeFlags();
     ui.tab = 'build';
     ui.build = 'church';
   }
@@ -1054,7 +1130,7 @@ class Game {
     this.boomBeatPb = false;
     this.wasBooming = true;
     sound.boom();
-    this.post(text + ` Every preach counts ${BOOM_MULT}× for the next ${BOOM_SECONDS} seconds.`);
+    this.post(text + ` Every preach counts ${BOOM_MULT}× for the next ${this.boomDuration} seconds.`);
   }
 
   private tickLiveEvents() {
@@ -1066,7 +1142,7 @@ class Game {
       this.wasBooming = false;
       if (s.boomTaps > 0 && this.boomBeatPb) {
         this.post(
-          `🏆 New Soul Boom PB! ${s.boomTaps} preaches (${(s.boomTaps / BOOM_SECONDS).toFixed(1)}/s) · +${Math.round(s.boomSouls).toLocaleString()} souls.`
+          `🏆 New Soul Boom PB! ${s.boomTaps} preaches (${(s.boomTaps / this.boomDuration).toFixed(1)}/s) · +${Math.round(s.boomSouls).toLocaleString()} souls.`
         );
       }
     }
@@ -1682,6 +1758,7 @@ class Game {
     if (has(s, 'seedmoney')) s.cash = 500 * totalGrace;
     s.peakCongregation = s.congregation;
     s.tapsSinceSermon = 0;
+    s.lastSermonAt = s.ageSeconds;
     s.loyaltyUntil = 0;
     s.boomUntil = 0;
     s.pulpitEvent = null;
@@ -1691,9 +1768,7 @@ class Game {
     s.bankruptSecs = 0;
     s.takeoverSecs = 0;
     s.emptySecs = 0;
-    this.warnedBankrupt = false;
-    this.warnedTakeover = false;
-    this.warnedEmpty = false;
+    this.resetRuntimeFlags();
     s.churchName = newName;
     this.post(`${oldName} closes. ${newName} opens two weeks later. Same parking lot.`, 'note', undefined, false);
     s.modal = { kind: 'apology', text: pick(APOLOGIES), grace, oldName, newName };
@@ -2094,7 +2169,7 @@ class Game {
         // ignore
       }
     }
-    localStorage.setItem(HALL_KEY, JSON.stringify(hall.slice(0, 20)));
+    storageSet(HALL_KEY, JSON.stringify(hall.slice(0, 20)));
     void submitScore(hall[0]);
     this.save();
   }
@@ -2159,9 +2234,7 @@ class Game {
       this.s.rival = { name: nb.name, pastor: nb.pastor, flock: 65, faith: 74, stolenTotal: 0 };
     }
     this.s.modal = null;
-    this.warnedBankrupt = false;
-    this.warnedTakeover = false;
-    this.warnedEmpty = false;
+    this.resetRuntimeFlags();
     if (otherSide && this.s.rival) {
       this.post(`🔱 You crossed the highway. ${this.s.churchName} opens its doors right across from ${this.s.rival.name} (${this.s.rival.pastor}). Poach their flock!`);
     } else {
@@ -2201,7 +2274,7 @@ class Game {
 }
 
 export const game = new Game();
-export const sermonById = (id: string) => SERMONS.find((x) => x.id === id)!;
+export const sermonById = (id: string) => SERMONS.find((x) => x.id === id) ?? SERMONS[0];
 export const occasionById = (id: string) => SUNDAY_OCCASIONS.find((x) => x.id === id);
-export const dilemmaById = (id: string) => DILEMMAS.find((x) => x.id === id)!;
+export const dilemmaById = (id: string) => DILEMMAS.find((x) => x.id === id) ?? DILEMMAS[0];
 export const inboxTemplateById = (id: string) => INBOX_TEMPLATES.find((x) => x.id === id);

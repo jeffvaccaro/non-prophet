@@ -3,6 +3,7 @@
   import { BUY_SOUNDS, sound, type BuySoundId } from '../game/sound';
   import { cosmetics } from '../game/cosmetics.svelte';
   import { fmt, money, pct, whole } from '../game/format';
+  import { copyText } from '../game/share';
 
   let audioOpen = $state(false);
   let muted = $state(sound.prefs.muted);
@@ -15,25 +16,42 @@
   let importOpen = $state(false);
   let importText = $state('');
 
+  let audioEl = $state<HTMLElement | null>(null);
+
+  $effect(() => {
+    if (game.s.modal && audioOpen) audioOpen = false;
+  });
+
+  $effect(() => {
+    if (!audioOpen) return;
+    const onDocDown = (e: PointerEvent) => {
+      if (audioEl && !audioEl.contains(e.target as Node)) audioOpen = false;
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') audioOpen = false;
+    };
+    document.addEventListener('pointerdown', onDocDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDocDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  });
+
   async function copyBackup() {
     const code = game.exportSaveCode();
-    try {
-      await navigator.clipboard.writeText(code);
-      backupMsg = '✓ Backup copied to clipboard!';
-    } catch {
-      prompt('Copy your Non-Prophet backup code:', code);
-      backupMsg = 'Backup ready.';
-    }
+    const ok = await copyText(code);
+    backupMsg = ok ? '✓ Backup copied to clipboard!' : '⚠️ Clipboard blocked — try again.';
     setTimeout(() => (backupMsg = ''), 2500);
   }
 
   function applyImport() {
     const res = game.importSaveCode(importText);
-    backupMsg = res.ok ? '✓ Save restored! Reloading…' : `⚠️ ${res.msg}`;
+    backupMsg = res.ok ? '✓ Save restored!' : `⚠️ ${res.msg}`;
     if (res.ok) {
       importText = '';
       importOpen = false;
-      setTimeout(() => location.reload(), 650);
+      setTimeout(() => (backupMsg = ''), 2500);
     }
   }
 
@@ -94,7 +112,7 @@
         </button>
       {/if}
       <span class="age">Year {Math.floor(st.year)}</span>
-      <span class="audio-wrap">
+      <span class="audio-wrap" bind:this={audioEl}>
         <button
           type="button"
           class="mute"
@@ -293,7 +311,7 @@
     right: 0;
     top: calc(100% + 6px);
     width: 210px;
-    z-index: 40;
+    z-index: 20;
     background: var(--panel-2);
     border: 1px solid var(--gold-dim);
     border-radius: 10px;
@@ -399,9 +417,10 @@
   }
   .souls-row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    gap: 26px;
+    gap: 12px 22px;
     margin: 10px 0 6px;
   }
   .souls,

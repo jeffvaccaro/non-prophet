@@ -3,6 +3,8 @@
   import { COMEBACKS, STAGE_NAMES, TITLES } from '../game/content';
   import { buildShareText } from '../game/leaderboard';
   import { ui } from '../game/ui.svelte';
+  import { shareOrCopy } from '../game/share';
+  import { getBillingMode, purchaseSku } from '../game/billing';
   import { money, whole } from '../game/format';
   import type { Tone } from '../game/types';
 
@@ -28,12 +30,10 @@
       years: Math.floor(game.stats.year),
       otherSide: s.otherSide,
     });
-    try {
-      await navigator.clipboard.writeText(txt);
+    const res = await shareOrCopy(txt, 'Non-Prophet');
+    if (res !== 'failed') {
       shared = true;
       setTimeout(() => (shared = false), 2000);
-    } catch {
-      prompt('Copy your Non-Prophet result:', txt);
     }
   }
 
@@ -64,6 +64,25 @@
     return () => clearTimeout(t);
   });
 
+  const billingMode = getBillingMode();
+  async function onPlantSeed() {
+    if (billingMode === 'preview') {
+      game.plantSeedPreview();
+      return;
+    }
+    const res = await purchaseSku('np_halo_neon', game.displayName);
+    if (res.ok && !res.redirected) game.closeModal();
+  }
+
+  $effect(() => {
+    if (!m) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  });
+
   const toneLabel: Record<Tone, string> = {
     grift: 'The Ask',
     fear: 'Fire & Brimstone',
@@ -75,8 +94,8 @@
 </script>
 
 {#if m}
-  <div class="backdrop" class:unarmed={!armed}>
-    <div class="modal" class:welcome={m.kind === 'welcome'} class:reckoning={m.kind === 'reckoning'} class:loss={m.kind === 'reckoning' && !!game.endingData?.loss} class:sunday={m.kind === 'sermon' || m.kind === 'reveal'} class:scandal={m.kind === 'news' && m.scandal} class:blessing={m.kind === 'news' && !m.scandal}>
+  <div class="backdrop" class:unarmed={!armed} role="dialog" aria-modal="true">
+    <div class="modal" class:welcome={m.kind === 'welcome' && titleOpen} class:reckoning={m.kind === 'reckoning'} class:loss={m.kind === 'reckoning' && !!game.endingData?.loss} class:sunday={m.kind === 'sermon' || m.kind === 'reveal'} class:scandal={m.kind === 'news' && m.scandal} class:blessing={m.kind === 'news' && !m.scandal}>
       {#if m.kind === 'welcome'}
         <div class="kicker">Non-Prophet</div>
         <h2>You have a calling.</h2>
@@ -315,15 +334,23 @@
           <b>no energy timers, no ads, and will never sell Grace, souls, or cash</b>. Buying your way to heaven
           would defeat the entire joke.
         </p>
-        <p>
-          In the full release, we ask once here to <b>plant a seed of $0.99</b>. Since you're playing the
-          friends web preview, it's <b>$0.00 today</b> — and planting a symbolic seed unlocks the
-          <b>Megachurch Neon Halo</b> (20% slower Doves/Drones + bigger hitbox), the <b>1× / 2× Speed toggle</b>,
-          and your official Stewardship Thank-You Note.
-        </p>
+        {#if billingMode === 'preview'}
+          <p>
+            In the full store, we ask once here to <b>plant a seed of $0.99</b>. In this web preview, it's
+            <b>$0.00 today</b> — unlocking the <b>Megachurch Neon Halo</b> (20% slower Doves/Drones + bigger hitbox),
+            the <b>1× / 2× Speed toggle</b>, and your official Stewardship Thank-You Note.
+          </p>
+        {:else}
+          <p>
+            If you're enjoying the ride, you can plant a one-time <b>$0.99 seed</b> for the
+            <b>Megachurch Neon Halo</b> (20% slower Doves/Drones + bigger hitbox) — or explore the Blessings Store any time.
+          </p>
+        {/if}
         <div class="actions">
           <button onclick={() => game.passCollectionPlate()}>Pass the plate along</button>
-          <button class="primary" onclick={() => game.plantSeedPreview()}>Plant a $0.99 seed (Free)</button>
+          <button class="primary" onclick={onPlantSeed}>
+            {billingMode === 'preview' ? 'Plant a $0.99 seed (Free)' : 'Plant a $0.99 seed'}
+          </button>
         </div>
 
       {:else if m.kind === 'reckoning'}

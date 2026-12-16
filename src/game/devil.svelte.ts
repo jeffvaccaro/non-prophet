@@ -191,9 +191,22 @@ class DevilGame {
   private whisperAccum = 0;
   private sinceSave = 0;
 
+  private lifecycleBound = false;
+
   constructor() {
     this.load();
     game.onSpeedChange((ratio) => this.rescaleSpeed(ratio));
+    this.bindLifecycle();
+  }
+
+  private bindLifecycle() {
+    if (this.lifecycleBound || typeof window === 'undefined') return;
+    this.lifecycleBound = true;
+    const onHide = () => {
+      if (this.s.active && this.s.target) this.save();
+    };
+    document.addEventListener('visibilitychange', () => document.hidden && onHide());
+    window.addEventListener('pagehide', onHide);
   }
 
   private save() {
@@ -382,6 +395,7 @@ class DevilGame {
     this.s.owned[u.id] = n + 1;
     sound.buy();
     if (n === 0) this.log(`🔱 Deployed ${u.icon} ${u.name}. ${u.truth}`, 'devil');
+    this.save();
   }
 
   strikeCost(strike: ExodusStrike): number {
@@ -422,6 +436,7 @@ class DevilGame {
 
     if (s.temptation >= 100) this.finish('devil_takeover', 'temptation');
     else if (s.heat >= 100) this.finish('devil_takeover', 'heat');
+    else this.save();
     return { claimed };
   }
 
@@ -483,6 +498,7 @@ class DevilGame {
     sound.plate('big');
     this.log(`⚡ Intercepted a prayer wave! +${influence} Influence · −6 Faith · +Temptation.`, 'devil');
     if (s.temptation >= 100) this.finish('devil_takeover', 'temptation');
+    else this.save();
     return { influence, text: `⚡ +${influence} inf · −6 faith!` };
   }
 
@@ -550,6 +566,7 @@ class DevilGame {
       return;
     }
     s.modal = { kind: 'result', title: d.title, text: opt.result, summary };
+    this.save();
   }
 
   closeModal() {

@@ -1,7 +1,8 @@
 const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
 
 export function fmt(n: number, decimals = 1): string {
-  if (!isFinite(n)) return '∞';
+  if (Number.isNaN(n)) return '0';
+  if (!isFinite(n)) return n < 0 ? '-∞' : '∞';
   const neg = n < 0;
   n = Math.abs(n);
   if (n < 1000) return (neg ? '-' : '') + (Number.isInteger(n) ? n.toString() : n.toFixed(decimals));
@@ -14,14 +15,16 @@ export function fmt(n: number, decimals = 1): string {
 }
 
 export function money(n: number): string {
+  if (!Number.isFinite(n)) return '$0';
   if (Math.abs(n) < 1000) return (n < 0 ? '-$' : '$') + Math.abs(n).toFixed(n % 1 === 0 ? 0 : 2);
   return (n < 0 ? '-$' : '$') + fmt(Math.abs(n));
 }
 
 export function whole(n: number): string {
-  return n < 1000 ? Math.floor(n).toString() : fmt(n);
+  if (!Number.isFinite(n)) return '0';
+  return Math.abs(n) < 1000 ? Math.trunc(n).toString() : fmt(n);
 }
 
 export function pct(n: number): string {
-  return Math.round(n) + '%';
+  return (Number.isFinite(n) ? Math.round(n) : 0) + '%';
 }
