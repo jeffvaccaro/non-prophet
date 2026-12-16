@@ -35,6 +35,9 @@
   const hall = $derived((s.ended, loadHall()));
   const endingTitle = (id: string) => ENDINGS.find((e) => e.id === id)?.title ?? id;
   const isLossEnding = (id: string) => Boolean(ENDINGS.find((e) => e.id === id)?.loss);
+  const collectibleEndings = ENDINGS.filter((e) => e.id !== 'overlord' && e.id !== 'redeemed');
+  const discoveredIds = $derived(new Set(hall.map((h) => h.ending)));
+  const discoveredCount = $derived(collectibleEndings.filter((e) => discoveredIds.has(e.id)).length);
 
   let newName = $state('');
   let copiedAt = $state<number | null>(null);
@@ -139,9 +142,9 @@
   </div>
 
   <div class="card">
-    <div class="k">Oratory</div>
+    <div class="k">Charisma</div>
     <div class="v">{tierName} <span class="truth">· {Math.round(s.oratory)}%</span></div>
-    <div class="truth">{tierNote} Practise at the pulpit and on Sundays; train with the night class, the coach, the prompter. Let the staff do all the talking and it rusts.</div>
+    <div class="truth">{tierNote} Preach, deliver messages, or train with the night class, coach &amp; prompter. Let staff do all the talking and it rusts.</div>
     <div class="truth">Right now: word of mouth ×{st.oratoryMult.toFixed(2)} · {(st.oratoryPerSec - st.oratoryRust) * 60 >= 0 ? '+' : ''}{((st.oratoryPerSec - st.oratoryRust) * 60).toFixed(1)}%/yr net{#if s.oratory < 20} · people are quietly leaving because of the preaching{/if}.</div>
     {#if s.bestBoomTaps > 0 || s.taps > 0}
       <div class="truth">Records: {s.taps.toLocaleString()} preaches{#if s.bestCps > 0} · peak {s.bestCps}/s{/if}{#if s.bestBoomTaps > 0} · Soul Boom PB {s.bestBoomTaps} taps ({(s.bestBoomTaps / 20).toFixed(1)}/s, {whole(s.bestBoomSouls)} souls){/if}.</div>
@@ -154,7 +157,7 @@
       <div style="flex:1">
         <div class="v">{earnedGrace} Grace · ×{st.graceMult.toFixed(2)} income &amp; growth{#if earnedGrace > 0} <span class="truth">· {s.grace} to spend</span>{/if}</div>
         {#if game.canRepent}
-          <div class="truth">Ask forgiveness now to claim <b>+{pendingGrace} Grace</b> (→ ×{nextGraceMult.toFixed(2)} income &amp; growth, plus {pendingGrace} to spend on permanent Spiritual Gifts).</div>
+          <div class="truth">Rebrand now for <b>+{pendingGrace} Grace</b> (→ ×{nextGraceMult.toFixed(2)} income &amp; growth, faster Charisma, <b>50% off</b> venues you've already reached, plus {pendingGrace} to spend on permanent Spiritual Gifts).</div>
         {:else}
           <div class="truth">🔒 Reach a congregation of 50 to unlock Ask forgiveness (prestige).</div>
         {/if}
@@ -246,6 +249,19 @@
     {:else}
       <div class="truth">🔒 Finish a life as <b>The Fraud</b>, <b>The Indictment</b>, or <b>Hostile Takeover</b> (or unlock the <b>24K Gold Pitchfork</b> in Blessings) to play as the Adversary.</div>
     {/if}
+  </div>
+
+  <div class="card">
+    <div class="k">Endings Discovered · {discoveredCount} / {collectibleEndings.length}</div>
+    <div class="truth">Every career writes a different Final Audit. Permanent Spiritual Gifts carry across lives to help you chase the rare ones.</div>
+    <div class="trophies">
+      {#each collectibleEndings as end}
+        {@const got = discoveredIds.has(end.id)}
+        <span class="trophy" class:got class:loss={end.loss} title={got ? end.title : 'Undiscovered ending'}>
+          {got ? (end.loss ? '⚠️' : '🏆') : '🔒'} {got ? end.title : '???'}
+        </span>
+      {/each}
+    </div>
   </div>
 
   {#if hall.length}
@@ -347,6 +363,32 @@
     border-radius: 999px;
     padding: 4px 10px;
     font-size: 0.8rem;
+  }
+  .trophies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .trophy {
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--muted);
+    opacity: 0.72;
+  }
+  .trophy.got {
+    opacity: 1;
+    color: var(--gold);
+    border-color: rgba(227, 179, 65, 0.45);
+    background: rgba(227, 179, 65, 0.1);
+  }
+  .trophy.got.loss {
+    color: #ff9c8e;
+    border-color: rgba(224, 86, 75, 0.45);
+    background: rgba(224, 86, 75, 0.1);
   }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
   .green { color: var(--green); }

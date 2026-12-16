@@ -45,7 +45,7 @@
   const shrinkReason = $derived.by(() => {
     if (congNet >= -0.005) return '';
     if (s.faith < 45) return 'low faith';
-    if (s.oratory < 20) return 'low oratory';
+    if (s.oratory < 20) return 'low charisma';
     if (s.buzz <= -2) return 'cold room';
     return 'need outreach';
   });
@@ -198,8 +198,8 @@
       </div>
     {/if}
     {#if game.oratoryUnlocked}
-      <div class="bar oratory" title="Oratory: how well you preach. Practise, or let it rust.">
-        Oratory {pct(s.oratory)}
+      <div class="bar oratory" title="Charisma: how well you command the room. Preach, deliver sermons, or train — let staff do all the talking and it rusts.">
+        Charisma {pct(s.oratory)}
         <div class="track"><div class="fill" style:width="{s.oratory}%"></div></div>
       </div>
     {/if}

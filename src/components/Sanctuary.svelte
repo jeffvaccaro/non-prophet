@@ -150,6 +150,28 @@
         <stop offset="0" stop-color="#3c4959" />
         <stop offset="1" stop-color="#1a212b" />
       </linearGradient>
+      <linearGradient id="suvPaint" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#353946" />
+        <stop offset="0.45" stop-color="#1b1d24" />
+        <stop offset="1" stop-color="#0e0f14" />
+      </linearGradient>
+      <linearGradient id="doveBody" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fffaf0" />
+        <stop offset="0.65" stop-color="#f3e6cc" />
+        <stop offset="1" stop-color="#d8be8f" />
+      </linearGradient>
+      <radialGradient id="droneHalo" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#ffe58f" stop-opacity="0.65" />
+        <stop offset="1" stop-color="#e3b341" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="baitHalo" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#ff5a47" stop-opacity="0.48" />
+        <stop offset="1" stop-color="#7a1612" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="trench" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#cfb489" />
+        <stop offset="1" stop-color="#8e724b" />
+      </linearGradient>
     </defs>
 
     <!-- Painted vintage revival-poster backdrop -->
@@ -428,33 +450,50 @@
           <circle cx="0" cy="0" r={cosmetics.has('halo-neon') ? 29 : 22} fill="transparent" />
           <g transform="scale({dir} 1)">
             {#if flyer.elite}
-              <!-- Sleek gilded Art Deco broadcast quad-drone (fast, 3× reward!) -->
-              <line x1="-22" y1="0" x2="-9" y2="0" stroke="#fae094" stroke-width="1.3" opacity="0.65" stroke-dasharray="4 3" />
-              <!-- spinning top rotors -->
-              <line x1="-15" y1="-6.5" x2="-5" y2="-6.5" stroke={CREAM} stroke-width="1.3" class="rotor" />
-              <line x1="5" y1="-6.5" x2="15" y2="-6.5" stroke={CREAM} stroke-width="1.3" class="rotor" />
-              <line x1="-10" y1="-6.5" x2="-8" y2="-2" stroke={INK} stroke-width="1.2" />
-              <line x1="10" y1="-6.5" x2="8" y2="-2" stroke={INK} stroke-width="1.2" />
-              <!-- gilded Art Deco chassis + camera pod -->
-              <path d="M-11,-2 L-6,-4.5 H7 L12,-1 L9,3.5 H-8 Z" fill="url(#brass)" stroke={INK} stroke-width="1" />
-              <circle cx="8" cy="0.2" r="2.2" fill="#232c38" stroke={CREAM} stroke-width="0.6" />
-              <circle cx="8.5" cy="-0.2" r="0.8" fill="#fff2b0" class="sparkle" />
-              <!-- dangling gold donation pouch -->
-              <path d="M-2,3.5 L-4,9 Q0,11 4,9 L2,3.5 Z" fill="#fae094" stroke={INK} stroke-width="0.7" />
+              <!-- Polished Art Deco Elite Broadcast Quad-Drone (3× jackpot!) -->
+              <circle cx="0" cy="0" r="19" fill="url(#droneHalo)" />
+              <!-- Shimmering golden speed-ribbon contrail -->
+              <path d="M-34,1 Q-22,-2 -10,0" stroke="#fae094" stroke-width="2" fill="none" opacity="0.55" stroke-linecap="round" />
+              <path d="M-28,4 Q-19,2 -10,2" stroke="#fff3c4" stroke-width="1" fill="none" opacity="0.4" stroke-dasharray="3 3" />
+              <!-- Downward spotlight scan cone -->
+              <polygon points="4,3 14,18 -4,18" fill="#fae094" opacity="0.18" />
+              <!-- Spinning rotor discs with motion blur -->
+              <ellipse cx="-10" cy="-6.8" rx="6.5" ry="1.4" fill="#fff7dc" opacity="0.7" class="rotor" />
+              <ellipse cx="10" cy="-6.8" rx="6.5" ry="1.4" fill="#fff7dc" opacity="0.7" class="rotor" />
+              <line x1="-10" y1="-6.8" x2="-7.5" y2="-2" stroke={INK} stroke-width="1.3" />
+              <line x1="10" y1="-6.8" x2="7.5" y2="-2" stroke={INK} stroke-width="1.3" />
+              <!-- Gilded sculpted Art Deco fuselage + camera turret -->
+              <path d="M-12,-2 L-6,-5.2 H7.5 L13,-1 L9.5,3.8 H-8.5 Z" fill="url(#brass)" stroke={INK} stroke-width="1" />
+              <path d="M-6,-4.2 H7 L10.5,-1.5 H-9.5 Z" fill="#fff3c4" opacity="0.45" />
+              <circle cx="8.2" cy="0.3" r="2.6" fill="#18222e" stroke={CREAM} stroke-width="0.65" />
+              <circle cx="8.9" cy="-0.4" r="0.9" fill="#fff8d6" class="sparkle" />
+              <!-- Live recording beacon -->
+              <circle cx="-6" cy="-1.2" r="1.1" fill="#ff4d3d" class="sparkle" />
+              <!-- Dangling gold donation vault pouch -->
+              <path d="M-2.5,3.8 L-4.8,9.8 Q0,12 4.8,9.8 L2.5,3.8 Z" fill="url(#carGold)" stroke={INK} stroke-width="0.75" />
+              <text x="0" y="9.2" text-anchor="middle" font-size="4.8" font-weight="bold" fill={INK}>$</text>
             {:else}
-              <!-- Illustrated Vintage Golden Carrier Dove with flapping wings & sealed offering envelope -->
-              <!-- back wing -->
-              <path d="M-2,-2 C-6,-13 4,-16 7,-5 Z" fill="#d9c6a3" stroke={INK} stroke-width="0.8" class="wing back" />
-              <!-- sculpted dove body & tail -->
-              <path d="M-14,1 L-7,-1 C-4,-4 5,-4 10,-1 C12,0 13,2 10,3.5 C4,5.5 -4,5 -9,3 L-15,4 Z" fill={CREAM} stroke={INK} stroke-width="0.9" />
-              <!-- head, eye, gold beak + tiny sealed envelope -->
-              <circle cx="10" cy="-1.5" r="3" fill={CREAM} stroke={INK} stroke-width="0.8" />
-              <circle cx="11" cy="-2" r="0.7" fill={INK} />
-              <polygon points="12.5,-1.8 16,-0.8 12.5,0.2" fill={GOLD} stroke={INK} stroke-width="0.5" />
-              <rect x="13" y="0" width="7" height="5" rx="0.6" transform="rotate(10 15 2)" fill="#fae094" stroke={INK} stroke-width="0.6" />
-              <path d="M13.5,0.5 L16.5,3 L19.5,1" fill="none" stroke={CRIMSON} stroke-width="0.6" />
-              <!-- front flapping wing -->
-              <path d="M-4,-1 C-10,-12 2,-15 6,-2 Z" fill={CREAM} stroke={INK} stroke-width="0.85" class="wing" />
+              <!-- Polished Art Deco Golden Carrier Dove with luminous aura & sealed offering -->
+              <circle cx="0" cy="-1" r="16" fill="url(#droneHalo)" opacity="0.65" />
+              <!-- Sparkle trail -->
+              <circle cx="-19" cy="1" r="1.1" fill="#fae094" opacity="0.75" />
+              <circle cx="-25" cy="-1.5" r="0.8" fill="#fff7dc" opacity="0.55" />
+              <!-- Back sculpted wing -->
+              <path d="M-2,-2 C-7,-14 5,-17 8,-5 Z" fill="#d9c298" stroke={INK} stroke-width="0.8" class="wing back" />
+              <!-- Sculpted dove body & fanned tail -->
+              <path d="M-15,0.5 L-7.5,-1.2 C-4,-4.5 5.5,-4.5 10.5,-1.2 C12.5,0 13.5,2.2 10.5,3.8 C4.5,6 -4,5.4 -9.5,3.2 L-16,4.6 L-13,1.8 Z" fill="url(#doveBody)" stroke={INK} stroke-width="0.9" />
+              <path d="M-5,2.2 Q2,4 8,1.8" fill="none" stroke="#c8ab75" stroke-width="0.7" opacity="0.7" />
+              <!-- Head, eye, golden halo glint & beak -->
+              <circle cx="10.2" cy="-1.8" r="3.2" fill="url(#doveBody)" stroke={INK} stroke-width="0.8" />
+              <ellipse cx="10.2" cy="-6.2" rx="3.2" ry="0.9" fill="none" stroke={GOLD} stroke-width="0.9" opacity="0.9" />
+              <circle cx="11.2" cy="-2.2" r="0.75" fill={INK} />
+              <polygon points="12.8,-2.1 16.5,-1 12.8,0.1" fill={GOLD} stroke={INK} stroke-width="0.55" />
+              <!-- Wax-sealed gold envelope in beak -->
+              <rect x="13.2" y="0" width="7.8" height="5.4" rx="0.8" transform="rotate(10 15 2)" fill="url(#carGold)" stroke={INK} stroke-width="0.65" />
+              <path d="M13.8,0.6 L17.1,3.3 L20.2,1.1" fill="none" stroke={CRIMSON} stroke-width="0.7" />
+              <!-- Front flapping wing with feather detail -->
+              <path d="M-4,-1 C-11,-13 2,-16 6.5,-2 Z" fill="url(#doveBody)" stroke={INK} stroke-width="0.85" class="wing" />
+              <path d="M-4,-4 L2,-9 M-2,-2.5 L4,-6.5" stroke="#c8ab75" stroke-width="0.6" opacity="0.7" class="wing" />
             {/if}
           </g>
         </g>
@@ -471,8 +510,11 @@
         <polygon points="31,-1.5 64,-5 64,7 31,4.5" fill="url(#headlight)" />
         <!-- Pulsing gold VIP highlight -->
         <ellipse cx="0" cy="-2" rx="37" ry="15" fill="none" stroke={GOLD} stroke-width="1" class="ring" />
-        <!-- Modern luxury VIP SUV body (obsidian black metallic + sculpted beltline) -->
-        <path d="M-31,4.5 V-3.5 L-28,-12.5 C-27,-14 -24,-14.5 -20,-14.5 H11 C15,-14.5 17.5,-12.5 21,-6.5 L30.5,-5 C32.5,-4.6 33.5,-2.5 33.5,0.5 V4.5 C33.5,6 32,6.5 30,6.5 H-29 C-30.5,6.5 -31,5.8 -31,4.5 Z" fill="#1b1c22" stroke="#444854" stroke-width="0.9" />
+        <!-- Modern luxury VIP SUV body (metallic obsidian gradient + specular fender curve) -->
+        <path d="M-31,4.5 V-3.5 L-28,-12.5 C-27,-14 -24,-14.5 -20,-14.5 H11 C15,-14.5 17.5,-12.5 21,-6.5 L30.5,-5 C32.5,-4.6 33.5,-2.5 33.5,0.5 V4.5 C33.5,6 32,6.5 30,6.5 H-29 C-30.5,6.5 -31,5.8 -31,4.5 Z" fill="url(#suvPaint)" stroke="#62697a" stroke-width="0.95" />
+        <path d="M-24,-14.8 H10" stroke={GOLD} stroke-width="0.9" opacity="0.8" stroke-linecap="round" />
+        <!-- Crisp specular body sheen -->
+        <path d="M-28,-2.5 L28,-2.8" stroke="#9aa4ba" stroke-width="0.75" opacity="0.45" />
         <!-- Subtle glossy roof/hood highlight -->
         <path d="M-25,-13.6 H10.5 C13.5,-13.6 15.8,-11.8 18.8,-7 L-26.5,-7 Z" fill="#2b2e38" opacity="0.65" />
         <!-- Sleek dark-tinted greenhouse windows (flush pillarless look) -->
@@ -502,33 +544,41 @@
       </g>
     {:else if sceneEv?.kind === 'reporter'}
       <g class="ambush hot" style:animation-duration="{sceneEv.duration}s" onclick={tapSceneEv} role="button" tabindex="0" aria-label="Shoo away ambush reporter" onkeydown={key(tapSceneEv)}>
-        <ellipse cx="0" cy="5.5" rx="7.5" ry="2" fill={INK} opacity="0.4" />
-        <ellipse cx="0" cy="-6" rx="20" ry="18" fill="none" stroke="#ff6a3d" stroke-width="1.1" class="ring" />
-        <!-- legs -->
-        <path d="M-2.5,0 v4.5 M2.5,0 v4.5" stroke={INK} stroke-width="1.9" stroke-linecap="round" />
-        <!-- trench coat + collar -->
-        <path d="M-6,-12 C-5.5,-14 5.5,-14 6,-12 L7.5,1 H-7.5 Z" fill="#b89b72" stroke={INK} stroke-width="0.9" />
-        <line x1="-6.5" y1="-5" x2="6.5" y2="-5" stroke={SEPIA} stroke-width="1.2" />
-        <!-- head + press fedora -->
-        <circle cx="0" cy="-16.8" r="3.6" fill="#e9cfae" stroke={INK} stroke-width="0.8" />
-        <path d="M-5.8,-19.2 h11.6 l-1.5,-3.2 h-8.6 Z" fill={SEPIA} stroke={INK} stroke-width="0.75" />
-        <rect x="-3.4" y="-21.4" width="3" height="1.8" fill={CREAM} />
-        <!-- vintage flashbulb camera + starburst flash -->
-        <rect x="-11.5" y="-14.5" width="7.5" height="5.2" rx="1" fill="#231c17" stroke={CREAM} stroke-width="0.5" />
-        <circle cx="-11.5" cy="-12" r="1.6" fill="#5a728a" />
-        <path d="M-12,-17 l1.2,-4 l1.2,4 l4,1.2 l-4,1.2 l-1.2,4 l-1.2,-4 l-4,-1.2 Z" fill="#fff2b0" class="flash" />
+        <!-- Ground shadow + pulsing alert ring -->
+        <ellipse cx="0" cy="5.5" rx="8.5" ry="2.4" fill={INK} opacity="0.48" />
+        <ellipse cx="0" cy="-6" rx="22" ry="19" fill="url(#baitHalo)" opacity="0.55" />
+        <ellipse cx="0" cy="-6" rx="21" ry="18" fill="none" stroke="#ff6a3d" stroke-width="1.2" class="ring" />
+        <!-- Legs & shoes -->
+        <path d="M-2.6,0 v4.6 M2.6,0 v4.6" stroke={INK} stroke-width="2" stroke-linecap="round" />
+        <!-- Illustrated belted trench coat + lapels + press badge -->
+        <path d="M-6.4,-12.2 C-5.8,-14.4 5.8,-14.4 6.4,-12.2 L8,1.2 H-8 Z" fill="url(#trench)" stroke={INK} stroke-width="0.95" />
+        <polygon points="-2.4,-13.5 2.4,-13.5 0,-7.5" fill="#2b211c" />
+        <line x1="-6.8" y1="-4.8" x2="6.8" y2="-4.8" stroke={SEPIA} stroke-width="1.3" />
+        <rect x="-1.4" y="-5.6" width="2.8" height="1.7" rx="0.4" fill={GOLD} stroke={INK} stroke-width="0.4" />
+        <!-- Head + vintage press fedora with PRESS card -->
+        <circle cx="0" cy="-17" r="3.8" fill="#eccfb0" stroke={INK} stroke-width="0.85" />
+        <path d="M-6.2,-19.4 h12.4 l-1.6,-3.4 h-9.2 Z" fill={SEPIA} stroke={INK} stroke-width="0.8" />
+        <rect x="-3.8" y="-21.7" width="3.8" height="2" rx="0.3" fill="#fff8e8" stroke={INK} stroke-width="0.4" />
+        <!-- Pro telephoto camera + blinding flashburst -->
+        <rect x="-12.5" y="-14.8" width="8.5" height="5.8" rx="1.2" fill="#1e1916" stroke={CREAM} stroke-width="0.6" />
+        <circle cx="-12.5" cy="-12" r="2" fill="#4f6b85" stroke="#a6c4de" stroke-width="0.5" />
+        <path d="M-12.5,-17.5 l1.5,-5 l1.5,5 l5,1.5 l-5,1.5 l-1.5,5 l-1.5,-5 l-5,-1.5 Z" fill="#fff6c4" class="flash" />
       </g>
     {:else if sceneEv?.kind === 'bait'}
       <g class="bait hot" class:rev={sceneEv.reverse} style:animation-duration="{sceneEv.duration}s" onclick={tapSceneEv} role="button" tabindex="0" aria-label="Suspicious smoky envelope" onkeydown={key(tapSceneEv)}>
+        <ellipse cx="0" cy="0" rx="28" ry="15" fill="url(#baitHalo)" />
         <ellipse cx="0" cy="0" rx="26" ry="13" fill="none" stroke="#e0564b" stroke-width="1.1" class="ring" />
-        <!-- curling dark plum smoke -->
-        <path d="M-18,-2 q-8,-5 -14,1" stroke="#5a2622" stroke-width="2" fill="none" opacity="0.7" />
-        <path d="M-15,4 q-9,4 -16,-1" stroke={INK} stroke-width="1.8" fill="none" opacity="0.6" />
-        <!-- obsidian envelope with crimson flap & pitchfork wax seal -->
-        <rect x="-16" y="-9.5" width="32" height="19" rx="2" fill="#261418" stroke="#e0564b" stroke-width="1.2" />
-        <path d="M-15.5,-9 L0,1.5 L15.5,-9" fill="#3b191f" stroke="#ff7a59" stroke-width="0.85" />
-        <circle cx="0" cy="1.2" r="4.4" fill="#a82315" stroke="#ff8e6b" stroke-width="0.7" />
-        <path d="M0,4 V-1.5 M-2,-2.2 V-0.4 Q0,1 2,-0.4 V-2.2" stroke={GOLD} stroke-width="0.85" fill="none" stroke-linecap="round" />
+        <!-- Curling plum-crimson smoke wisps + ember flecks -->
+        <path d="M-18,-2 q-8,-6 -15,1" stroke="#6e2824" stroke-width="2.2" fill="none" opacity="0.78" stroke-linecap="round" />
+        <path d="M-15,4 q-9,5 -17,-1" stroke={INK} stroke-width="1.8" fill="none" opacity="0.65" stroke-linecap="round" />
+        <circle cx="-25" cy="-4" r="1" fill="#ff7a59" opacity="0.8" />
+        <circle cx="-22" cy="5.5" r="0.8" fill={GOLD} opacity="0.7" />
+        <!-- Beveled obsidian envelope with gilded corners & glowing wax pitchfork seal -->
+        <rect x="-16.5" y="-10" width="33" height="20" rx="2.4" fill="#211116" stroke="#ff6a57" stroke-width="1.2" />
+        <path d="M-16,-9.5 L0,1.8 L16,-9.5" fill="#3a1720" stroke="#ff8e6b" stroke-width="0.9" />
+        <path d="M-16,9.5 L-6,1 M16,9.5 L6,1" stroke="#5a262c" stroke-width="0.7" />
+        <circle cx="0" cy="1.4" r="4.8" fill="#b32416" stroke="#ffb08f" stroke-width="0.75" />
+        <path d="M0,4.2 V-1.6 M-2.1,-2.4 V-0.4 Q0,1.1 2.1,-0.4 V-2.4" stroke={GOLD} stroke-width="0.9" fill="none" stroke-linecap="round" />
       </g>
     {/if}
 

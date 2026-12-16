@@ -14,10 +14,20 @@
     toasts = toasts.filter((x) => x.id !== id);
   };
 
-  function push(kind: Kind, icon: string, title: string, body: string, ms = 5000) {
+  function push(kind: Kind, icon: string, title: string, body: string, ms = 4200) {
     const id = nextId++;
+    // Keep at most 2 toasts on screen; when a 2nd arrives, accelerate the older one so bursts clear quickly.
+    if (toasts.length >= 1) {
+      const keep = toasts[toasts.length - 1];
+      for (const old of toasts.slice(0, -1)) clearTimeout(old.timer);
+      clearTimeout(keep.timer);
+      const fastMs = 1500;
+      keep.ms = fastMs;
+      keep.timer = setTimeout(() => dismiss(keep.id), fastMs);
+      toasts = [keep];
+    }
     const timer = setTimeout(() => dismiss(id), ms);
-    toasts = [...toasts.slice(-2), { id, kind, icon, title, body, ms, timer }];
+    toasts = [...toasts, { id, kind, icon, title, body, ms, timer }];
   }
 
   /** Turn a raw Mail line into icon / title / body. Mail stays verbose; toasts stay tidy. */
@@ -109,7 +119,7 @@
     width: min(420px, calc(100% - 20px));
     display: flex;
     flex-direction: column-reverse;
-    gap: 8px;
+    gap: 6px;
     z-index: 20;
     pointer-events: none;
   }
@@ -118,12 +128,12 @@
     position: relative;
     overflow: hidden;
     display: grid;
-    grid-template-columns: 28px 1fr;
-    gap: 10px;
+    grid-template-columns: 24px 1fr;
+    gap: 8px;
     align-items: start;
     text-align: left;
     width: 100%;
-    padding: 10px 14px 12px 12px;
+    padding: 8px 12px 10px 10px;
     border-radius: 12px;
     border: 1px solid rgba(227, 179, 65, 0.18);
     background: linear-gradient(180deg, rgba(42, 35, 29, 0.98), rgba(31, 26, 22, 0.98));

@@ -235,9 +235,9 @@
         {@const gain = Math.max(1, game.graceOnRepent())}
         {@const nextMult = 1 + (Math.max(game.s.graceEarned, game.s.grace) + gain) * GRACE_BONUS}
         <p>
-          You'll receive <b>+{gain} Grace</b> (bringing you to <b>×{nextMult.toFixed(2)}</b> income and growth, plus
-          <b>{gain}</b> to spend on permanent Spiritual Gifts) and a loyal remnant follows you. Your church, cash, and
-          buildings reset. Your age and Souls Saved do not.
+          You'll receive <b>+{gain} Grace</b> (bringing you to <b>×{nextMult.toFixed(2)}</b> income &amp; growth, faster Charisma,
+          <b>50% off</b> venues you've already reached, plus <b>{gain}</b> to spend on permanent Spiritual Gifts) and a loyal remnant follows you. Your venue, cash, and
+          items reset. Your age, Charisma, and Souls Saved do not.
         </p>
         <div class="actions">
           {#if !m.forced}<button onclick={() => game.closeModal()}>Not yet</button>{/if}

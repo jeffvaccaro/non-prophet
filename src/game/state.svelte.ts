@@ -517,10 +517,27 @@ class Game {
   s = $state<State>(fresh());
   stats = $derived(computeStats(this.s));
   speed = $state(1);
+  private speedListeners: ((ratio: number) => void)[] = [];
+  onSpeedChange(fn: (ratio: number) => void) {
+    this.speedListeners.push(fn);
+  }
   toggleFastSpeed() {
     if (!cosmetics.has('keepsake-thankyou')) return;
-    this.speed = this.speed === 2 ? 1 : 2;
+    const prev = this.speed;
+    const next = prev === 2 ? 1 : 2;
+    this.speed = next;
+    const ratio = next / prev;
+    const s = this.s;
+    if (s.flyer && s.flyer.until > s.ageSeconds) {
+      s.flyer.until = s.ageSeconds + (s.flyer.until - s.ageSeconds) * ratio;
+      s.plateUntil = s.flyer.until;
+    }
+    if (s.sceneEvent && s.sceneEvent.until > s.ageSeconds) {
+      s.sceneEvent.until = s.ageSeconds + (s.sceneEvent.until - s.ageSeconds) * ratio;
+    }
+    for (const fn of this.speedListeners) fn(ratio);
   }
+  private sermonNotified = false;
   get boomDuration(): number {
     return BOOM_SECONDS + (cosmetics.has('halo-crown') ? 5 : 0);
   }
@@ -803,7 +820,10 @@ class Game {
     }
     if (s.ageSeconds >= s.nextDilemmaAt) return this.openDilemma();
     if (s.ageSeconds >= s.nextEventAt && !st.booming) return this.fireEvent();
-    if (this.sermonsUnlocked && s.ageSeconds - s.lastSermonAt >= SERMON_IDLE_SECONDS && !st.booming) return this.openSermon();
+    if (this.sermonReady && !this.sermonNotified) {
+      this.sermonNotified = true;
+      sound.inbox();
+    }
     if (this.mailUnlocked && s.ageSeconds >= s.nextLeakAt) this.leak();
   }
 
@@ -845,19 +865,24 @@ class Game {
     return BUILDING_TIERS[this.s.buildingTier + 1] ?? null;
   }
 
+  buildingCost(tier: BuildingTier): number {
+    const prevBest = this.s.deeds?.maxTier ?? 0;
+    return tier.tier <= prevBest ? Math.round(tier.cost * 0.5) : tier.cost;
+  }
+
   canUpgradeBuilding(): boolean {
     const next = this.nextBuilding;
     if (!next || this.s.ended) return false;
     if (this.s.congregation < next.minCongregation) return false;
     if (next.minOratory && this.s.oratory < next.minOratory) return false;
     if (next.minOwned && (this.s.owned[next.minOwned[0]] ?? 0) < next.minOwned[1]) return false;
-    return this.s.cash >= next.cost;
+    return this.s.cash >= this.buildingCost(next);
   }
 
   upgradeBuilding() {
     const next = this.nextBuilding;
     if (!next || !this.canUpgradeBuilding()) return;
-    this.s.cash -= next.cost;
+    this.s.cash -= this.buildingCost(next);
     this.s.buildingTier = next.tier;
     this.s.deeds.maxTier = Math.max(this.s.deeds.maxTier, next.tier);
     this.checkUnlocks();
@@ -865,6 +890,23 @@ class Game {
     sound.buy();
     sound.blessing();
     this.post(`🏛️ Ribbon cutting! ${this.s.churchName} moved up to ${next.name}. ${next.blurb}`);
+  }
+
+  get sermonProgress(): number {
+    if (!this.sermonsUnlocked) return 0;
+    const tapPct = (this.s.tapsSinceSermon / TAPS_PER_SERMON) * 100;
+    const timePct = ((this.s.ageSeconds - this.s.lastSermonAt) / SERMON_IDLE_SECONDS) * 100;
+    return Math.max(0, Math.min(100, Math.max(tapPct, timePct)));
+  }
+
+  get sermonReady(): boolean {
+    return this.sermonsUnlocked && !this.s.ended && !this.s.modal && this.sermonProgress >= 100;
+  }
+
+  deliverSermon() {
+    if (!this.sermonReady) return;
+    this.sermonNotified = false;
+    this.openSermon();
   }
 
   private checkChapter() {
@@ -1037,7 +1079,7 @@ class Game {
     const kind = pick(pool);
     const duration = kind === 'reporter' ? 7 + Math.random() * 2.5 : kind === 'bait' ? 6.5 + Math.random() * 4.5 : 7.5 + Math.random() * 3;
     const reverse = Math.random() < 0.5;
-    s.sceneEvent = { kind, until: s.ageSeconds + duration, duration, reverse };
+    s.sceneEvent = { kind, until: s.ageSeconds + duration * this.speed, duration, reverse };
     if (kind === 'donor') this.post('🚘 A blacked-out luxury SUV just pulled up to the curb. Tap it in the scene!');
     else if (kind === 'reporter') this.post('🔥 Ambush reporter on the steps! Tap them in the scene before they get the shot.');
   }
@@ -1221,7 +1263,10 @@ class Game {
       }
       if (s.boomSouls > s.bestBoomSouls) s.bestBoomSouls = s.boomSouls;
     }
-    if (this.sermonsUnlocked && s.tapsSinceSermon >= TAPS_PER_SERMON && !this.stats.booming) this.openSermon();
+    if (this.sermonReady && !this.sermonNotified) {
+      this.sermonNotified = true;
+      sound.inbox();
+    }
     return r;
   }
 
@@ -1237,7 +1282,8 @@ class Game {
     s.cash += cash;
     s.lifetimeCash += cash;
     s.faith = clamp(s.faith + (manual ? 1.5 : 0.08), 0, 100);
-    if (manual) s.oratory = clamp(s.oratory + 0.008 * (cosmetics.has('theme-stained') ? 1.15 : 1) * Math.max(0.12, Math.pow(1 - s.oratory / 105, 1.4)), 0, 100);
+    const graceCharisma = Math.min(2.5, 1 + (st.graceMult - 1) * 0.5);
+    if (manual) s.oratory = clamp(s.oratory + 0.008 * graceCharisma * (cosmetics.has('theme-stained') ? 1.15 : 1) * Math.max(0.12, Math.pow(1 - s.oratory / 105, 1.4)), 0, 100);
     return { souls, cash };
   }
 
@@ -1315,7 +1361,8 @@ class Game {
 
     // Sundays are practice. Flops teach the most, if you survive them.
     const headRoom = Math.max(0.12, Math.pow(1 - s.oratory / 105, 1.4));
-    s.oratory = clamp(s.oratory + (quality === 'flop' ? 1.2 : quality === 'hit' ? 0.5 : 0.9) * (cosmetics.has('theme-stained') ? 1.15 : 1) * headRoom, 0, 100);
+    const graceCharisma = Math.min(2.5, 1 + (st.graceMult - 1) * 0.5);
+    s.oratory = clamp(s.oratory + (quality === 'flop' ? 1.2 : quality === 'hit' ? 0.5 : 0.9) * graceCharisma * (cosmetics.has('theme-stained') ? 1.15 : 1) * headRoom, 0, 100);
     s.lastQuality = quality;
     s.lastSundayAt = s.ageSeconds;
     s.buzz = clamp(quality === 'hit' ? s.buzz + 1 : quality === 'flop' ? s.buzz - 1 : s.buzz * 0.5, -3, 3);
@@ -1750,7 +1797,7 @@ class Game {
     ]);
 
     if (cosmetics.has('halo-neon')) duration *= 1.2;
-    const until = s.ageSeconds + duration;
+    const until = s.ageSeconds + duration * this.speed;
     s.plateUntil = until;
     s.flyer = { id: s.flyerSeq++, elite, x0, y0, cx, cy, x1, y1, path, easing, dir, duration, until };
     s.nextPlateAt = s.ageSeconds + (32 + Math.random() * 34) * (has(s, 'secondplate') ? 0.5 : 1);
@@ -1850,7 +1897,7 @@ class Game {
     if (opt.oratory) {
       s.oratory = clamp(s.oratory + opt.oratory * Math.max(0.2, 1 - s.oratory / 115), 0, 100);
     }
-    const extra = opt.oratory ? `+${opt.oratory.toFixed(1)} oratory` : '';
+    const extra = opt.oratory ? `+${opt.oratory.toFixed(1)} charisma` : '';
     const note = [summary, extra].filter(Boolean).join(' · ');
     msg.resolved = opt.result + (note ? ` (${note})` : '');
     this.post(`${msg.from} — ${msg.resolved}`, 'letter', msg.from, false);

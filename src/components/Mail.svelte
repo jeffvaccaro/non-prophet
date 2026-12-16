@@ -65,7 +65,7 @@
 
   <div class="rep">
     <div class="k">What they're saying</div>
-    <div class="tier">{tier[1]} <span class="pct">· oratory {Math.round(s.oratory)}%</span></div>
+    <div class="tier">{tier[1]} <span class="pct">· charisma {Math.round(s.oratory)}%</span></div>
     <div class="line">{tier[2]}</div>
     <div class="line">{lastSunday}</div>
     <div class="line">{mood}</div>

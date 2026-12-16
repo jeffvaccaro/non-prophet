@@ -117,7 +117,7 @@ export const COSMETICS: CosmeticItem[] = [
     name: 'Midnight Stained Glass',
     icon: '🔷',
     priceLabel: '$1.99',
-    perk: 'Faith decays 15% slower + +15% Oratory practice gain.',
+    perk: 'Faith decays 15% slower + +15% Charisma practice gain.',
     blurb: 'Deep cathedral sapphire & gilded trim.',
     truth: 'Makes the strip mall feel vaguely European — and holds the room longer.',
   },

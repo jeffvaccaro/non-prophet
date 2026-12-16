@@ -193,6 +193,7 @@ class DevilGame {
 
   constructor() {
     this.load();
+    game.onSpeedChange((ratio) => this.rescaleSpeed(ratio));
   }
 
   private save() {
@@ -424,12 +425,23 @@ class DevilGame {
     return { claimed };
   }
 
+  /** Keep real-time CSS animations synced if player toggles 1× / 2× mid-flight. */
+  rescaleSpeed(ratio: number) {
+    const s = this.s;
+    if (s.prayerOrb && s.prayerOrb.until > s.ageSeconds) {
+      s.prayerOrb.until = s.ageSeconds + (s.prayerOrb.until - s.ageSeconds) * ratio;
+    }
+    if (s.pastorCallout && s.pastorCallout.until > s.ageSeconds) {
+      s.pastorCallout.until = s.ageSeconds + (s.pastorCallout.until - s.ageSeconds) * ratio;
+    }
+  }
+
   private showCallout(text: string, tone: 'gold' | 'crimson' = 'gold') {
     this.s.pastorCallout = {
       id: this.s.calloutSeq++,
       text,
       tone,
-      until: this.s.ageSeconds + 3.6,
+      until: this.s.ageSeconds + 3.6 * game.speed,
     };
   }
 
@@ -450,7 +462,7 @@ class DevilGame {
       id: s.orbSeq++,
       path: `M ${x0.toFixed(1)} ${y0.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`,
       duration,
-      until: s.ageSeconds + duration,
+      until: s.ageSeconds + duration * game.speed,
       heal,
     };
     s.nextOrbAt = s.ageSeconds + 32 + Math.random() * 22;

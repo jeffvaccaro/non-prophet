@@ -10,14 +10,14 @@ export const CHAPTERS: ChapterInfo[] = [
   {
     num: 2,
     title: 'Word Gets Out',
-    nextHint: 'Reach 28 members (or 4 Folding Chairs) to unlock Oratory, Staff & your Inbox.',
+    nextHint: 'Reach 28 members (or 4 Folding Chairs) to unlock Charisma, Staff & your Inbox.',
     toast: '📖 Chapter II: Word Gets Out — Outreach, Heat, and Weekly Gatherings unlocked!',
   },
   {
     num: 3,
     title: 'Finding Your Voice',
     nextHint: 'Reach 40 members or upgrade to a Chapel to unlock Spend, Board, Blessings & Swoopers.',
-    toast: '📖 Chapter III: Finding Your Voice — Oratory, Staff & Training, and your Inbox unlocked!',
+    toast: '📖 Chapter III: Finding Your Voice — Charisma, Staff & Training, and your Inbox unlocked!',
   },
   {
     num: 4,
@@ -502,7 +502,7 @@ export const ITEMS: Item[] = [
     name: 'Lobby Coffee Bar',
     icon: '☕',
     blurb: 'Fellowship begins in the foyer.',
-    truth: '"HeBrews." The espresso machine cost more than the youth van. Nobody goes back to Folgers.',
+    truth: '"Awake & Anointed." The espresso machine cost more than the youth van. Nobody goes back to Folgers.',
     baseCost: 750,
     growth: 1.35,
     effects: { faithRegen: 0.06, attraction: 0.18 },

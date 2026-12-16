@@ -1,6 +1,6 @@
 <script lang="ts">
   import { EMPTY_ROOM_SECONDS, FORECLOSURE_SECONDS, game, TAKEOVER_SECONDS } from '../game/state.svelte';
-  import { BOOM_MULT, TAPS_PER_SERMON } from '../game/content';
+  import { BOOM_MULT, SERMON_IDLE_SECONDS, TAPS_PER_SERMON } from '../game/content';
   import { fmt } from '../game/format';
 
   let floats = $state<{ id: number; x: number; y: number; text: string; staff?: boolean; bad?: boolean }[]>([]);
@@ -43,7 +43,8 @@
     lastAuto = n;
   });
 
-  const progress = $derived((game.s.tapsSinceSermon / TAPS_PER_SERMON) * 100);
+  const progress = $derived(game.sermonProgress);
+  const sermonSecsLeft = $derived(Math.max(0, Math.ceil(SERMON_IDLE_SECONDS - (game.s.ageSeconds - game.s.lastSermonAt))));
   const st = $derived(game.stats);
   const s = $derived(game.s);
   const pev = $derived(s.pulpitEvent && st.pulpitEventLeft > 0 ? s.pulpitEvent : null);
@@ -114,10 +115,14 @@
       <span>{pev.text}</span>
       <div class="boom-track"><div style:width="{(st.pulpitEventLeft / pev.duration) * 100}%"></div></div>
     </div>
+  {:else if game.sermonReady}
+    <button type="button" class="sermon-ready" onclick={() => game.deliverSermon()}>
+      📣 Weekly Message Ready — Deliver Sermon!
+    </button>
   {:else}
     <div class="hint">
       {#if game.sermonsUnlocked}
-        next sermon in {TAPS_PER_SERMON - s.tapsSinceSermon} taps{#if s.bestBoomTaps > 0} · boom PB {s.bestBoomTaps}{/if}
+        next message in {Math.max(1, TAPS_PER_SERMON - s.tapsSinceSermon)} taps or {sermonSecsLeft}s{#if s.bestBoomTaps > 0} · boom PB {s.bestBoomTaps}{/if}
       {:else}
         tap Preach to build faith &amp; fill the plate · set out Folding Chairs to grow
       {/if}
@@ -227,6 +232,24 @@
   .boom-track div {
     height: 100%;
     background: #fff;
+  }
+  .sermon-ready {
+    display: inline-block;
+    margin-top: 7px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #1a1206;
+    background: linear-gradient(180deg, #fae094, #d49b2c);
+    border: 1px solid #ffe9aa;
+    box-shadow: 0 0 18px rgba(227, 179, 65, 0.45);
+    animation: sermonGlow 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes sermonGlow {
+    from { transform: scale(1); box-shadow: 0 0 12px rgba(227, 179, 65, 0.35); }
+    to { transform: scale(1.03); box-shadow: 0 0 22px rgba(250, 224, 148, 0.7); }
   }
   .boom .preach {
     animation: boomBtn 0.4s ease-in-out infinite alternate;

@@ -32,7 +32,7 @@
     if (e.soulsPerSec) out.push(`+${e.soulsPerSec} souls/s`);
     if (e.cashPerSec) out.push(`+$${e.cashPerSec}/s`);
     if (e.autoTaps) out.push(`${e.autoTaps} preaches/s each`);
-    if (e.oratoryPerSec) out.push(`+${(e.oratoryPerSec * 60).toFixed(1)} oratory/yr${e.oratoryCap ? ` (up to ${e.oratoryCap}%)` : ''}`);
+    if (e.oratoryPerSec) out.push(`+${(e.oratoryPerSec * 60).toFixed(1)} charisma/yr${e.oratoryCap ? ` (up to ${e.oratoryCap}%)` : ''}`);
     if (e.incomeMult) out.push(`×${e.incomeMult} income`);
     if (e.upkeep) out.push(`−$${e.upkeep}/s upkeep`);
     if (e.heatPerSec && e.heatPerSec > 0) out.push('+heat/s');
@@ -89,7 +89,9 @@
       {@const oratOk = !nextBldg.minOratory || game.s.oratory >= nextBldg.minOratory}
       {@const ownHave = nextBldg.minOwned ? (game.s.owned[nextBldg.minOwned[0]] ?? 0) : 0}
       {@const ownOk = !nextBldg.minOwned || ownHave >= nextBldg.minOwned[1]}
-      {@const cashOk = game.s.cash >= nextBldg.cost}
+      {@const nextCost = game.buildingCost(nextBldg)}
+      {@const discounted = nextCost < nextBldg.cost}
+      {@const cashOk = game.s.cash >= nextCost}
       <div class="venue-next">
         <div class="venue-next-info">
           <div class="venue-next-title">Next: {nextBldg.icon} {nextBldg.name}</div>
@@ -105,13 +107,13 @@
               <span class="req" class:ok={ownOk}>{ownOk ? '✓' : '○'} {ownHave}/{nextBldg.minOwned[1]} {reqOwnedItem?.name ?? nextBldg.minOwned[0]}</span>
             {/if}
             {#if nextBldg.minOratory}
-              <span class="req" class:ok={oratOk}>{oratOk ? '✓' : '○'} {Math.floor(game.s.oratory)}/{nextBldg.minOratory}% Oratory</span>
+              <span class="req" class:ok={oratOk}>{oratOk ? '✓' : '○'} {Math.floor(game.s.oratory)}/{nextBldg.minOratory}% Charisma</span>
             {/if}
-            <span class="req" class:ok={cashOk}>{cashOk ? '✓' : '○'} {money(nextBldg.cost)}</span>
+            <span class="req" class:ok={cashOk}>{cashOk ? '✓' : '○'} {money(nextCost)}{#if discounted} (50% rebrand){/if}</span>
           </div>
         </div>
         <button class="buy venue-btn" disabled={!canMoveUp} onclick={() => game.upgradeBuilding()}>
-          Move up<br /><small>{money(nextBldg.cost)}</small>
+          Move up<br /><small>{money(nextCost)}</small>
         </button>
       </div>
       {#if game.stats.capacityCapped}
