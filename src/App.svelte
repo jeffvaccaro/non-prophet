@@ -71,7 +71,7 @@
         {#if game.pastorTabUnlocked}
           <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>
         {/if}
-        <button onclick={() => confirm('Start over completely? This cannot be undone.') && game.wipe()}>Reset</button>
+        <button onclick={() => game.requestReset()}>Reset</button>
       </span>
     </footer>
   </div>
@@ -102,6 +102,11 @@
         <span class="rate" style:color={game.stats.net < 0 ? 'var(--red)' : 'var(--green)'}>{game.stats.net >= 0 ? '+' : ''}{money(game.stats.net)}/s</span>
         {#if game.stats.autoTaps > 0}
           <span class="staff">staff {game.stats.autoTaps < 10 ? game.stats.autoTaps.toFixed(1) : Math.round(game.stats.autoTaps)}/s</span>
+        {/if}
+        {#if !pulpitVisible && game.sermonReady}
+          <button type="button" class="mini-msg" onclick={() => game.deliverSermon()}>
+            📣 Message!
+          </button>
         {/if}
         {#if !pulpitVisible}
           <button
@@ -161,7 +166,7 @@
         {#if game.pastorTabUnlocked}
           <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>
         {/if}
-        <button onclick={() => confirm('Start over completely? This cannot be undone.') && game.wipe()}>Reset</button>
+        <button onclick={() => game.requestReset()}>Reset</button>
       </span>
     </footer>
   </div>
@@ -247,6 +252,20 @@
     background: linear-gradient(180deg, #f0c552, #b8862a);
     color: #1a1206;
     border-color: #d9a83a;
+  }
+  .mini-msg {
+    margin-left: auto;
+    padding: 4px 10px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fae094, #d49b2c);
+    color: #1a1206;
+    border: 1px solid #ffe9aa;
+    box-shadow: 0 0 12px rgba(227, 179, 65, 0.45);
+  }
+  .mini-msg + .mini-preach {
+    margin-left: 4px;
   }
   .mini-preach.hotmic {
     background: linear-gradient(180deg, #ff6a3d, #a82315);

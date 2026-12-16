@@ -298,6 +298,15 @@
           <button class="primary" onclick={() => game.closeModal()}>Back to work</button>
         </div>
 
+      {:else if m.kind === 'confirm'}
+        <div class="kicker">{m.danger ? '⚠️ Warning' : 'A quiet moment'}</div>
+        <h2>{m.title}</h2>
+        <p>{m.text}</p>
+        <div class="actions">
+          <button onclick={() => game.closeModal()}>Cancel</button>
+          <button class={m.danger ? 'crimson-btn' : 'primary'} onclick={() => game.confirmModalAction()}>{m.confirmLabel}</button>
+        </div>
+
       {:else if m.kind === 'plate_pitch'}
         <div class="kicker">Year 10 · Special Offering</div>
         <h2>The Collection Plate Comes Around.</h2>

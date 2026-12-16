@@ -245,7 +245,7 @@
               aria-label="Intercept prayer wave before it heals target Faith"
               style:offset-path={`path("${orb.path}")`}
               style:animation-duration="{orb.duration}s"
-              onclick={onTapOrb}
+              onpointerdown={onTapOrb}
               onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onTapOrb(e)}
             >
               <circle r={cosmetics.has('halo-neon') ? 26 : 21} fill="transparent" />

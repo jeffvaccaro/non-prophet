@@ -19,12 +19,37 @@ export interface BoardRow {
   scandals: number;
   otherSide?: boolean;
   blessed?: boolean;
+  roomCode?: string;
   at: number;
   isYou?: boolean;
 }
 
 const DEVICE_KEY = 'non-prophet-device';
 const HALL_KEY = 'non-prophet-hall';
+const ROOM_KEY = 'non-prophet-room';
+
+export function normalizeRoomCode(raw: string): string {
+  return raw.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
+}
+
+export function getRoomCode(): string {
+  try {
+    return normalizeRoomCode(localStorage.getItem(ROOM_KEY) ?? '');
+  } catch {
+    return '';
+  }
+}
+
+export function setRoomCode(raw: string): string {
+  const code = normalizeRoomCode(raw);
+  try {
+    if (code) localStorage.setItem(ROOM_KEY, code);
+    else localStorage.removeItem(ROOM_KEY);
+  } catch {
+    // ignore
+  }
+  return code;
+}
 
 export function getDeviceId(): string {
   try {
@@ -255,9 +280,14 @@ function supabaseHeaders(extra: Record<string, string> = {}): Record<string, str
   return h;
 }
 
-export async function fetchLeaderboard(cat: BoardCategory, period: BoardPeriod): Promise<{ rows: BoardRow[]; remote: boolean }> {
+export async function fetchLeaderboard(
+  cat: BoardCategory,
+  period: BoardPeriod,
+  roomCode = ''
+): Promise<{ rows: BoardRow[]; remote: boolean }> {
   const local = loadLocalRows();
   const dev = getDeviceId();
+  const room = normalizeRoomCode(roomCode);
 
   if (SUPABASE_URL && SUPABASE_ANON) {
     try {
@@ -273,6 +303,7 @@ export async function fetchLeaderboard(cat: BoardCategory, period: BoardPeriod):
       if (period === 'weekly') filters.push(`created_at=gte.${new Date(Date.now() - 7 * DAY).toISOString()}`);
       if (cat === 'crash') filters.push('ending=in.(indicted,foreclosed,takeover,abandoned)');
       if (cat === 'devils') filters.push('other_side=eq.true');
+      if (room) filters.push(`room_code=eq.${encodeURIComponent(room)}`);
       const res = await fetch(`${SUPABASE_URL}/rest/v1/leaderboard?select=*&${filters.join('&')}`, {
         headers: supabaseHeaders(),
       });
@@ -293,6 +324,7 @@ export async function fetchLeaderboard(cat: BoardCategory, period: BoardPeriod):
           scandals: Number(d.scandals ?? 0),
           otherSide: Boolean(d.other_side),
           blessed: Boolean(d.blessed),
+          roomCode: d.room_code ? String(d.room_code) : undefined,
           at: new Date(String(d.created_at ?? Date.now())).getTime(),
           isYou: String(d.device_id ?? '') === dev,
         }));
@@ -303,7 +335,7 @@ export async function fetchLeaderboard(cat: BoardCategory, period: BoardPeriod):
     }
   } else if (WORKER_API) {
     try {
-      const res = await fetch(`${WORKER_API}/scores?board=${cat}&period=${period}`);
+      const res = await fetch(`${WORKER_API}/scores?board=${cat}&period=${period}${room ? `&room=${encodeURIComponent(room)}` : ''}`);
       if (res.ok) {
         const data = (await res.json()) as BoardRow[];
         return { rows: data.map((r) => ({ ...r, isYou: r.deviceId === dev })), remote: true };
@@ -313,11 +345,12 @@ export async function fetchLeaderboard(cat: BoardCategory, period: BoardPeriod):
     }
   }
 
-  return { rows: sortBoardRows([...local, ...SEED_ROWS], cat, period), remote: false };
+  return { rows: sortBoardRows(room ? local : [...local, ...SEED_ROWS], cat, period), remote: false };
 }
 
 export async function submitScore(entry: Omit<BoardRow, 'id' | 'isYou'>): Promise<void> {
   const deviceId = getDeviceId();
+  const room = normalizeRoomCode(entry.roomCode ?? getRoomCode());
   if (SUPABASE_URL && SUPABASE_ANON) {
     try {
       await fetch(`${SUPABASE_URL}/rest/v1/leaderboard`, {
@@ -340,6 +373,7 @@ export async function submitScore(entry: Omit<BoardRow, 'id' | 'isYou'>): Promis
           scandals: Math.round(entry.scandals),
           other_side: Boolean(entry.otherSide),
           blessed: Boolean(entry.blessed),
+          room_code: room || null,
         }),
       });
     } catch {
@@ -375,11 +409,12 @@ export function buildShareText(entry: {
   const title = end?.title ?? entry.ending;
   const icon = entry.otherSide ? '🔱' : end?.loss ? '🚨' : entry.ending === 'realdeal' || entry.ending === 'saint' ? '😇' : '⛪';
   const fmtN = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
+  const room = getRoomCode();
   return [
     `${icon} Non-Prophet — ${entry.name} of ${entry.church}`,
     `Ending: ${title} (Year ${entry.years})${entry.otherSide ? ' [The Other Side]' : ''}`,
     `✨ ${fmtN(entry.souls)} "saved" · 💚 ${Math.round(entry.lives).toLocaleString()} lives changed · 🔥 ${Math.round(entry.harmed).toLocaleString()} harmed`,
     `💰 $${fmtN(entry.personal)} kept personally`,
-    `Play: https://jeffvaccaro.github.io/non-prophet/`,
+    `Play: https://jeffvaccaro.github.io/non-prophet/${room ? `?room=${room}` : ''}`,
   ].join('\n');
 }

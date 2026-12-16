@@ -11,6 +11,31 @@
   let sfxOrgan = $state(sound.prefs.organ);
   let sfxBells = $state(sound.prefs.bells);
   let buySound = $state<BuySoundId>(sound.prefs.buySound);
+  let backupMsg = $state('');
+  let importOpen = $state(false);
+  let importText = $state('');
+
+  async function copyBackup() {
+    const code = game.exportSaveCode();
+    try {
+      await navigator.clipboard.writeText(code);
+      backupMsg = '✓ Backup copied to clipboard!';
+    } catch {
+      prompt('Copy your Non-Prophet backup code:', code);
+      backupMsg = 'Backup ready.';
+    }
+    setTimeout(() => (backupMsg = ''), 2500);
+  }
+
+  function applyImport() {
+    const res = game.importSaveCode(importText);
+    backupMsg = res.ok ? '✓ Save restored! Reloading…' : `⚠️ ${res.msg}`;
+    if (res.ok) {
+      importText = '';
+      importOpen = false;
+      setTimeout(() => location.reload(), 650);
+    }
+  }
 
   function syncAudio() {
     sound.setPrefs({ muted, volume: volume / 100, clicks: sfxClicks, organ: sfxOrgan, bells: sfxBells, buySound });
@@ -109,6 +134,20 @@
                   <button type="button" class:on={buySound === opt.id} onclick={() => pickBuySound(opt.id)}>{opt.label}</button>
                 {/each}
               </div>
+            </div>
+            <div class="ap-buy">
+              <span>Save backup</span>
+              <div class="ap-pills">
+                <button type="button" onclick={copyBackup}>📋 Export</button>
+                <button type="button" class:on={importOpen} onclick={() => (importOpen = !importOpen)}>📥 Import</button>
+              </div>
+              {#if importOpen}
+                <div class="ap-imp">
+                  <input bind:value={importText} placeholder="Paste NP1:… code" />
+                  <button type="button" disabled={!importText.trim()} onclick={applyImport}>Restore</button>
+                </div>
+              {/if}
+              {#if backupMsg}<div class="ap-msg">{backupMsg}</div>{/if}
             </div>
           </div>
         {/if}
@@ -332,6 +371,31 @@
     border-color: var(--gold-dim);
     color: var(--gold);
     background: rgba(227, 179, 65, 0.1);
+  }
+  .ap-imp {
+    display: flex;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .ap-imp input {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 6px;
+    font: inherit;
+    font-size: 0.7rem;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+  }
+  .ap-imp button {
+    padding: 4px 7px;
+    font-size: 0.7rem;
+    border-radius: 5px;
+  }
+  .ap-msg {
+    font-size: 0.68rem;
+    color: var(--gold);
   }
   .souls-row {
     display: flex;

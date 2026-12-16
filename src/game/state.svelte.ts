@@ -35,7 +35,7 @@ import {
 } from './content';
 import { sound } from './sound';
 import { cosmetics } from './cosmetics.svelte';
-import { submitScore } from './leaderboard';
+import { getRoomCode, setRoomCode, submitScore } from './leaderboard';
 import { ui } from './ui.svelte';
 import type { BuildingTier, ChapterInfo, Comeback, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
 
@@ -77,6 +77,7 @@ export type Modal =
   | { kind: 'comeback' }
   | { kind: 'reckoning' }
   | { kind: 'plate_pitch' }
+  | { kind: 'confirm'; action: 'retire' | 'reset'; title: string; text: string; confirmLabel: string; danger?: boolean }
   | { kind: 'offline'; cash: number; members: number; souls: number; letters: number; seconds: number; capHours: number; boosted: boolean };
 
 export interface Mail {
@@ -560,6 +561,11 @@ class Game {
     // No URL-based reset: a stale `?reset` in a reloaded tab once wiped a 35-year run.
     // The footer's Reset button (with confirmation) is the only way to erase a save.
     this.speed = Number(params.get('speed')) || 1;
+    const inviteRoom = params.get('room');
+    if (inviteRoom) {
+      const code = setRoomCode(inviteRoom);
+      if (code) setTimeout(() => this.post(`👥 Joined Private Group Leaderboard: ${code}. Open Pastor → Board to see your group!`), 500);
+    }
     this.load();
     this.lastTick = performance.now();
     this.timer = setInterval(() => this.frame(), 100);
@@ -586,6 +592,55 @@ class Game {
   save() {
     this.s.lastSaved = Date.now();
     localStorage.setItem(SAVE_KEY, JSON.stringify(this.s));
+  }
+
+  /** Export full profile (Pastor save, Hall of Pastors, Blessings, Group Code) as a portable backup string. */
+  exportSaveCode(): string {
+    this.save();
+    const payload = {
+      v: 1,
+      save: this.s,
+      hall: loadHall(),
+      cosmetics: localStorage.getItem('non-prophet-cosmetics'),
+      otherSide: localStorage.getItem(OTHER_SIDE_KEY),
+      room: getRoomCode(),
+    };
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return 'NP1:' + btoa(bin);
+  }
+
+  /** Restore a previously exported NP1 backup string safely. */
+  importSaveCode(raw: string): { ok: boolean; msg: string } {
+    try {
+      const trimmed = raw.trim();
+      if (!trimmed.startsWith('NP1:')) return { ok: false, msg: 'Invalid code (must start with NP1:).' };
+      const bin = atob(trimmed.slice(4));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const parsed = JSON.parse(new TextDecoder().decode(bytes)) as {
+        v?: number;
+        save?: Partial<State>;
+        hall?: HallEntry[];
+        cosmetics?: string | null;
+        otherSide?: string | null;
+        room?: string;
+      };
+      if (!parsed.save || typeof parsed.save.version !== 'number') {
+        return { ok: false, msg: 'Backup code is missing save data.' };
+      }
+      localStorage.setItem(SAVE_KEY, JSON.stringify(parsed.save));
+      if (Array.isArray(parsed.hall)) localStorage.setItem(HALL_KEY, JSON.stringify(parsed.hall.slice(0, 20)));
+      if (typeof parsed.cosmetics === 'string') localStorage.setItem('non-prophet-cosmetics', parsed.cosmetics);
+      if (parsed.otherSide === '1') localStorage.setItem(OTHER_SIDE_KEY, '1');
+      if (parsed.room) setRoomCode(parsed.room);
+      this.load();
+      this.save();
+      return { ok: true, msg: 'Save restored!' };
+    } catch {
+      return { ok: false, msg: 'Could not read that backup code.' };
+    }
   }
 
   private load() {
@@ -888,7 +943,7 @@ class Game {
     this.checkUnlocks();
     this.checkChapter();
     sound.buy();
-    sound.blessing();
+    sound.ribbonCut();
     this.post(`🏛️ Ribbon cutting! ${this.s.churchName} moved up to ${next.name}. ${next.blurb}`);
   }
 
@@ -1964,6 +2019,37 @@ class Game {
 
   get canRetire(): boolean {
     return !this.s.ended && this.stats.year >= RETIRE_YEAR;
+  }
+
+  requestRetire() {
+    if (!this.canRetire || this.s.modal) return;
+    this.s.modal = {
+      kind: 'confirm',
+      action: 'retire',
+      title: 'Step down from the pulpit?',
+      text: 'Retiring ends this career now and brings you before The Gatekeeper for The Final Audit. Your Spiritual Gifts carry into the next life.',
+      confirmLabel: 'Retire & face the Audit',
+    };
+  }
+
+  requestReset() {
+    if (this.s.modal) return;
+    this.s.modal = {
+      kind: 'confirm',
+      action: 'reset',
+      title: 'Start over completely?',
+      text: 'This wipes your current Pastor save back to Year 1 in the Strip-Mall Storefront. Tip: export a Backup Code in Settings (🔊) first if you want to keep it.',
+      confirmLabel: 'Erase & start fresh',
+      danger: true,
+    };
+  }
+
+  confirmModalAction() {
+    const m = this.s.modal;
+    if (!m || m.kind !== 'confirm') return;
+    this.s.modal = null;
+    if (m.action === 'retire') this.retire();
+    else if (m.action === 'reset') this.wipe();
   }
 
   retire() {

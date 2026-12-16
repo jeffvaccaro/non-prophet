@@ -19,6 +19,7 @@ create table if not exists public.leaderboard (
   scandals integer not null default 0 check (scandals between 0 and 50),
   other_side boolean not null default false,
   blessed boolean not null default false,
+  room_code text check (room_code is null or char_length(room_code) <= 24),
   created_at timestamptz not null default now()
 );
 
@@ -28,6 +29,7 @@ create index if not exists idx_lb_lost on public.leaderboard (souls_lost desc);
 create index if not exists idx_lb_personal on public.leaderboard (personal desc);
 create index if not exists idx_lb_lives on public.leaderboard (lives desc);
 create index if not exists idx_lb_years on public.leaderboard (years asc);
+create index if not exists idx_leaderboard_room_code on public.leaderboard (room_code) where room_code is not null;
 
 alter table public.leaderboard enable row level security;
 

@@ -483,6 +483,38 @@ class SoundEngine {
     }
   }
 
+  /** Joyful venue ribbon-cutting fanfare + warm sanctuary applause swell. */
+  ribbonCut() {
+    this.blessing();
+    if (!this.prefs.bells) return;
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.master) return;
+    // Soft bandpass-filtered crowd cheer / applause swell (~1.4s)
+    const dur = 1.45;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      last = (last + 0.06 * w) / 1.06;
+      const env = Math.sin(Math.min(1, i / (len * 0.22)) * (Math.PI / 2)) * Math.pow(1 - i / len, 1.3);
+      ch[i] = last * env * 2.8;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1350;
+    bp.Q.value = 0.85;
+    const g = ctx.createGain();
+    g.gain.value = 0.22;
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.master);
+    src.start(ctx.currentTime + 0.12);
+  }
+
   /** Gentle sanctuary handbell for a new Pastor's Inbox letter. */
   inbox() {
     if (!this.prefs.bells) return;

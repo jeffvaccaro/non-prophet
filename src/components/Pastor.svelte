@@ -227,7 +227,7 @@
     {#if game.canRetire}
       <div class="cutrow">
         <div class="truth" style="flex:1">You've put in the years. You can hand it off whenever you're ready and find out what it added up to.</div>
-        <button onclick={() => confirm('Retire from the pulpit? This ends the run and brings the Reckoning.') && game.retire()}>Retire</button>
+        <button onclick={() => game.requestRetire()}>Retire</button>
       </div>
     {:else}
       <div class="truth">🔒 Retirement opens in year {RETIRE_YEAR}. Until then, the pulpit is yours.</div>

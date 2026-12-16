@@ -5,7 +5,9 @@
   import {
     buildShareText,
     fetchLeaderboard,
+    getRoomCode,
     isRemoteLeaderboardConfigured,
+    setRoomCode,
     type BoardCategory,
     type BoardPeriod,
     type BoardRow,
@@ -23,6 +25,10 @@
 
   let cat = $state<BoardCategory>('saved');
   let period = $state<BoardPeriod>('weekly');
+  let roomCode = $state(getRoomCode());
+  let roomDraft = $state(getRoomCode());
+  let scope = $state<'global' | 'group'>(getRoomCode() ? 'group' : 'global');
+  let inviteCopied = $state(false);
   let rows = $state<BoardRow[]>([]);
   let remote = $state(false);
   let loading = $state(true);
@@ -30,10 +36,38 @@
 
   async function refresh() {
     loading = true;
-    const res = await fetchLeaderboard(cat, period);
+    const res = await fetchLeaderboard(cat, period, scope === 'group' ? roomCode : '');
     rows = res.rows;
     remote = res.remote;
     loading = false;
+  }
+
+  function joinRoom() {
+    const clean = setRoomCode(roomDraft);
+    roomCode = clean;
+    roomDraft = clean;
+    scope = clean ? 'group' : 'global';
+    void refresh();
+  }
+
+  function leaveRoom() {
+    setRoomCode('');
+    roomCode = '';
+    roomDraft = '';
+    scope = 'global';
+    void refresh();
+  }
+
+  async function copyInvite() {
+    if (!roomCode) return;
+    const url = `https://jeffvaccaro.github.io/non-prophet/?room=${roomCode}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      inviteCopied = true;
+      setTimeout(() => (inviteCopied = false), 2000);
+    } catch {
+      prompt('Share this Private Group invite link:', url);
+    }
   }
 
   onMount(() => {
@@ -41,9 +75,11 @@
   });
 
   $effect(() => {
-    // Re-fetch when category, period, or game-ended state changes.
+    // Re-fetch when category, period, scope, roomCode, or game-ended state changes.
     void cat;
     void period;
+    void scope;
+    void roomCode;
     void game.s.ended;
     void refresh();
   });
@@ -78,7 +114,7 @@
       <div class="b-kicker">Shared Leaderboard</div>
       <div class="b-status">
         {#if remote}
-          🌐 Global Live Board
+          {scope === 'group' && roomCode ? `👥 Private Group · ${roomCode}` : '🌐 Global Live Board'}
         {:else if isRemoteLeaderboardConfigured}
           ⚠️ Offline — showing local &amp; seeded board
         {:else}
@@ -90,6 +126,32 @@
       <button class:on={period === 'weekly'} onclick={() => (period = 'weekly')}>Weekly</button>
       <button class:on={period === 'alltime'} onclick={() => (period = 'alltime')}>All-Time</button>
     </div>
+  </div>
+
+  <!-- Private Group Leaderboard Bar -->
+  <div class="room-bar">
+    <div class="scope-pills">
+      <button class:on={scope === 'global'} onclick={() => (scope = 'global')}>🌐 Global</button>
+      <button class:on={scope === 'group'} disabled={!roomCode} onclick={() => (scope = 'group')}>
+        👥 Group{roomCode ? ` (${roomCode})` : ''}
+      </button>
+    </div>
+    {#if roomCode}
+      <div class="room-actions">
+        <button type="button" class="mini-act" onclick={copyInvite}>{inviteCopied ? '✓ Link copied!' : '🔗 Invite'}</button>
+        <button type="button" class="mini-act" onclick={leaveRoom}>Leave</button>
+      </div>
+    {:else}
+      <div class="room-form">
+        <input
+          bind:value={roomDraft}
+          placeholder="Group code (e.g. CREW)"
+          maxlength="16"
+          onkeydown={(e) => e.key === 'Enter' && joinRoom()}
+        />
+        <button type="button" class="mini-act" disabled={!roomDraft.trim()} onclick={joinRoom}>Join</button>
+      </div>
+    {/if}
   </div>
 
   <div class="cats">
@@ -182,6 +244,51 @@
     border-color: var(--gold-dim);
     color: var(--gold);
     background: rgba(227, 179, 65, 0.12);
+  }
+  .room-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 7px 10px;
+  }
+  .scope-pills,
+  .room-actions,
+  .room-form {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .scope-pills button,
+  .mini-act {
+    padding: 4px 8px;
+    font-size: 0.7rem;
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+  .scope-pills button.on {
+    border-color: var(--gold-dim);
+    color: var(--gold);
+    background: rgba(227, 179, 65, 0.12);
+    font-weight: 600;
+  }
+  .room-form input {
+    width: 142px;
+    padding: 4px 7px;
+    font: inherit;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
   }
   .cats {
     display: grid;
