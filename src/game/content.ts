@@ -731,6 +731,8 @@ export const SERMONS: Sermon[] = [
   { id: 'powerout', tone: 'wild', title: 'No Mic, No Slides', text: 'Unplugged', line: 'The breaker trips before the first hymn. You step down from the stage and just talk. Nobody checks the time once.', delta: { faith: 14, ledger: 8, loyaltyYears: 1, congregation: 4 } },
   { id: 'wrestling', tone: 'wild', title: 'Body-Slamming Doubt', text: 'Live Demonstration', line: 'A semi-pro wrestler in gold spandex suplexes a volunteer dressed as "LUKEWARM FAITH" onto a gym mat beside the lectern. Nobody knows what to do with their hands.', delta: { faith: 14, souls: 850, congregation: 10, heat: 5, ledger: -2 } },
   { id: 'rapvideo', tone: 'wild', title: 'The Music Video Premiere', text: 'Viral Outreach', line: 'You debut a four-minute hip-hop video shot in the parking lot with a rented Lamborghini. The choir does the hook. Your youth pastor produced the beat.', delta: { faith: 11, souls: 1200, cashSeconds: 40, heat: 9, ledger: -5 }, requires: { owned: 'youthpastor' } },
+  { id: 'tribute', tone: 'wild', title: 'Just a Tribute', text: 'Couldn\'t Remember the Greatest Sermon in the World', line: 'You toss the binder aside, grab an acoustic guitar, and preach the first thing that comes to your head. Honestly, it didn\'t even sound like the greatest sermon in the world — this is just a tribute.', delta: { faith: 16, souls: 1600, congregation: 14, cashSeconds: 65, ledger: 6 } },
+  { id: 'patientzero', tone: 'grift', title: 'Patient Zero', text: 'Devil on Your Shoulder, Right Under Your Halo', line: 'The stage spotlight hits your golden halo at the exact right angle—nobody in row one sees the devil perched comfortably on your shoulder underneath it, signing off on the love-gift invoice.', delta: { faith: 10, souls: 1400, cashSeconds: 110, temptation: 8, heat: 6, ledger: -10 }, requires: { temptationMin: 25 } },
 ];
 
 export const SUNDAY_OCCASIONS: SundayOccasion[] = [
@@ -1475,6 +1477,42 @@ export const DILEMMAS: Dilemma[] = [
         label: 'Keep the chairs in the overflow room where people sit on them',
         result: 'Staff looks disappointed for a day. That evening, twelve strangers sit in them for grief group and nobody charges admission.',
         delta: { ledger: 28, faith: 11, lives: 45, loyaltyYears: 4 },
+      },
+    ],
+  },
+
+  // ---- easter egg dilemmas ----
+  {
+    id: 'shiny_stranger',
+    title: 'The Shiny Stranger on the Highway',
+    text: 'Walking back down the long, lonesome frontage road behind the parking lot with your worship leader, a suspiciously shiny stranger in a very good suit steps into your path. "Preach the greatest sermon in the world," he says, "or I\'ll eat your whole Sunday attendance."',
+    options: [
+      {
+        label: 'You and Josh look at each other and each say, "Okay."',
+        result: 'You improvise pure transcendent acoustic lightning. The shiny stranger nods in stunned respect and vanishes in a puff of smoke. Five minutes later, neither of you can remember a single word you said.',
+        delta: { faith: 18, souls: 2500, congregation: 18, ledger: 12, temptation: -8 },
+      },
+      {
+        label: 'Hand him a VIP brochure and a $49.99 starter kit',
+        result: 'He laughs so hard two streetlights flicker out, flicks a gleaming gold coin onto the asphalt, and leaves his card in your pocket.',
+        delta: { cashSeconds: 260, temptation: 12, heat: 6, ledger: -12 },
+      },
+    ],
+  },
+  {
+    id: 'patient_zero_photo',
+    title: 'Under the Halo',
+    text: 'A candid high-res photo from Sunday\'s broadcast just hit 2 million views: the golden stage light crowns you with a radiant halo, while a glowing crimson exit sign right behind your shoulder looks uncannily like a tiny devil whispering in your ear.',
+    options: [
+      {
+        label: 'Lean into it — drop "Patient Zero" merch before noon',
+        result: 'Your branding team calls it "magnetic duality." By Tuesday, four rival founders across town are copying the exact pose. Hypocrisy is contagious, and you\'re Patient Zero.',
+        delta: { cashSeconds: 320, souls: 3200, congregation: 24, temptation: 10, heat: 10, ledger: -15 },
+      },
+      {
+        label: 'Laugh it off and donate the viral ad check to the pantry',
+        result: 'People love that you didn\'t take yourself too seriously. The facilities guy quietly moves the exit sign on Monday morning.',
+        delta: { ledger: 22, faith: 12, lives: 35, heat: -10, temptation: -6 },
       },
     ],
   },

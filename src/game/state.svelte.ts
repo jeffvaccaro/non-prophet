@@ -81,10 +81,33 @@ export const FORECLOSURE_SECONDS = 45;
 export const TAKEOVER_SECONDS = 30;
 export const EMPTY_ROOM_SECONDS = 30;
 
+export type BoardSlotKind = 'flop' | 'fine' | 'hit' | 'whammy' | 'miracle';
+
 export type Modal =
   | { kind: 'welcome' }
   | { kind: 'sermon'; ids: string[]; tell: string; offcuff: boolean; occasion?: string; vibe?: CrowdVibe }
-  | { kind: 'reveal'; title: string; text: string; sub: string; quality: Quality; stolen: boolean }
+  | {
+      kind: 'reveal';
+      sermonId: string;
+      tone: Tone;
+      title: string;
+      text: string;
+      sub: string;
+      quality: Quality;
+      miracle?: boolean;
+      stolen: boolean;
+      slots: BoardSlotKind[];
+      landedIdx: number;
+      spinSeq: number;
+      encoreCount: number;
+      maxEncores: number;
+      encoreMult: number;
+      whammyBusted?: boolean;
+      bankedCash: number;
+      bankedSouls: number;
+      bankedMembers: number;
+      easterEgg?: 'tribute' | 'patientzero';
+    }
   | { kind: 'dilemma'; id: string }
   | { kind: 'result'; title: string; text: string; sub?: string }
   | { kind: 'news'; id: string; title: string; text: string; scandal: boolean; summary: string }
@@ -1429,7 +1452,7 @@ class Game {
     while (s.recentSermons.length > 18) s.recentSermons.shift();
     const occ = this.pickOccasion();
     // Rarely, a face-down card: speak off the cuff. Veterans swing at it; rookies shouldn't.
-    const offcuff = Math.random() < (s.oratory >= 60 ? 0.1 : 0.05);
+    const offcuff = Math.random() < (s.oratory >= 50 ? 0.35 : 0.22);
     const vibe = this.computeCrowdVibe();
     s.modal = { kind: 'sermon', ids: picked.map((x) => x.id), tell: this.tell(), offcuff, occasion: occ?.id, vibe };
   }
@@ -1641,8 +1664,9 @@ class Game {
     // How it lands: skill, momentum, the room's appetite, occasion, freshness, and nerves.
     const base = 0.24 + (s.oratory / 100) * 0.5;
     const roll = base + s.buzz * 0.045 + this.moodBonus(sermon.tone) + occBonus + (fatigued ? -0.1 : 0) + bonus + (Math.random() - 0.5) * effVariance;
-    const quality: Quality = roll < 0.25 ? 'flop' : roll > 0.75 ? 'hit' : 'fine';
-    const scale = quality === 'flop' ? 0.5 : quality === 'hit' ? 1.5 : 1;
+    const miracle = roll > 0.94;
+    const quality: Quality = roll < 0.25 ? 'flop' : roll > 0.74 ? 'hit' : 'fine';
+    const scale = quality === 'flop' ? 0.5 : miracle ? 2.1 : quality === 'hit' ? 1.5 : 1;
 
     // Same sermon, different Sunday: outcomes wobble ±35%, then scale with delivery and occasion.
     // Costs (negative cash, harm) don't shrink on a flop; only the upside does.
@@ -1668,19 +1692,43 @@ class Game {
       d.faith = (d.faith ?? 0) - 4;
     } else if (quality === 'hit') {
       s.sermonHits++;
-      d.congregation = (d.congregation ?? 0) + Math.max(2, Math.round(s.congregation * 0.03 * congMult));
-      d.souls = (d.souls ?? 0) + st.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * 14 * soulsMult;
+      d.congregation = (d.congregation ?? 0) + Math.max(2, Math.round(s.congregation * (miracle ? 0.05 : 0.03) * congMult));
+      d.souls = (d.souls ?? 0) + st.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * (miracle ? 24 : 14) * soulsMult;
     }
+
+    // Track net positive sermon haul so "Press Your Luck — Encore!" can double it or risk it on a Whammy!
+    const beforeCash = s.cash;
+    const beforeSouls = s.souls;
+    const beforeCong = s.congregation;
     const summary = this.apply(d, true);
+    const bankedCash = Math.max(0, s.cash - beforeCash);
+    const bankedSouls = Math.max(0, s.souls - beforeSouls);
+    const bankedMembers = Math.max(0, s.congregation - beforeCong);
 
     s.recentTones.push(sermon.tone);
     while (s.recentTones.length > 2) s.recentTones.shift();
 
     // The Adversary's whammy: at high Temptation he can take a cut of a hit. You still got the room. He got a tithe.
     let stolen = false;
-    if (quality === 'hit' && s.temptation >= 30 && Math.random() < s.temptation / 250) {
+    if (quality === 'hit' && !miracle && s.temptation >= 30 && Math.random() < s.temptation / 250) {
       stolen = true;
       this.apply({ soulsPct: -0.03, temptation: 4 });
+    }
+
+    // Easter Egg special payoffs!
+    const easterEgg: 'tribute' | 'patientzero' | undefined =
+      sermon.id === 'tribute' ? 'tribute' : sermon.id === 'patientzero' ? 'patientzero' : undefined;
+    if (easterEgg === 'tribute' && quality === 'hit') {
+      const boomTag = 'preached a tribute to the greatest sermon in the world';
+      if (!s.deeds.choices.includes(boomTag)) s.deeds.choices.push(boomTag);
+      this.post('🤘 "This is just a tribute!" The shiny stranger nodded from the back row and vanished in a puff of smoke.', 'gossip', 'the sound booth');
+      this.triggerMiniBoom(10);
+    } else if (easterEgg === 'patientzero' && quality !== 'flop') {
+      const pzTag = 'became Patient Zero with a devil on your shoulder right under your halo';
+      if (!s.deeds.choices.includes(pzTag)) s.deeds.choices.push(pzTag);
+      this.post('😈 Four rival pastors across town copied your exact pitch word-for-word by Tuesday. Congrats — you\'re Patient Zero.', 'gossip', 'the grapevine');
+    } else if (miracle) {
+      this.triggerMiniBoom(10);
     }
 
     // Sundays are practice. Flops teach the most, if you survive them.
@@ -1691,16 +1739,154 @@ class Game {
     s.lastSundayAt = s.ageSeconds;
     s.buzz = clamp(quality === 'hit' ? s.buzz + 1 : quality === 'flop' ? s.buzz - 1 : s.buzz * 0.5, -3, 3);
 
-    const reaction = quality === 'flop' ? pick(FLOPS) : pick(REACTIONS[sermon.tone]);
+    const reaction = miracle
+      ? 'Absolute lightning in a bottle — the room is on its feet!'
+      : quality === 'flop'
+        ? pick(FLOPS)
+        : pick(REACTIONS[sermon.tone]);
     const pool = GOSSIP.filter((g) => g.quality === quality && (!g.tone || g.tone === sermon.tone));
     const toned = pool.filter((g) => g.tone === sermon.tone);
     const g = pick(toned.length && Math.random() < 0.6 ? toned : pool);
     this.post(g.text, 'gossip', g.from);
     if (stolen) this.post('A man in a very good suit left before the benediction. The back row went with him.', 'gossip', 'the ushers');
 
-    sound.organ(s.buildingTier, quality, sermon.tone, stolen);
+    // 5-tile "No Whammies!" Press Your Luck board layout
+    const slots: BoardSlotKind[] = ['flop', 'fine', 'hit', 'whammy', 'miracle'];
+    const landedIdx = stolen ? 3 : miracle ? 4 : quality === 'hit' ? 2 : quality === 'fine' ? 1 : 0;
     const sting = stolen ? ' Someone at the back smiled and left early. The back row followed.' : '';
-    s.modal = { kind: 'reveal', title: sermon.title, text: sermon.line, sub: `${reaction} ${summary}${sting}`.trim(), quality, stolen };
+
+    s.modal = {
+      kind: 'reveal',
+      sermonId: sermon.id,
+      tone: sermon.tone,
+      title: sermon.title,
+      text: sermon.line,
+      sub: `${reaction} ${summary}${sting}`.trim(),
+      quality,
+      miracle,
+      stolen,
+      slots,
+      landedIdx,
+      spinSeq: 1,
+      encoreCount: 0,
+      maxEncores: 3,
+      encoreMult: 1,
+      whammyBusted: false,
+      bankedCash,
+      bankedSouls,
+      bankedMembers,
+      easterEgg,
+    };
+  }
+
+  /** Called by Modal.svelte the exact instant the 1.1s "No Whammies!" board lands on its tile! */
+  commitRevealSound() {
+    const m = this.s.modal;
+    if (!m || m.kind !== 'reveal') return;
+    const tier = this.s.buildingTier;
+    if (m.whammyBusted) {
+      sound.whammy();
+      native.warning();
+    } else if (m.easterEgg === 'tribute' && m.quality === 'hit') {
+      sound.tributeHit(tier);
+      native.boom();
+    } else if (m.miracle || m.encoreCount >= 2) {
+      sound.miracle(tier);
+      native.boom();
+    } else {
+      sound.organ(tier, m.quality, m.tone, m.stolen);
+      if (m.quality === 'hit' && !m.stolen) native.success();
+    }
+  }
+
+  /** Press Your Luck — Go for an Encore! Double-or-nothing spin with rising Whammy tiles (up to 3×). */
+  pressYourLuckEncore() {
+    const s = this.s;
+    const m = s.modal;
+    if (!m || m.kind !== 'reveal' || m.whammyBusted || m.quality === 'flop' || m.encoreCount >= m.maxEncores) return;
+
+    const nextEncore = m.encoreCount + 1;
+    const boardConfigs: { slots: BoardSlotKind[]; mult: number; whammyChance: number }[] = [
+      { slots: ['fine', 'hit', 'whammy', 'hit', 'miracle'], mult: 2.0, whammyChance: 0.26 },
+      { slots: ['whammy', 'hit', 'miracle', 'whammy', 'hit'], mult: 3.5, whammyChance: 0.42 },
+      { slots: ['whammy', 'miracle', 'whammy', 'hit', 'whammy'], mult: 6.0, whammyChance: 0.58 },
+    ];
+    const cfg = boardConfigs[nextEncore - 1];
+    const whammyRisk = clamp(cfg.whammyChance - (s.oratory / 100) * 0.08 + (s.temptation >= 60 ? 0.05 : 0), 0.16, 0.72);
+    const busted = Math.random() < whammyRisk;
+
+    if (busted) {
+      const whammyIdxs = cfg.slots.map((k, i) => (k === 'whammy' ? i : -1)).filter((i) => i >= 0);
+      const landedIdx = pick(whammyIdxs);
+      const lostCash = Math.min(s.cash, m.bankedCash);
+      const lostSouls = Math.min(s.souls, m.bankedSouls);
+      s.cash = Math.max(0, s.cash - lostCash);
+      s.souls = Math.max(0, s.souls - lostSouls);
+      this.apply({ heat: 7, faith: -8, temptation: 4 });
+      this.post(`🔱 WHAMMY on Encore #${nextEncore}! The Adversary vacuumed up the bonus plate (+7 heat · −8 faith).`, 'gossip', 'the ushers');
+      s.modal = {
+        ...m,
+        slots: cfg.slots,
+        landedIdx,
+        spinSeq: m.spinSeq + 1,
+        encoreCount: nextEncore,
+        whammyBusted: true,
+        stolen: true,
+        miracle: false,
+        bankedCash: 0,
+        bankedSouls: 0,
+        sub: `WHAMMY! The man in the very good suit hijacked Encore #${nextEncore} with a gold-plated leaf blower. Sermon bonus lost · +7 heat · −8 faith.`,
+      };
+      return;
+    }
+
+    const winIdxs = cfg.slots.map((k, i) => (k !== 'whammy' ? i : -1)).filter((i) => i >= 0);
+    const landedIdx = pick(winIdxs);
+    const landedKind = cfg.slots[landedIdx];
+    const isMiracle = landedKind === 'miracle' || nextEncore >= 3;
+    const ratioGain = (cfg.mult - m.encoreMult) / Math.max(1, m.encoreMult);
+
+    const addCash = Math.max(this.stats.gross * 28 * nextEncore, m.bankedCash * ratioGain);
+    const addSouls = Math.max(this.stats.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * 14 * nextEncore, m.bankedSouls * ratioGain);
+    const addMembers = Math.max(nextEncore * 3, Math.round(m.bankedMembers * ratioGain));
+
+    s.cash += addCash;
+    s.lifetimeCash += addCash;
+    s.souls += addSouls;
+    s.congregation = clamp(s.congregation + addMembers, 0, this.stats.capacity);
+    s.peakCongregation = Math.max(s.peakCongregation, s.congregation);
+    s.faith = clamp(s.faith + 5, 0, 100);
+    if (isMiracle) this.triggerMiniBoom(nextEncore >= 3 ? 16 : 10);
+
+    const newCash = m.bankedCash + addCash;
+    const newSouls = m.bankedSouls + addSouls;
+    const newMembers = m.bankedMembers + addMembers;
+
+    s.modal = {
+      ...m,
+      quality: 'hit',
+      miracle: isMiracle,
+      slots: cfg.slots,
+      landedIdx,
+      spinSeq: m.spinSeq + 1,
+      encoreCount: nextEncore,
+      encoreMult: cfg.mult,
+      bankedCash: newCash,
+      bankedSouls: newSouls,
+      bankedMembers: newMembers,
+      sub: `NO WHAMMIES!! Encore #${nextEncore} (${cfg.mult}×) landed! +$${Math.round(addCash).toLocaleString()} · +${Math.round(addSouls).toLocaleString()} souls · +${addMembers} members${isMiracle ? ' · 🌟 SOUL BOOM!' : ''}`,
+    };
+  }
+
+  private triggerMiniBoom(secs: number) {
+    const s = this.s;
+    const dur = secs * this.speed;
+    if (s.boomUntil < s.ageSeconds + dur) {
+      s.boomUntil = s.ageSeconds + dur;
+      s.boomTaps = 0;
+      s.boomSouls = 0;
+      this.boomBeatPb = false;
+    }
   }
 
   setCut(cut: number) {

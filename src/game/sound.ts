@@ -942,6 +942,74 @@ class SoundEngine {
   preview() {
     this.churchBell(523.25, 0, 0.9, 0.11);
   }
+
+  /** Crisp game-show board tick as the "No Whammies!" highlight zips across tiles. */
+  wheelTick(step = 0) {
+    if (!this.prefs.bells) return;
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry) return;
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    const scale = [392, 440, 493.88, 523.25, 587.33, 659.25, 783.99];
+    const freq = scale[step % scale.length];
+    osc.frequency.setValueAtTime(freq, t0);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.72, t0 + 0.045);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.085, t0 + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.055);
+    osc.connect(g);
+    g.connect(this.dry);
+    osc.start(t0);
+    osc.stop(t0 + 0.06);
+  }
+
+  /** Game-show WHAMMY bust: vinyl record scratch + sad fail trombone + deep bell! */
+  whammy() {
+    this.stopStings();
+    if (this.prefs.crowd || this.prefs.bells) {
+      this.playSample('scratch', { delay: 0, gain: 0.62, trackAsSting: true });
+    }
+    if (this.prefs.organ) {
+      this.playSample('trombone', { delay: 0.32, gain: 0.48, maxDur: 2.3, fadeOut: 0.35, wet: 0.22, trackAsSting: true });
+      this.chord([73.42, 110.0, 155.56, 220.0], 0.35, 1.5, 0.085, 3, true);
+    }
+    if (this.prefs.bells) {
+      this.churchBell(110.0, 0.38, 1.8, 0.16, true);
+    }
+  }
+
+  /** Jackpot MIRACLE / Encore triumph: grand fanfare + full roaring arena + carillon! */
+  miracle(tier = 2) {
+    this.stopStings();
+    if (this.prefs.organ) {
+      this.playSample('brassTriumph', { gain: 0.52, maxDur: 3.6, fadeOut: 0.7, wet: 0.24, trackAsSting: true });
+      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 0.45, 2.2, 0.082, 4);
+    }
+    if (this.prefs.crowd) {
+      this.playSample(tier >= 1 ? 'clapArena' : 'clapSmall', { delay: 0.18, gain: 0.6, maxDur: 6.6, fadeOut: 1.4, wet: 0.16, trackAsSting: true }, true);
+    }
+    if (this.prefs.bells) {
+      [783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => this.churchBell(f, 0.6 + i * 0.11, 1.5, 0.095));
+    }
+  }
+
+  /** Rock-and-roll Tribute Easter Egg Hit: blasts the electric/acoustic guitar riff + roaring cheer! */
+  tributeHit(tier = 2) {
+    this.stopStings();
+    if (this.prefs.organ) {
+      this.playSample('guitarRiff', { gain: 0.64, wet: 0.18, trackAsSting: true });
+      this.playSample('guitarRiff', { delay: 1.05, gain: 0.5, rate: 1.12, wet: 0.2, trackAsSting: true });
+    }
+    if (this.prefs.crowd) {
+      this.playSample(tier >= 1 ? 'clapArena' : 'clapSmall', { delay: 0.22, gain: 0.58, maxDur: 6.0, fadeOut: 1.4, wet: 0.16, trackAsSting: true }, true);
+    }
+    if (this.prefs.bells) {
+      this.churchBell(1046.5, 1.15, 1.4, 0.09);
+      this.churchBell(1318.5, 1.32, 1.5, 0.09);
+    }
+  }
 }
 
 export const sound = new SoundEngine();

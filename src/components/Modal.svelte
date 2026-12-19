@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { dilemmaById, game, GRACE_BONUS, MAX_FORCED_STRIKES, occasionById, sermonById } from '../game/state.svelte';
+  import { dilemmaById, game, GRACE_BONUS, MAX_FORCED_STRIKES, occasionById, sermonById, type BoardSlotKind } from '../game/state.svelte';
+  import { sound } from '../game/sound';
   import { COMEBACKS, STAGE_NAMES, TITLES } from '../game/content';
   import { buildShareText } from '../game/leaderboard';
   import { ui } from '../game/ui.svelte';
@@ -82,6 +83,62 @@
       document.body.style.overflow = prev;
     };
   });
+
+  // ---- Press Your Luck ("No Whammies!") animated 5-tile sermon reveal & Encore board ----
+  let rolling = $state(false);
+  let activeSlot = $state(0);
+
+  const slotMeta: Record<BoardSlotKind, { icon: string; label: string }> = {
+    flop: { icon: '🦗', label: 'FLOP' },
+    fine: { icon: '👍', label: 'FINE' },
+    hit: { icon: '✨', label: 'HIT!' },
+    whammy: { icon: '🔱', label: 'WHAMMY' },
+    miracle: { icon: '🌟', label: 'MIRACLE' },
+  };
+
+  $effect(() => {
+    if (!m || m.kind !== 'reveal') {
+      rolling = false;
+      return;
+    }
+    const seq = m.spinSeq;
+    const target = m.landedIdx;
+    const count = m.slots.length || 5;
+    void seq;
+    rolling = true;
+
+    // 11-hop decelerating game-show tick cadence (~1.05s total), guaranteed to land on target!
+    const delays = [52, 56, 62, 70, 80, 92, 108, 128, 154, 190, 235];
+    const startIdx = (target - (delays.length % count) + count * 4) % count;
+    let cur = startIdx;
+    activeSlot = cur;
+
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let elapsed = 0;
+    delays.forEach((d, step) => {
+      elapsed += d;
+      const isLast = step === delays.length - 1;
+      const tm = setTimeout(() => {
+        cur = isLast ? target : (cur + 1) % count;
+        activeSlot = cur;
+        if (!isLast) {
+          sound.wheelTick(step);
+        } else {
+          rolling = false;
+          game.commitRevealSound();
+        }
+      }, elapsed);
+      timers.push(tm);
+    });
+
+    return () => {
+      for (const tm of timers) clearTimeout(tm);
+    };
+  });
+
+  function nextEncoreMult(curCount: number): string {
+    return curCount === 0 ? '2×' : curCount === 1 ? '3.5×' : '6×';
+  }
 
   const toneLabel: Record<Tone, string> = {
     grift: 'The Ask',
@@ -167,44 +224,100 @@
         </div>
 
       {:else if m.kind === 'reveal'}
-        <div class="reveal {m.quality}" class:stolen={m.stolen}>
-          <div class="kicker">{m.quality === 'hit' ? 'It landed' : m.quality === 'flop' ? 'It did not land' : 'Sunday'}</div>
-          <h2>{m.title}</h2>
-          <p>{m.text}</p>
-          <div class="stamp" aria-hidden="true">
-            {#if m.quality === 'hit'}
-              <svg viewBox="0 0 60 60" class="halo">
-                <ellipse cx="30" cy="12" rx="18" ry="5" fill="none" stroke="#f6d57a" stroke-width="3" />
-                <circle cx="30" cy="34" r="12" fill="#f1e9dc" />
-                <path d="M14 58 q16 -22 32 0 z" fill="#f1e9dc" />
-              </svg>
-            {:else if m.quality === 'flop'}
-              <svg viewBox="0 0 60 60" class="fork">
-                <path d="M30 58 V22 M18 8 V24 q12 10 24 0 V8 M30 6 V22" fill="none" stroke="#e0564b" stroke-width="4" stroke-linecap="round" />
-                <circle cx="30" cy="40" r="11" fill="#5a1d1d" />
-                <path d="M22 34 l5 4 M38 34 l-5 4" stroke="#ffb3a7" stroke-width="2" />
-              </svg>
+        <div class="reveal {m.whammyBusted ? 'flop' : m.quality}" class:stolen={m.stolen} class:miracle={!!m.miracle && !rolling}>
+          <div class="kicker">
+            {#if rolling}
+              🎲 NO WHAMMIES… NO WHAMMIES…
+            {:else if m.whammyBusted}
+              🔱 WHAMMY!!
+            {:else if m.miracle}
+              🌟 MIRACLE LANDING!
+            {:else if m.easterEgg === 'tribute' && m.quality === 'hit'}
+              🤘 THIS IS JUST A TRIBUTE!
+            {:else if m.easterEgg === 'patientzero'}
+              😇😈 PATIENT ZERO
             {:else}
-              <svg viewBox="0 0 60 60" class="seal">
-                <circle cx="30" cy="30" r="22" fill="none" stroke="#8a6d1f" stroke-width="2" />
-                <circle cx="30" cy="30" r="16" fill="none" stroke="#8a6d1f" stroke-width="1" />
-                <polygon points="30,14 32.4,25.6 41.3,18.7 34.4,27.6 46,30 34.4,32.4 41.3,41.3 32.4,34.4 30,46 27.6,34.4 18.7,41.3 25.6,32.4 14,30 25.6,27.6 18.7,18.7 27.6,25.6" fill="#e3b341" stroke="#8a6d1f" stroke-width="0.7" stroke-linejoin="round" />
-                <circle cx="30" cy="30" r="2.6" fill="#fff3c4" />
-              </svg>
-            {/if}
-            {#if m.stolen}
-              <svg viewBox="0 0 60 60" class="thief">
-                <path d="M22 12 l-3 -8 l5 4 M38 12 l3 -8 l-5 4" fill="#b3261e" />
-                <ellipse cx="30" cy="16" rx="7" ry="8" fill="#1a1410" />
-                <circle cx="27" cy="15" r="1.2" fill="#ffd54a" /><circle cx="33" cy="15" r="1.2" fill="#ffd54a" />
-                <path d="M22 24 h16 l3 30 h-22 Z" fill="#1a1410" />
-              </svg>
+              {m.quality === 'hit' ? 'It landed!' : m.quality === 'flop' ? 'It did not land' : 'Sunday'}
             {/if}
           </div>
-          <p class="sub">{m.sub}</p>
-          <div class="actions">
-            <button class="primary" onclick={() => game.closeModal()}>{m.quality === 'flop' ? 'Cut to commercial' : m.quality === 'hit' ? 'Take a bow' : 'Carry on'}</button>
+          <h2>{m.title}</h2>
+
+          <!-- Animated 5-Tile "Press Your Luck" Pulpit Board -->
+          <div class="pyl-board" class:spinning={rolling} aria-label="Sermon roll board">
+            {#each m.slots as slot, idx}
+              {@const sm = slotMeta[slot]}
+              <div
+                class="pyl-tile {slot}"
+                class:lit={activeSlot === idx}
+                class:landed={!rolling && m.landedIdx === idx}
+              >
+                <span class="pyl-ico">{sm.icon}</span>
+                <span class="pyl-lbl">{sm.label}</span>
+              </div>
+            {/each}
           </div>
+
+          <p>{m.text}</p>
+
+          {#if !rolling}
+            <div class="stamp" aria-hidden="true">
+              {#if m.easterEgg === 'patientzero'}
+                <!-- Patient Zero Easter Egg: Golden Halo with tiny Devil perched right underneath on your shoulder! -->
+                <svg viewBox="0 0 60 60" class="halo">
+                  <ellipse cx="30" cy="11" rx="19" ry="5" fill="none" stroke="#f6d57a" stroke-width="3" />
+                  <circle cx="30" cy="34" r="11" fill="#f1e9dc" />
+                  <path d="M14 58 q16 -20 32 0 z" fill="#f1e9dc" />
+                  <g transform="translate(46 31) scale(0.42)">
+                    <path d="M-8 -12 l-4 -9 l7 5 M8 -12 l4 -9 l-7 5" fill="#e03a2d" />
+                    <circle cx="0" cy="-6" r="9" fill="#1a1410" stroke="#ff6a57" stroke-width="2" />
+                    <circle cx="-3" cy="-7" r="1.8" fill="#ffd54a" />
+                    <circle cx="3" cy="-7" r="1.8" fill="#ffd54a" />
+                    <path d="M-9 5 h18 l2 18 h-22 Z" fill="#1a1410" />
+                  </g>
+                </svg>
+              {:else if m.whammyBusted || m.quality === 'flop'}
+                <svg viewBox="0 0 60 60" class="fork">
+                  <path d="M30 58 V22 M18 8 V24 q12 10 24 0 V8 M30 6 V22" fill="none" stroke="#e0564b" stroke-width="4" stroke-linecap="round" />
+                  <circle cx="30" cy="40" r="11" fill="#5a1d1d" />
+                  <path d="M22 34 l5 4 M38 34 l-5 4" stroke="#ffb3a7" stroke-width="2" />
+                </svg>
+              {:else if m.quality === 'hit'}
+                <svg viewBox="0 0 60 60" class="halo">
+                  <ellipse cx="30" cy="12" rx="18" ry="5" fill="none" stroke="#f6d57a" stroke-width="3" />
+                  <circle cx="30" cy="34" r="12" fill="#f1e9dc" />
+                  <path d="M14 58 q16 -22 32 0 z" fill="#f1e9dc" />
+                </svg>
+              {:else}
+                <svg viewBox="0 0 60 60" class="seal">
+                  <circle cx="30" cy="30" r="22" fill="none" stroke="#8a6d1f" stroke-width="2" />
+                  <circle cx="30" cy="30" r="16" fill="none" stroke="#8a6d1f" stroke-width="1" />
+                  <polygon points="30,14 32.4,25.6 41.3,18.7 34.4,27.6 46,30 34.4,32.4 41.3,41.3 32.4,34.4 30,46 27.6,34.4 18.7,41.3 25.6,32.4 14,30 25.6,27.6 18.7,18.7 27.6,25.6" fill="#e3b341" stroke="#8a6d1f" stroke-width="0.7" stroke-linejoin="round" />
+                  <circle cx="30" cy="30" r="2.6" fill="#fff3c4" />
+                </svg>
+              {/if}
+              {#if m.stolen && m.easterEgg !== 'patientzero'}
+                <svg viewBox="0 0 60 60" class="thief">
+                  <path d="M22 12 l-3 -8 l5 4 M38 12 l3 -8 l-5 4" fill="#b3261e" />
+                  <ellipse cx="30" cy="16" rx="7" ry="8" fill="#1a1410" />
+                  <circle cx="27" cy="15" r="1.2" fill="#ffd54a" /><circle cx="33" cy="15" r="1.2" fill="#ffd54a" />
+                  <path d="M22 24 h16 l3 30 h-22 Z" fill="#1a1410" />
+                </svg>
+              {/if}
+            </div>
+            <p class="sub">{m.sub}</p>
+            <div class="actions pyl-actions">
+              {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
+                <button type="button" class="encore-btn" onclick={() => game.pressYourLuckEncore()}>
+                  🎲 Encore! Press Your Luck ({nextEncoreMult(m.encoreCount)})
+                </button>
+              {/if}
+              <button class="primary" onclick={() => game.closeModal()}>
+                {m.whammyBusted ? 'Walk it off' : m.quality === 'flop' ? 'Cut to commercial' : m.encoreCount > 0 ? `Cash out (${m.encoreMult}×)!` : m.quality === 'hit' ? 'Take a bow' : 'Carry on'}
+              </button>
+            </div>
+          {:else}
+            <p class="sub pyl-wait">Passing the plate… hold your breath…</p>
+          {/if}
         </div>
 
       {:else if m.kind === 'dilemma'}
@@ -706,5 +819,96 @@
   @keyframes sway {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-2px); }
+  }
+  .pyl-board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin: 10px 0 12px;
+  }
+  .pyl-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 7px 2px;
+    border-radius: 8px;
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    background: rgba(18, 13, 10, 0.72);
+    opacity: 0.45;
+    transition: transform 0.06s ease, opacity 0.06s ease, box-shadow 0.08s ease;
+  }
+  .pyl-ico {
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .pyl-lbl {
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .pyl-tile.whammy {
+    border-color: rgba(224, 86, 75, 0.45);
+    background: rgba(90, 18, 18, 0.5);
+  }
+  .pyl-tile.miracle {
+    border-color: rgba(250, 212, 108, 0.45);
+    background: rgba(78, 56, 16, 0.48);
+  }
+  .pyl-tile.lit {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.06);
+    border-color: #fae094;
+    background: rgba(227, 179, 65, 0.28);
+    box-shadow: 0 0 14px rgba(250, 212, 108, 0.55);
+  }
+  .pyl-tile.lit .pyl-lbl {
+    color: #fff;
+  }
+  .pyl-tile.whammy.lit {
+    border-color: #ff5a4d;
+    background: rgba(210, 38, 28, 0.65);
+    box-shadow: 0 0 18px rgba(255, 82, 71, 0.8);
+  }
+  .pyl-tile.landed {
+    opacity: 1;
+    transform: scale(1.09);
+    animation: pylPop 0.35s ease-out;
+  }
+  @keyframes pylPop {
+    0% { transform: scale(0.95); }
+    50% { transform: scale(1.16); }
+    100% { transform: scale(1.09); }
+  }
+  .pyl-wait {
+    font-style: italic;
+    opacity: 0.8;
+    min-height: 2.2em;
+  }
+  .pyl-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .encore-btn {
+    background: linear-gradient(135deg, #9b2226, #c94726);
+    border: 1.5px solid #ffd26a;
+    color: #fff9e6;
+    font-weight: 800;
+    box-shadow: 0 0 14px rgba(227, 130, 45, 0.38);
+    animation: encoreGlow 1.1s ease-in-out infinite alternate;
+  }
+  .encore-btn:hover {
+    filter: brightness(1.12);
+  }
+  @keyframes encoreGlow {
+    from { box-shadow: 0 0 8px rgba(250, 212, 108, 0.3); }
+    to { box-shadow: 0 0 18px rgba(255, 130, 72, 0.72); }
+  }
+  .reveal.miracle h2 {
+    color: #fff2b2;
+    text-shadow: 0 0 14px rgba(250, 212, 108, 0.65);
   }
 </style>
