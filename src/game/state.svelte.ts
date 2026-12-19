@@ -252,6 +252,8 @@ export interface State {
   pulpitWins: number;
   inboxAnswered: number;
   peakHypeMult: number;
+  encoreWins: number;
+  tributeHits: number;
   goalIdx: number;
   mail: Mail[];
   /** Monotonic counters for the unread badge. */
@@ -403,6 +405,8 @@ function fresh(ngPlus = false, showLedger = false): State {
     pulpitWins: 0,
     inboxAnswered: 0,
     peakHypeMult: 1,
+    encoreWins: 0,
+    tributeHits: 0,
     goalIdx: 0,
     mail: [],
     mailTotal: 0,
@@ -786,6 +790,8 @@ class Game {
       merged.pulpitWins = Math.max(0, numOr(merged.pulpitWins, 0));
       merged.inboxAnswered = Math.max(0, numOr(merged.inboxAnswered, 0));
       merged.peakHypeMult = Math.max(1, numOr(merged.peakHypeMult, 1));
+      merged.encoreWins = Math.max(0, numOr(merged.encoreWins, 0));
+      merged.tributeHits = Math.max(0, numOr(merged.tributeHits, 0));
       merged.goalIdx = Math.max(0, Math.floor(numOr(merged.goalIdx, 0)));
       merged.lastSaved = numOr(merged.lastSaved, Date.now());
       merged.owned = merged.owned && typeof merged.owned === 'object' ? merged.owned : {};
@@ -1439,7 +1445,8 @@ class Game {
     // Prefer sermons not seen recently, and surface situational sermons first when they fit.
     const freshPool = eligible.filter((sm) => !s.recentSermons.includes(sm.id));
     const ordered = [
-      ...freshPool.filter((sm) => sm.requires).sort(() => Math.random() - 0.5),
+      ...freshPool.filter((sm) => sm.id === 'tribute' || sm.id === 'patientzero').sort(() => Math.random() - 0.5),
+      ...freshPool.filter((sm) => sm.requires && sm.id !== 'patientzero').sort(() => Math.random() - 0.5),
       ...freshPool.filter((sm) => !sm.requires).sort(() => Math.random() - 0.5),
       ...eligible.filter((sm) => s.recentSermons.includes(sm.id)).sort(() => Math.random() - 0.5),
     ];
@@ -1719,6 +1726,7 @@ class Game {
     const easterEgg: 'tribute' | 'patientzero' | undefined =
       sermon.id === 'tribute' ? 'tribute' : sermon.id === 'patientzero' ? 'patientzero' : undefined;
     if (easterEgg === 'tribute' && quality === 'hit') {
+      s.tributeHits = (s.tributeHits ?? 0) + 1;
       const boomTag = 'preached a tribute to the greatest sermon in the world';
       if (!s.deeds.choices.includes(boomTag)) s.deeds.choices.push(boomTag);
       this.post('🤘 "This is just a tribute!" The shiny stranger nodded from the back row and vanished in a puff of smoke.', 'gossip', 'the sound booth');
@@ -1858,6 +1866,7 @@ class Game {
     s.faith = clamp(s.faith + 5, 0, 100);
     if (isMiracle) this.triggerMiniBoom(nextEncore >= 3 ? 16 : 10);
 
+    s.encoreWins = (s.encoreWins ?? 0) + 1;
     const newCash = m.bankedCash + addCash;
     const newSouls = m.bankedSouls + addSouls;
     const newMembers = m.bankedMembers + addMembers;
@@ -2674,14 +2683,31 @@ class Game {
     const s = this.s;
     const rich = s.lifetimeCash >= RICH_THRESHOLD;
     const skimmed = this.netWorth >= SKIM_THRESHOLD;
+    const year = this.stats.year;
+    const staffTotal = ['associate', 'youthpastor', 'guest', 'megacrew', 'rerun'].reduce((a, id) => a + (s.owned[id] ?? 0), 0);
+    const hasShowRig = (s.owned['lights'] ?? 0) > 0 && (s.owned['pyro'] ?? 0) > 0 && (s.owned['band'] ?? 0) > 0;
+    const hasMogulToys = (s.owned['jet'] ?? 0) > 0 && (s.owned['yacht'] ?? 0) > 0 && (s.owned['parsonage'] ?? 0) > 0;
+
     if (s.otherSide) return s.ledger >= 400 && !skimmed ? 'redeemed' : 'overlord';
+
+    // Specialty & Easter Egg endings (rewarding distinct playstyles!)
+    if (this.netWorth >= 50_000_000 && hasMogulToys) return 'mogul';
+    if (s.lives >= 200 && (s.temptation >= 45 || this.netWorth >= 1_000_000)) return 'patient_zero';
+    if (s.oratory >= 85 && ((s.tributeHits ?? 0) > 0 || hasShowRig)) return 'headliner';
+    if (s.deeds.community.length >= 5 && s.deeds.maxTier <= 2 && !skimmed) return 'neighborhood_miracle';
+    if ((s.encoreWins ?? 0) >= 5) return 'no_whammies';
+    if (year <= 35 && s.deeds.maxCut === 0 && s.oratory >= 85 && s.scandals === 0) return 'left_at_peak';
+    if (s.deeds.maxTier >= 3 && s.peakHypeMult >= 5 && staffTotal <= 1) return 'one_person_revival';
+    if (s.deeds.apologies >= 2 && s.scandals < 3) return 'comeback_kid';
+
+    // Classic core 5 endings
     if (s.scandals >= 3 || (s.scandals >= 2 && s.ledger <= LEDGER_BAD * 2)) return 'fraud';
     if (s.ledger >= LEDGER_GOOD && !skimmed) return rich && s.ledger >= LEDGER_REAL_DEAL ? 'realdeal' : 'saint';
     if (s.ledger <= LEDGER_BAD || skimmed) return 'televangelist';
     return 'mediocrity';
   }
 
-  get endingData(): Ending | undefined {
+    get endingData(): Ending | undefined {
     return ENDINGS.find((e) => e.id === this.s.ending);
   }
 

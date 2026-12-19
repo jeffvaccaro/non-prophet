@@ -209,6 +209,14 @@ export type EndingId =
   | 'fraud'
   | 'televangelist'
   | 'mediocrity'
+  | 'patient_zero'
+  | 'headliner'
+  | 'comeback_kid'
+  | 'mogul'
+  | 'neighborhood_miracle'
+  | 'no_whammies'
+  | 'left_at_peak'
+  | 'one_person_revival'
   | 'indicted'
   | 'foreclosed'
   | 'takeover'
@@ -237,6 +245,8 @@ export interface Deeds {
 export interface Ending {
   id: EndingId;
   title: string;
+  /** Cryptic 1-line riddle clue shown on the Trophy Shelf while locked. */
+  hint?: string;
   /** True for early game-over failure endings (indictment, foreclosure, takeover, empty room). */
   loss?: boolean;
   lines: string[];
