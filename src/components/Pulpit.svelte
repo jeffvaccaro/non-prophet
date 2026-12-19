@@ -159,7 +159,7 @@
       <div class="boom-top">
         <b>SOUL BOOM — ×{BOOM_MULT}</b>
         <span class="boom-pb" class:newpb={game.boomBeatPb}>
-          {s.boomTaps} taps · PB {s.bestBoomTaps}{#if game.boomBeatPb} 🏆 NEW PB!{/if}
+          {s.boomTaps} clicks · Best {s.bestBoomTaps}{#if game.boomBeatPb} 🏆 NEW RECORD!{/if}
         </span>
       </div>
       <span>{s.boomText}</span>
@@ -185,7 +185,7 @@
   {:else}
     <div class="hint">
       {#if game.sermonsUnlocked}
-        next message in {Math.max(1, TAPS_PER_SERMON - s.tapsSinceSermon)} taps or {sermonSecsLeft}s{#if s.bestBoomTaps > 0} · boom PB {s.bestBoomTaps}{/if}
+        next message in {Math.max(1, TAPS_PER_SERMON - s.tapsSinceSermon)} taps or {sermonSecsLeft}s{#if s.bestBoomTaps > 0} · Best Boom: {s.bestBoomTaps} clicks{/if}
       {:else}
         tap Preach to build faith &amp; fill the plate · set out Folding Chairs to grow
       {/if}

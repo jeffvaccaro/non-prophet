@@ -63,7 +63,7 @@
           sanctuaryEl.scrollIntoView({ behavior, block: 'start' });
         }
       }
-    } else if (target === 'board' || target === 'pastor' || target === 'mail') {
+    } else if (target === 'board' || target === 'booms' || target === 'pastor' || target === 'mail') {
       if (isDesktop) {
         panelEl?.scrollTo({ top: 0, behavior });
       } else {

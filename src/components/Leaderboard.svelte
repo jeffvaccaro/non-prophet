@@ -20,6 +20,7 @@
 
   const categories: { id: BoardCategory; label: string; metric: string }[] = [
     { id: 'saved', label: 'Most Saved', metric: 'Souls "Saved"' },
+    { id: 'booms', label: '⚡ Boom Clicks', metric: 'Clicks in 1 Boom' },
     { id: 'realdeals', label: 'Real Deals', metric: 'Lives Changed' },
     { id: 'kept', label: 'Most Kept', metric: 'Personal Net Worth' },
     { id: 'lost', label: 'Most Lost', metric: 'Souls Lost' },
@@ -27,7 +28,6 @@
     { id: 'crash', label: 'Fastest Crash', metric: 'Years Survived' },
   ];
 
-  let cat = $state<BoardCategory>('saved');
   let period = $state<BoardPeriod>('weekly');
   let roomCode = $state(getRoomCode());
   let roomDraft = $state(getRoomCode());
@@ -74,21 +74,24 @@
   }
 
   $effect(() => {
-    // Single source of truth for fetches (category, period, scope, roomCode, or game-ended state).
-    const c = cat;
+    // Single source of truth for fetches (category, period, scope, roomCode, ended state, or new Boom Record).
+    const c = ui.boardCat;
     const p = period;
     const r = scope === 'group' ? roomCode : '';
     void game.s.ended;
+    void game.s.bestBoomTaps;
     void refresh(c, p, r);
   });
 
   const endingMeta = (id: string) => ENDINGS.find((e) => e.id === id);
 
   function metricValue(r: BoardRow): string {
-    if (cat === 'saved') return whole(r.souls);
-    if (cat === 'lost' || cat === 'devils') return whole(r.soulsLost);
-    if (cat === 'kept') return money(r.personal);
-    if (cat === 'realdeals') return `${r.lives.toLocaleString()} lives`;
+    const c = ui.boardCat;
+    if (c === 'booms') return `${(r.boomClicks ?? 0).toLocaleString()} clicks`;
+    if (c === 'saved') return whole(r.souls);
+    if (c === 'lost' || c === 'devils') return whole(r.soulsLost);
+    if (c === 'kept') return money(r.personal);
+    if (c === 'realdeals') return `${r.lives.toLocaleString()} lives`;
     return `Yr ${r.years}`;
   }
 
@@ -159,19 +162,25 @@
 
   <div class="cats">
     {#each categories as c}
-      <button class:on={cat === c.id} onclick={() => (cat = c.id)}>{c.label}</button>
+      <button class:on={ui.boardCat === c.id} onclick={() => (ui.boardCat = c.id)}>{c.label}</button>
     {/each}
   </div>
 
   <div class="list-card">
     <div class="list-head">
       <span>Rank · Pastor</span>
-      <span>{categories.find((c) => c.id === cat)?.metric}</span>
+      <span>{categories.find((c) => c.id === ui.boardCat)?.metric}</span>
     </div>
     {#if loading && !rows.length}
       <div class="empty">Consulting the Ledger…</div>
     {:else if !rows.length}
-      <div class="empty">No pastors on this board yet. Finish a life (or get indicted) to claim #1.</div>
+      <div class="empty">
+        {#if ui.boardCat === 'booms'}
+          No Soul Boom records posted yet. Trigger a Soul Boom and mash Preach to claim #1!
+        {:else}
+          No pastors on this board yet. Finish a life (or get indicted) to claim #1.
+        {/if}
+      </div>
     {:else}
       <ol class="rows">
         {#each rows as r, i (r.id)}
@@ -186,7 +195,11 @@
                 {#if r.otherSide}<span class="pill other" title="The Other Side">🔱</span>{/if}
               </div>
               <div class="w-sub">
-                {r.church} · <i class:loss={end?.loss}>{end?.title ?? r.ending}</i> · Yr {r.years}
+                {#if ui.boardCat === 'booms'}
+                  {r.church} · {((r.boomClicks ?? 0) / Math.max(1, r.boomDuration ?? 12)).toFixed(1)}/s ({r.boomDuration ?? 12}s){#if r.souls > 0} · +{whole(r.souls)} souls{/if}
+                {:else}
+                  {r.church} · <i class:loss={end?.loss}>{end?.title ?? r.ending}</i> · Yr {r.years}
+                {/if}
               </div>
               {#if r.haunt}
                 <div class="haunt-tag">
@@ -200,7 +213,7 @@
                 <button class="share-mini" onclick={() => shareRow(r)}>
                   {copiedId === r.id ? 'Copied!' : 'Share'}
                 </button>
-              {:else if !r.otherSide && cat !== 'devils'}
+              {:else if !r.otherSide && ui.boardCat !== 'devils' && ui.boardCat !== 'booms'}
                 {@const cd = getRaidCooldownLeft(r.id)}
                 <button class="raid-mini" disabled={cd > 0} onclick={() => raidRow(r)} title={cd > 0 ? `Cooldown: ${Math.ceil(cd / 60)}m` : 'Launch 2:00 Devil Heist against this church!'}>
                   {cd > 0 ? `⏳ ${Math.ceil(cd / 60)}m` : '🔱 Raid'}
@@ -304,11 +317,13 @@
     color: var(--text);
   }
   .cats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: 5px;
   }
   .cats button {
+    flex: 1 1 calc(33.33% - 6px);
+    min-width: 96px;
     padding: 5px 6px;
     font-size: 0.72rem;
     border-radius: 7px;

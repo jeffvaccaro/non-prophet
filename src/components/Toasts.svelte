@@ -39,6 +39,7 @@
     if (action === 'stage') return '↑ Stage';
     if (action === 'pulpit') return '↑ Preach';
     if (action === 'board') return '→ Board';
+    if (action === 'booms') return '→ Boom Board';
     if (action === 'pastor') return '→ Pastor';
     if (action === 'mail') return '→ Mail';
     return '';

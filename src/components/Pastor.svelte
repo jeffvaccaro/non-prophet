@@ -106,7 +106,7 @@
     <div class="truth">{tierNote} Preach, deliver messages, or train with the night class, coach &amp; prompter. Let staff do all the talking and it rusts.</div>
     <div class="truth">Right now: word of mouth ×{st.oratoryMult.toFixed(2)} · {(st.oratoryPerSec - st.oratoryRust) * 60 >= 0 ? '+' : ''}{((st.oratoryPerSec - st.oratoryRust) * 60).toFixed(1)}%/yr net{#if s.oratory < 20} · people are quietly leaving because of the preaching{/if}.</div>
     {#if s.bestBoomTaps > 0 || s.taps > 0}
-      <div class="truth">Records: {s.taps.toLocaleString()} preaches{#if s.bestCps > 0} · peak {s.bestCps}/s{/if}{#if s.bestBoomTaps > 0} · Soul Boom PB {s.bestBoomTaps} taps ({(s.bestBoomTaps / game.boomDuration).toFixed(1)}/s, {whole(s.bestBoomSouls)} souls){/if}.</div>
+      <div class="truth">Records: {s.taps.toLocaleString()} preaches{#if s.bestCps > 0} · peak {s.bestCps}/s{/if}{#if s.bestBoomTaps > 0} · Best Soul Boom: {s.bestBoomTaps} clicks ({(s.bestBoomTaps / game.boomDuration).toFixed(1)}/s, {whole(s.bestBoomSouls)} souls){/if}.</div>
     {/if}
   </div>
 

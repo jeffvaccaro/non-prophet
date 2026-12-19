@@ -40,7 +40,7 @@ import { sound } from './sound';
 import { native } from './native';
 import { cosmetics } from './cosmetics.svelte';
 import { handleBillingReturnUrl } from './billing';
-import { getRoomCode, setRoomCode, submitScore } from './leaderboard';
+import { getRoomCode, setRoomCode, submitBoomRecord, submitScore } from './leaderboard';
 import { ui, type FocusTarget } from './ui.svelte';
 import { getTrackGoal, type BoardGoal, type GoalSnapshot } from './goals';
 import type { BuildingTier, ChapterInfo, Comeback, CrowdVibe, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
@@ -614,6 +614,7 @@ class Game {
   private botStreakSecs = 0;
   private onAirCued = false;
   private wasBooming = false;
+  private boomActiveDuration = BOOM_SECONDS;
   private recentTapTimes: number[] = [];
 
   get hypeMult(): number {
@@ -1239,6 +1240,7 @@ class Game {
     s.pulpitEvent = null;
     this.boomBeatPb = false;
     this.wasBooming = true;
+    this.boomActiveDuration = this.boomDuration;
     sound.boom(s.buildingTier);
     native.boom();
     this.post(text + ` Every preach counts ${BOOM_MULT}× for the next ${this.boomDuration} seconds.`, 'note', undefined, true, 'pulpit', true);
@@ -1248,13 +1250,35 @@ class Game {
     const s = this.s;
     const st = this.stats;
 
-    // Celebrate when a Soul Boom ends with a new personal best.
+    // Celebrate & submit to live Boom Clicks Leaderboard when a Soul Boom ends!
     if (this.wasBooming && !st.booming) {
       this.wasBooming = false;
+      const dur = Math.max(1, Math.round(this.boomActiveDuration || this.boomDuration));
       if (s.boomTaps > 0 && this.boomBeatPb) {
+        void submitBoomRecord({
+          name: this.displayName,
+          church: s.churchName,
+          clicks: s.boomTaps,
+          durationSecs: dur,
+          soulsGained: s.boomSouls,
+          blessed: cosmetics.has('halo-crown'),
+        });
         this.post(
-          `🏆 New Soul Boom PB! ${s.boomTaps} preaches (${(s.boomTaps / this.boomDuration).toFixed(1)}/s) · +${Math.round(s.boomSouls).toLocaleString()} souls.`
+          `🏆 New Soul Boom Record! ${s.boomTaps} clicks (${(s.boomTaps / dur).toFixed(1)}/s) · +${Math.round(s.boomSouls).toLocaleString()} souls — posted to the ⚡ Boom Clicks Board!`,
+          'note',
+          undefined,
+          true,
+          'booms'
         );
+      } else if (s.boomTaps >= 35) {
+        void submitBoomRecord({
+          name: this.displayName,
+          church: s.churchName,
+          clicks: s.boomTaps,
+          durationSecs: dur,
+          soulsGained: s.boomSouls,
+          blessed: cosmetics.has('halo-crown'),
+        });
       }
     }
 
@@ -1916,6 +1940,8 @@ class Game {
       s.boomTaps = 0;
       s.boomSouls = 0;
       this.boomBeatPb = false;
+      this.wasBooming = true;
+      this.boomActiveDuration = secs;
     }
   }
 
@@ -2575,7 +2601,7 @@ class Game {
       this.triggerMiniBoom(15);
       sound.miracle(s.buildingTier);
       native.boom();
-      this.post(`👑 5-GOAL BOARD BONUS! (#${s.goalsClaimed} claimed) +$${Math.round(bonusCash).toLocaleString()} · −12 Heat · +3% Charisma · 15s Soul Boom!`);
+      this.post(`👑 5-GOAL BOARD BONUS! (#${s.goalsClaimed} claimed) +$${Math.round(bonusCash).toLocaleString()} · −12 Heat · +3% Charisma · 15s Soul Boom!`, 'note', undefined, true, 'pulpit', true);
     } else {
       sound.buy();
       sound.blessing();
@@ -2585,12 +2611,12 @@ class Game {
     if (r.miniBoomSecs) {
       this.triggerMiniBoom(r.miniBoomSecs);
       s.boomText = `BOARD GOAL REWARD! ${info.goal.title}`;
-      this.wasBooming = true;
       if (!milestone) {
         sound.boom(s.buildingTier);
         native.boom();
       }
       notes.push(`${r.miniBoomSecs}s Mini Soul Boom!`);
+      ui.jumpTo('pulpit');
     }
     this.post(`🏆 Goal claimed: ${info.goal.title} (${notes.join(' · ')})`);
     this.save();

@@ -1,7 +1,7 @@
 import type { EndingId } from './types';
 import { ENDINGS } from './content';
 
-export type BoardCategory = 'saved' | 'lost' | 'kept' | 'realdeals' | 'devils' | 'crash';
+export type BoardCategory = 'saved' | 'booms' | 'realdeals' | 'kept' | 'lost' | 'devils' | 'crash';
 export type BoardPeriod = 'weekly' | 'alltime';
 
 export interface BoardRow {
@@ -24,6 +24,9 @@ export interface BoardRow {
   isYou?: boolean;
   /** Latest active 24h Devil Heist haunting this leaderboard entry! */
   haunt?: { by: string; pct: number; souls: number; at: number };
+  /** For the live Soul Boom Clicks leaderboard. */
+  boomClicks?: number;
+  boomDuration?: number;
 }
 
 export interface DevilRaid {
@@ -44,6 +47,7 @@ export interface DevilRaid {
 
 const DEVICE_KEY = 'non-prophet-device';
 const HALL_KEY = 'non-prophet-hall';
+const BOOM_LOCAL_KEY = 'non-prophet-boom-records';
 const ROOM_KEY = 'non-prophet-room';
 const RAID_CD_KEY = 'non-prophet-raid-cds';
 const SEEN_RAIDS_KEY = 'non-prophet-seen-raids';
@@ -265,6 +269,43 @@ const SEED_ROWS: BoardRow[] = [
   },
 ];
 
+const SEED_BOOM_ROWS: BoardRow[] = [
+  { id: 'seed-boom-1', name: 'Apostle Rex Thunder', church: 'Triumph & Thunder World Outreach', ending: 'headliner', souls: 128_000, soulsLost: 0, lives: 0, harmed: 0, personal: 0, years: 1, scandals: 0, boomClicks: 142, boomDuration: 12, at: now - 0.6 * DAY },
+  { id: 'seed-boom-2', name: 'Bishop Chet Vance', church: 'The Glory Dome', ending: 'televangelist', souls: 84_500, soulsLost: 0, lives: 0, harmed: 0, personal: 0, years: 1, scandals: 0, boomClicks: 118, boomDuration: 12, at: now - 1.4 * DAY },
+  { id: 'seed-boom-3', name: 'Mother Evelyn Grace', church: 'The Well (A Church)', ending: 'realdeal', souls: 41_200, soulsLost: 0, lives: 0, harmed: 0, personal: 0, years: 1, scandals: 0, blessed: true, boomClicks: 94, boomDuration: 12, at: now - 2.2 * DAY },
+  { id: 'seed-boom-4', name: 'Pastor Brenda Holloway', church: 'Harvest Victory Center', ending: 'mediocrity', souls: 19_800, soulsLost: 0, lives: 0, harmed: 0, personal: 0, years: 1, scandals: 0, boomClicks: 76, boomDuration: 12, at: now - 3.1 * DAY },
+  { id: 'seed-boom-5', name: 'Brother Dale Jr.', church: 'Overflow Church', ending: 'foreclosed', souls: 6_400, soulsLost: 0, lives: 0, harmed: 0, personal: 0, years: 1, scandals: 0, boomClicks: 58, boomDuration: 12, at: now - 4.5 * DAY },
+];
+
+function loadLocalBoomRows(): BoardRow[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(BOOM_LOCAL_KEY) ?? '[]') as Partial<BoardRow>[];
+    const dev = getDeviceId();
+    return raw.map((h, i) => ({
+      id: `local-boom-${h.at ?? i}`,
+      deviceId: dev,
+      name: h.name ?? 'Pastor',
+      church: h.church ?? 'New Dawn Fellowship',
+      ending: 'headliner' as EndingId,
+      souls: h.souls ?? 0,
+      soulsLost: 0,
+      lives: 0,
+      harmed: 0,
+      personal: 0,
+      years: 1,
+      scandals: 0,
+      blessed: h.blessed,
+      roomCode: h.roomCode,
+      boomClicks: h.boomClicks ?? 0,
+      boomDuration: h.boomDuration ?? 12,
+      at: h.at ?? Date.now(),
+      isYou: true,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 function isLossEnding(id: EndingId): boolean {
   return Boolean(ENDINGS.find((e) => e.id === id)?.loss);
 }
@@ -299,7 +340,10 @@ function loadLocalRows(): BoardRow[] {
 export function sortBoardRows(rows: BoardRow[], cat: BoardCategory, period: BoardPeriod): BoardRow[] {
   const cutoff = period === 'weekly' ? Date.now() - 7 * DAY : 0;
   let filtered = rows.filter((r) => r.at >= cutoff);
-  if (cat === 'crash') {
+  if (cat === 'booms') {
+    filtered = filtered.filter((r) => (r.boomClicks ?? 0) > 0);
+    filtered.sort((a, b) => (b.boomClicks ?? 0) - (a.boomClicks ?? 0) || b.souls - a.souls);
+  } else if (cat === 'crash') {
     filtered = filtered.filter((r) => isLossEnding(r.ending));
     filtered.sort((a, b) => a.years - b.years || b.scandals - a.scandals);
   } else if (cat === 'devils') {
@@ -336,13 +380,55 @@ export async function fetchLeaderboard(
   period: BoardPeriod,
   roomCode = ''
 ): Promise<{ rows: BoardRow[]; remote: boolean }> {
-  const local = loadLocalRows();
   const dev = getDeviceId();
   const room = normalizeRoomCode(roomCode);
 
+  if (cat === 'booms') {
+    const localBooms = loadLocalBoomRows().filter((r) => !room || r.roomCode === room);
+    if (SUPABASE_URL && SUPABASE_ANON) {
+      try {
+        const filters: string[] = ['order=clicks.desc,created_at.desc', 'limit=25'];
+        if (period === 'weekly') filters.push(`created_at=gte.${new Date(Date.now() - 7 * DAY).toISOString()}`);
+        if (room) filters.push(`room_code=eq.${encodeURIComponent(room)}`);
+        const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/boom_records?select=*&${filters.join('&')}`, {
+          headers: supabaseHeaders(),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as Record<string, unknown>[];
+          const rows: BoardRow[] = data.map((d) => ({
+            id: `boom-${d.id}`,
+            deviceId: String(d.device_id ?? ''),
+            name: String(d.name ?? 'Pastor'),
+            church: String(d.church ?? ''),
+            ending: 'headliner' as EndingId,
+            souls: Number(d.souls_gained ?? 0),
+            soulsLost: 0,
+            lives: 0,
+            harmed: 0,
+            personal: 0,
+            years: 1,
+            scandals: 0,
+            blessed: Boolean(d.blessed),
+            roomCode: d.room_code ? String(d.room_code) : undefined,
+            boomClicks: Number(d.clicks ?? 0),
+            boomDuration: Number(d.duration_secs ?? 12),
+            at: new Date(String(d.created_at ?? Date.now())).getTime(),
+            isYou: String(d.device_id ?? '') === dev,
+          }));
+          return { rows, remote: true };
+        }
+      } catch {
+        // fall through to local + seed boom board
+      }
+    }
+    return { rows: sortBoardRows(room ? localBooms : [...localBooms, ...SEED_BOOM_ROWS], 'booms', period), remote: false };
+  }
+
+  const local = loadLocalRows();
+
   if (SUPABASE_URL && SUPABASE_ANON) {
     try {
-      const orderMap: Record<BoardCategory, string> = {
+      const orderMap: Record<Exclude<BoardCategory, 'booms'>, string> = {
         saved: 'souls.desc',
         lost: 'souls_lost.desc',
         kept: 'personal.desc',
@@ -483,6 +569,75 @@ async function fetchActiveHaunts(
   return out;
 }
 
+export async function submitBoomRecord(rec: {
+  name: string;
+  church: string;
+  clicks: number;
+  durationSecs: number;
+  soulsGained: number;
+  blessed?: boolean;
+  roomCode?: string;
+}): Promise<void> {
+  const clicks = Math.max(1, Math.min(2500, Math.round(rec.clicks)));
+  const durationSecs = Math.max(1, Math.min(60, Math.round(rec.durationSecs)));
+  const soulsGained = Math.max(0, Math.round(rec.soulsGained));
+  const room = normalizeRoomCode(rec.roomCode ?? getRoomCode());
+  const deviceId = getDeviceId();
+
+  // Always save locally so offline players see their own Boom records right away
+  try {
+    const existing = loadLocalBoomRows();
+    existing.unshift({
+      id: `local-boom-${Date.now()}`,
+      deviceId,
+      name: rec.name.slice(0, 48) || 'Pastor',
+      church: rec.church.slice(0, 48) || 'New Dawn Fellowship',
+      ending: 'headliner',
+      souls: soulsGained,
+      soulsLost: 0,
+      lives: 0,
+      harmed: 0,
+      personal: 0,
+      years: 1,
+      scandals: 0,
+      blessed: Boolean(rec.blessed),
+      roomCode: room || undefined,
+      boomClicks: clicks,
+      boomDuration: durationSecs,
+      at: Date.now(),
+      isYou: true,
+    });
+    existing.sort((a, b) => (b.boomClicks ?? 0) - (a.boomClicks ?? 0));
+    localStorage.setItem(BOOM_LOCAL_KEY, JSON.stringify(existing.slice(0, 20)));
+  } catch {
+    // ignore storage errors
+  }
+
+  if (SUPABASE_URL && SUPABASE_ANON) {
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/boom_records`, {
+        method: 'POST',
+        headers: supabaseHeaders({
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        }),
+        body: JSON.stringify({
+          device_id: deviceId,
+          name: rec.name.slice(0, 48) || 'Pastor',
+          church: rec.church.slice(0, 48) || 'New Dawn Fellowship',
+          clicks,
+          duration_secs: durationSecs,
+          souls_gained: soulsGained,
+          blessed: Boolean(rec.blessed),
+          room_code: room || null,
+        }),
+      });
+    } catch {
+      // ignore offline
+    }
+  }
+}
+
 export async function submitDevilRaid(raid: {
   raiderName: string;
   targetEntryId?: number;
@@ -588,12 +743,23 @@ export function buildShareText(entry: {
   personal: number;
   years: number;
   otherSide?: boolean;
+  boomClicks?: number;
+  boomDuration?: number;
 }): string {
+  const fmtN = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
+  const room = getRoomCode();
+  if (entry.boomClicks && entry.boomClicks > 0) {
+    const dur = Math.max(1, entry.boomDuration ?? 12);
+    return [
+      `⚡ Non-Prophet — Soul Boom Record!`,
+      `${entry.name} of ${entry.church}`,
+      `🔥 ${entry.boomClicks.toLocaleString()} clicks in ${dur}s (${(entry.boomClicks / dur).toFixed(1)}/s) · +${fmtN(entry.souls)} souls`,
+      `Play: https://jeffvaccaro.github.io/non-prophet/${room ? `?room=${room}` : ''}`,
+    ].join('\n');
+  }
   const end = ENDINGS.find((e) => e.id === entry.ending);
   const title = end?.title ?? entry.ending;
   const icon = entry.otherSide ? '🔱' : end?.loss ? '🚨' : entry.ending === 'realdeal' || entry.ending === 'saint' ? '😇' : '🏛️';
-  const fmtN = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
-  const room = getRoomCode();
   return [
     `${icon} Non-Prophet — ${entry.name} of ${entry.church}`,
     `Ending: ${title} (Year ${entry.years})${entry.otherSide ? ' [The Other Side]' : ''}`,

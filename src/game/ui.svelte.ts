@@ -1,8 +1,9 @@
 import type { Category } from './types';
+import type { BoardCategory } from './leaderboard';
 
 export type Tab = 'build' | 'spend' | 'pastor' | 'mail';
 export type PastorTab = 'profile' | 'board' | 'blessings';
-export type FocusTarget = 'stage' | 'pulpit' | 'board' | 'pastor' | 'mail';
+export type FocusTarget = 'stage' | 'pulpit' | 'board' | 'booms' | 'pastor' | 'mail';
 
 /** Cross-component UI state: which tab/list is showing, so the scene and toasts can jump views. */
 class UI {
@@ -10,6 +11,7 @@ class UI {
   build = $state<Category>('church');
   spend = $state<Category>('ministry');
   pastor = $state<PastorTab>('profile');
+  boardCat = $state<BoardCategory>('saved');
   devilPickerOpen = $state(false);
   devilActive = $state(false);
   focusSeq = $state(0);
@@ -33,6 +35,10 @@ class UI {
     if (target === 'board') {
       this.tab = 'pastor';
       this.pastor = 'board';
+    } else if (target === 'booms') {
+      this.tab = 'pastor';
+      this.pastor = 'board';
+      this.boardCat = 'booms';
     } else if (target === 'pastor') {
       this.tab = 'pastor';
       this.pastor = 'profile';
