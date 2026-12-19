@@ -1867,6 +1867,7 @@ class Game {
     if (isMiracle) this.triggerMiniBoom(nextEncore >= 3 ? 16 : 10);
 
     s.encoreWins = (s.encoreWins ?? 0) + 1;
+    if (m.quality !== 'hit' || isMiracle) s.sermonHits++;
     const newCash = m.bankedCash + addCash;
     const newSouls = m.bankedSouls + addSouls;
     const newMembers = m.bankedMembers + addMembers;
