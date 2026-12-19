@@ -2,8 +2,9 @@ import type { Category } from './types';
 
 export type Tab = 'build' | 'spend' | 'pastor' | 'mail';
 export type PastorTab = 'profile' | 'board' | 'blessings';
+export type FocusTarget = 'stage' | 'pulpit' | 'board' | 'pastor' | 'mail';
 
-/** Cross-component UI state: which tab/list is showing, so the scene can deep-link into the shop. */
+/** Cross-component UI state: which tab/list is showing, so the scene and toasts can jump views. */
 class UI {
   tab = $state<Tab>('build');
   build = $state<Category>('church');
@@ -11,6 +12,10 @@ class UI {
   pastor = $state<PastorTab>('profile');
   devilPickerOpen = $state(false);
   devilActive = $state(false);
+  focusSeq = $state(0);
+  focusTarget = $state<FocusTarget>('stage');
+  stagePulse = $state(false);
+  private pulseTimer: ReturnType<typeof setTimeout> | null = null;
 
   show(category: Category) {
     if (category === 'church' || category === 'generator' || category === 'staff') {
@@ -19,6 +24,29 @@ class UI {
     } else {
       this.tab = 'spend';
       this.spend = category;
+    }
+  }
+
+  /** Jump view to the church stage/pulpit or a specific tab (used by interactive toasts & live events). */
+  jumpTo(target: FocusTarget) {
+    if (this.devilActive) return;
+    if (target === 'board') {
+      this.tab = 'pastor';
+      this.pastor = 'board';
+    } else if (target === 'pastor') {
+      this.tab = 'pastor';
+      this.pastor = 'profile';
+    } else if (target === 'mail') {
+      this.tab = 'mail';
+    }
+    this.focusTarget = target;
+    this.focusSeq++;
+    if (target === 'stage' || target === 'pulpit') {
+      this.stagePulse = true;
+      if (this.pulseTimer) clearTimeout(this.pulseTimer);
+      this.pulseTimer = setTimeout(() => {
+        this.stagePulse = false;
+      }, 900);
     }
   }
 }

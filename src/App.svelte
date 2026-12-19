@@ -31,9 +31,46 @@
   };
 
   const pev = $derived(game.s.pulpitEvent && game.stats.pulpitEventLeft > 0 ? game.s.pulpitEvent : null);
+  const sev = $derived(game.s.sceneEvent && game.s.ageSeconds < game.s.sceneEvent.until ? game.s.sceneEvent : null);
+  let stageEl = $state<HTMLElement | null>(null);
+  let sanctuaryEl = $state<HTMLElement | null>(null);
   let pulpitEl = $state<HTMLElement | null>(null);
+  let deskEl = $state<HTMLElement | null>(null);
+  let panelEl = $state<HTMLElement | null>(null);
   let pulpitVisible = $state(true);
   let goalsOpen = $state(false);
+  let lastFocusSeq = 0;
+
+  $effect(() => {
+    const seq = ui.focusSeq;
+    const target = ui.focusTarget;
+    if (seq <= lastFocusSeq) return;
+    lastFocusSeq = seq;
+    if (ui.devilActive || typeof window === 'undefined') return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = reduced ? 'auto' : 'smooth';
+    const isDesktop = window.innerWidth >= 840;
+
+    if (target === 'stage' || target === 'pulpit') {
+      goalsOpen = false;
+      if (isDesktop) {
+        stageEl?.scrollTo({ top: 0, behavior });
+      } else {
+        const pulpitBottom = pulpitEl ? pulpitEl.getBoundingClientRect().bottom + window.scrollY : 0;
+        if (!sanctuaryEl || (pulpitBottom > 0 && pulpitBottom <= window.innerHeight + 12)) {
+          window.scrollTo({ top: 0, behavior });
+        } else {
+          sanctuaryEl.scrollIntoView({ behavior, block: 'start' });
+        }
+      }
+    } else if (target === 'board' || target === 'pastor' || target === 'mail') {
+      if (isDesktop) {
+        panelEl?.scrollTo({ top: 0, behavior });
+      } else {
+        deskEl?.scrollIntoView({ behavior, block: 'start' });
+      }
+    }
+  });
 
   function fmtGoalNum(n: number, tgt: number): string {
     if (tgt < 5 && !Number.isInteger(tgt)) return n.toFixed(1);
@@ -78,9 +115,11 @@
   <DevilMode />
 {:else}
 <div class="app theme-{cosmetics.s.theme}" class:other-side={game.s.otherSide}>
-  <div class="stage">
+  <div class="stage" bind:this={stageEl}>
     <Header />
-    <Sanctuary />
+    <div class="sanctuary-wrap" class:stage-pulse={ui.stagePulse} bind:this={sanctuaryEl}>
+      <Sanctuary />
+    </div>
     <div bind:this={pulpitEl}>
       <Pulpit />
     </div>
@@ -95,7 +134,7 @@
     </footer>
   </div>
 
-  <div class="desk">
+  <div class="desk" bind:this={deskEl}>
     <div class="sticky-top">
       {#if game.chapter < 5}
         <div class="chapter-strip">
@@ -170,6 +209,16 @@
         {#if game.stats.autoTaps > 0}
           <span class="staff">staff {game.stats.autoTaps < 10 ? game.stats.autoTaps.toFixed(1) : Math.round(game.stats.autoTaps)}/s</span>
         {/if}
+        {#if !pulpitVisible && (sev?.kind === 'donor' || sev?.kind === 'reporter' || game.stats.plateLeft > 0)}
+          <button
+            type="button"
+            class="mini-alert"
+            class:press={sev?.kind === 'reporter'}
+            onclick={() => ui.jumpTo('stage')}
+          >
+            {sev?.kind === 'reporter' ? '↑ PRESS!' : sev?.kind === 'donor' ? '↑ VIP!' : '↑ CATCH!'}
+          </button>
+        {/if}
         {#if !pulpitVisible && game.sermonReady}
           <button type="button" class="mini-msg" onclick={() => game.deliverSermon()}>
             📣 Message!
@@ -199,7 +248,7 @@
       </div>
     </div>
 
-    <main class="panel">
+    <main class="panel" bind:this={panelEl}>
       {#if ui.tab === 'build'}
         <div class="subtabs">
           <button class:on={ui.build === 'church'} onclick={() => (ui.build = 'church')}>Venue</button>
@@ -521,6 +570,40 @@
   .mini-msg + .mini-preach {
     margin-left: 4px;
   }
+  .mini-alert {
+    margin-left: auto;
+    padding: 4px 10px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffe28a, #d49b2c);
+    color: #1a1206;
+    border: 1px solid #fff0b8;
+    box-shadow: 0 0 14px rgba(227, 179, 65, 0.55);
+    animation: alertPulse 1.1s ease-in-out infinite;
+  }
+  .mini-alert.press {
+    background: linear-gradient(180deg, #ff7a52, #b82918);
+    color: #fff;
+    border-color: #ffa285;
+    box-shadow: 0 0 14px rgba(255, 106, 61, 0.6);
+  }
+  .mini-alert + .mini-msg,
+  .mini-alert + .mini-preach {
+    margin-left: 4px;
+  }
+  .sanctuary-wrap {
+    scroll-margin-top: env(safe-area-inset-top);
+    transition: box-shadow 0.3s ease;
+  }
+  .sanctuary-wrap.stage-pulse {
+    box-shadow: inset 0 0 0 2px rgba(246, 209, 107, 0.8), 0 0 22px rgba(227, 179, 65, 0.42);
+  }
+  @keyframes alertPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
   .mini-preach.hotmic {
     background: linear-gradient(180deg, #ff6a3d, #a82315);
     color: #fff;
@@ -531,7 +614,9 @@
     color: #e6def8;
     border-color: #9b7bd1;
   }
-  .wallet .staff + .mini-preach {
+  .wallet .staff + .mini-preach,
+  .wallet .staff + .mini-msg,
+  .wallet .staff + .mini-alert {
     margin-left: 4px;
   }
   .desk-footer {
@@ -540,6 +625,7 @@
   @media (min-width: 840px) {
     .mini-preach,
     .mini-msg,
+    .mini-alert,
     .mob-footer {
       display: none;
     }

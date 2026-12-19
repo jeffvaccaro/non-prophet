@@ -41,7 +41,7 @@ import { native } from './native';
 import { cosmetics } from './cosmetics.svelte';
 import { handleBillingReturnUrl } from './billing';
 import { getRoomCode, setRoomCode, submitScore } from './leaderboard';
-import { ui } from './ui.svelte';
+import { ui, type FocusTarget } from './ui.svelte';
 import { getTrackGoal, type BoardGoal, type GoalSnapshot } from './goals';
 import type { BuildingTier, ChapterInfo, Comeback, CrowdVibe, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
 
@@ -125,6 +125,8 @@ export interface Mail {
   kind: MailKind;
   from?: string;
   toast?: boolean;
+  action?: FocusTarget;
+  autoFocus?: boolean;
 }
 
 export interface HallEntry {
@@ -644,7 +646,7 @@ class Game {
     const inviteRoom = new URLSearchParams(location.search).get('room');
     if (inviteRoom) {
       const code = setRoomCode(inviteRoom);
-      if (code) setTimeout(() => this.post(`👥 Joined Private Group Leaderboard: ${code}. Open Pastor → Board to see your group!`), 500);
+      if (code) setTimeout(() => this.post(`👥 Joined Private Group Leaderboard: ${code}. Open Pastor → Board to see your group!`, 'note', undefined, true, 'board'), 500);
     }
     this.load();
     const billingToast = handleBillingReturnUrl(this.displayName);
@@ -1004,7 +1006,7 @@ class Game {
       if (s.bankruptSecs >= 2 && !this.warnedBankrupt) {
         this.warnedBankrupt = true;
         sound.warning();
-        this.post('🚨 Foreclosure notice! Cash is $0 and upkeep exceeds income — preach or cut expenses!', 'news', 'First National Bank');
+        this.post('🚨 Foreclosure notice! Cash is $0 and upkeep exceeds income — preach or cut expenses!', 'news', 'First National Bank', true, 'pulpit', true);
       }
       if (s.bankruptSecs >= FORECLOSURE_SECONDS) return this.lose('foreclosed');
     } else {
@@ -1017,7 +1019,7 @@ class Game {
       if (s.takeoverSecs >= 1.5 && !this.warnedTakeover) {
         this.warnedTakeover = true;
         sound.warning();
-        this.post('🔱 The man in the very good suit is walking up the steps with a deed. Rebuke him in the scene!', 'news', 'the ushers');
+        this.post('🔱 The man in the very good suit is walking up the steps with a deed. Rebuke him in the scene!', 'news', 'the ushers', true, 'stage', true);
       }
       if (s.takeoverSecs >= TAKEOVER_SECONDS) return this.lose('takeover');
     } else {
@@ -1030,7 +1032,7 @@ class Game {
       if (s.emptySecs >= 1.5 && !this.warnedEmpty) {
         this.warnedEmpty = true;
         sound.warning();
-        this.post('🚪 The pews are empty and Faith is gone. Preach before the landlord changes the locks!', 'news', 'the landlord');
+        this.post('🚪 The pews are empty and Faith is gone. Preach before the landlord changes the locks!', 'news', 'the landlord', true, 'pulpit', true);
       }
       if (s.emptySecs >= EMPTY_ROOM_SECONDS) return this.lose('abandoned');
     } else {
@@ -1071,7 +1073,7 @@ class Game {
     if (!s.repentNotified && s.peakCongregation >= 50) {
       s.repentNotified = true;
       if (s.graceEarned === 0) {
-        this.post('✦ Unlocked: Ask forgiveness (Pastor tab). Close this venue, claim Grace, and reopen stronger.');
+        this.post('✦ Unlocked: Ask forgiveness (Pastor tab). Close this venue, claim Grace, and reopen stronger.', 'note', undefined, true, 'pastor');
       }
     }
     for (const item of ITEMS) {
@@ -1239,7 +1241,7 @@ class Game {
     this.wasBooming = true;
     sound.boom(s.buildingTier);
     native.boom();
-    this.post(text + ` Every preach counts ${BOOM_MULT}× for the next ${this.boomDuration} seconds.`);
+    this.post(text + ` Every preach counts ${BOOM_MULT}× for the next ${this.boomDuration} seconds.`, 'note', undefined, true, 'pulpit', true);
   }
 
   private tickLiveEvents() {
@@ -1342,11 +1344,13 @@ class Game {
     } else if (kind === 'ovation') {
       const duration = 5.5;
       s.pulpitEvent = { kind, until: s.ageSeconds + duration * spd, duration, text: pick(OVATIONS), broken: false, hits: 0 };
+      if (!s.modal) ui.jumpTo('pulpit');
       sound.ovationCheer(s.buildingTier);
     } else if (kind === 'feedback') {
       const duration = 5.0;
       s.pulpitEvent = { kind, until: s.ageSeconds + duration * spd, duration, text: pick(FEEDBACKS), broken: false };
       sound.micFeedbackStart();
+      if (!s.modal) ui.jumpTo('pulpit');
     } else {
       // Live Broadcast Cue: 2.2s red wait, then 3.5s green ON AIR smash window!
       const waitSec = 2.2;
@@ -1363,6 +1367,7 @@ class Game {
       };
       this.onAirCued = false;
       sound.onAirCue(false);
+      if (!s.modal) ui.jumpTo('pulpit');
     }
     // Wide, truly unpredictable spacing (95–240 game-seconds) so moments stay surprising!
     s.nextPulpitEventAt = s.ageSeconds + 95 + Math.random() * 145;
@@ -1380,8 +1385,8 @@ class Game {
     const duration = kind === 'reporter' ? 7 + Math.random() * 2.5 : kind === 'bait' ? 6.5 + Math.random() * 4.5 : 7.5 + Math.random() * 3;
     const reverse = Math.random() < 0.5;
     s.sceneEvent = { kind, until: s.ageSeconds + duration * this.speed, duration, reverse };
-    if (kind === 'donor') this.post('🚘 A blacked-out luxury SUV just pulled up to the curb. Tap it in the scene!');
-    else if (kind === 'reporter') this.post('🔥 Ambush reporter on the steps! Tap them in the scene before they get the shot.');
+    if (kind === 'donor') this.post('🚘 A blacked-out luxury SUV just pulled up to the curb. Tap it in the scene!', 'note', undefined, true, 'stage', true);
+    else if (kind === 'reporter') this.post('🔥 Ambush reporter on the steps! Tap them in the scene before they get the shot.', 'note', undefined, true, 'stage', true);
   }
 
   private spawnInbox(silent = false): boolean {
@@ -2731,7 +2736,7 @@ class Game {
 
   /** Surface a playful friend-raid notification from the live Leaderboard into Mail & Toasts. */
   notifyIncomingRaid(text: string) {
-    this.post(text, 'news', 'The Adversary');
+    this.post(text, 'news', 'The Adversary', true, 'board');
   }
 
   /** Personal account plus what the toys would fetch. */
@@ -2835,8 +2840,8 @@ class Game {
     this.post(pick(pool), 'gossip', pick(['overheard', 'the lobby', 'the group chat', 'the parking lot', 'a note on the pew']));
   }
 
-  private post(text: string, kind: MailKind = 'note', from?: string, toast = true) {
-    this.s.mail.unshift({ t: this.s.ageSeconds, text, kind, from, toast });
+  private post(text: string, kind: MailKind = 'note', from?: string, toast = true, action?: FocusTarget, autoFocus = false) {
+    this.s.mail.unshift({ t: this.s.ageSeconds, text, kind, from, toast, action, autoFocus });
     this.s.mailTotal++;
     if (this.s.mail.length > 40) this.s.mail.length = 40;
   }

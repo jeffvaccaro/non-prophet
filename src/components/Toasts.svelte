@@ -1,13 +1,24 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { game } from '../game/state.svelte';
+  import { ui, type FocusTarget } from '../game/ui.svelte';
 
   type Kind = 'info' | 'good' | 'bad' | 'gold' | 'unlock';
-  type Toast = { id: number; kind: Kind; icon: string; title: string; body: string; ms: number; timer: ReturnType<typeof setTimeout> };
+  type ToastPayload = {
+    kind: Kind;
+    icon: string;
+    title: string;
+    body: string;
+    ms: number;
+    action?: FocusTarget;
+    autoFocus?: boolean;
+  };
+  type Toast = ToastPayload & { id: number; timer: ReturnType<typeof setTimeout> };
+
   let toasts = $state<Toast[]>([]);
   let nextId = 0;
   let seenTotal = -1;
-  let pending: { kind: Kind; icon: string; title: string; body: string; ms: number }[] = [];
+  let pending: ToastPayload[] = [];
 
   onDestroy(() => {
     for (const t of toasts) clearTimeout(t.timer);
@@ -19,7 +30,21 @@
     toasts = toasts.filter((x) => x.id !== id);
   };
 
-  function push(kind: Kind, icon: string, title: string, body: string, ms = 4200) {
+  function tapToast(t: Toast) {
+    if (t.action) ui.jumpTo(t.action);
+    dismiss(t.id);
+  }
+
+  function actionLabel(action?: FocusTarget): string {
+    if (action === 'stage') return '↑ Stage';
+    if (action === 'pulpit') return '↑ Preach';
+    if (action === 'board') return '→ Board';
+    if (action === 'pastor') return '→ Pastor';
+    if (action === 'mail') return '→ Mail';
+    return '';
+  }
+
+  function push(item: ToastPayload) {
     const id = nextId++;
     // Keep at most 2 toasts on screen; when a 2nd arrives, accelerate the older one so bursts clear quickly.
     if (toasts.length >= 1) {
@@ -31,9 +56,19 @@
       keep.timer = setTimeout(() => dismiss(keep.id), fastMs);
       toasts = [keep];
     }
-    const timer = setTimeout(() => dismiss(id), ms);
-    toasts = [...toasts, { id, kind, icon, title, body, ms, timer }];
+    const timer = setTimeout(() => dismiss(id), item.ms);
+    toasts = [...toasts, { ...item, id, timer }];
+    if (item.autoFocus && item.action && !game.s.modal) {
+      ui.jumpTo(item.action);
+    }
   }
+
+  const SPLIT_ICONS = new Set([
+    '🔥', '🔱', '✨', '🏆', '🚗', '🚘', '🕊️', '🎙️', '✦',
+    '🚨', '🚪', '👑', '🏛️', '🧊', '🟢', '🔴', '🎸', '🤘', '😈', '👥',
+  ]);
+  const GOLD_ICONS = new Set(['🏆', '🚗', '🚘', '✦', '👑', '🏛️', '🤘']);
+  const GOOD_ICONS = new Set(['✨', '🕊️', '🎙️', '🧊', '🟢', '👥', '🎸']);
 
   /** Turn a raw Mail line into icon / title / body. Mail stays verbose; toasts stay tidy. */
   function parse(raw: string): { kind: Kind; icon: string; title: string; body: string; ms: number } {
@@ -55,11 +90,11 @@
       const ms = t.match(/^([\d,]+) SOULS!/);
       return { kind: 'gold', icon: '✨', title: ms ? `${ms[1]} souls — a miracle` : 'Soul Boom — a miracle', body, ms: 6000 };
     }
-    if (icon === '🔥' || icon === '🔱' || icon === '✨' || icon === '🏆' || icon === '🚗' || icon === '🕊️' || icon === '🎙️' || icon === '✦') {
-      const i = t.indexOf('. ');
-      const title = i > 0 ? t.slice(0, i) : t;
-      const body = i > 0 ? t.slice(i + 2) : '';
-      const kind: Kind = icon === '🏆' || icon === '🚗' || icon === '✦' ? 'gold' : icon === '✨' || icon === '🕊️' || icon === '🎙️' ? 'good' : 'bad';
+    if (SPLIT_ICONS.has(icon)) {
+      const m = t.match(/^([^.!?]+[.!?])\s*(.*)$/);
+      const title = m ? m[1].replace(/\.$/, '') : t;
+      const body = m ? m[2] : '';
+      const kind: Kind = GOLD_ICONS.has(icon) ? 'gold' : GOOD_ICONS.has(icon) ? 'good' : 'bad';
       return { kind, icon, title, body, ms: 5500 };
     }
     // Dilemma / comeback results: "Title: text"
@@ -85,9 +120,17 @@
         p.kind = 'info';
       }
       const body = p.body.length > 120 ? p.body.slice(0, 117) + '…' : p.body;
-      const item = { kind: p.kind, icon: p.icon, title: p.title, body, ms: p.ms };
+      const item: ToastPayload = {
+        kind: p.kind,
+        icon: p.icon,
+        title: p.title,
+        body,
+        ms: p.ms,
+        action: top.action,
+        autoFocus: top.autoFocus,
+      };
       if (game.s.modal) pending = [...pending.slice(-1), item];
-      else push(item.kind, item.icon, item.title, item.body, item.ms);
+      else push(item);
     }
     seenTotal = total;
   });
@@ -97,17 +140,27 @@
     if (!game.s.modal && pending.length) {
       const q = pending;
       pending = [];
-      for (const item of q) push(item.kind, item.icon, item.title, item.body, item.ms);
+      for (const item of q) push(item);
     }
   });
 </script>
 
 <div class="toasts" aria-live="polite">
   {#each toasts as t (t.id)}
-    <button class="toast {t.kind}" onclick={() => dismiss(t.id)} aria-label="Dismiss">
+    <button
+      class="toast {t.kind}"
+      class:actionable={Boolean(t.action)}
+      onclick={() => tapToast(t)}
+      aria-label={t.action ? `${t.title} — jump to ${t.action}` : 'Dismiss'}
+    >
       <span class="icon">{t.icon}</span>
       <span class="text">
-        <span class="title">{t.title}</span>
+        <span class="head-row">
+          <span class="title">{t.title}</span>
+          {#if t.action}
+            <span class="cta">{actionLabel(t.action)}</span>
+          {/if}
+        </span>
         {#if t.body}<span class="body">{t.body}</span>{/if}
       </span>
       <span class="bar" style:animation-duration="{t.ms}ms"></span>
@@ -148,6 +201,9 @@
     animation: rise 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2);
   }
   .toast:active { transform: scale(0.98); }
+  .toast.actionable {
+    border-color: rgba(227, 179, 65, 0.45);
+  }
   .icon {
     font-size: 1.15rem;
     line-height: 1.3;
@@ -155,11 +211,34 @@
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
   }
   .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
   .title {
     font-size: 0.78rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--gold);
+  }
+  .cta {
+    flex: none;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(227, 179, 65, 0.2);
+    border: 1px solid rgba(227, 179, 65, 0.55);
+    color: #ffe9aa;
+  }
+  .toast.bad .cta {
+    background: rgba(255, 106, 61, 0.22);
+    border-color: rgba(255, 130, 95, 0.65);
+    color: #ffd7c9;
   }
   .body {
     font-size: 0.84rem;
