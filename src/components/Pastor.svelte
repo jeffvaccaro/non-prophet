@@ -122,7 +122,7 @@
       <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>
     </div>
     {#if earnedGrace > 0 || s.perks.length > 0}
-      <div class="k" style="margin-top:10px">Spiritual Gifts · {s.grace} ✝ available</div>
+      <div class="k" style="margin-top:10px">Spiritual Gifts · {s.grace} ✦ available</div>
       <div class="truth" style="margin-bottom:6px">Permanent — spending Grace here never reduces your ×{st.graceMult.toFixed(2)} bonus.</div>
       {#each PERKS as p (p.id)}
         {@const owned = s.perks.includes(p.id)}
@@ -133,7 +133,7 @@
             <div class="truth">{owned ? p.truth : p.blurb}</div>
           </div>
           {#if !owned}
-            <button disabled={!game.canBuyPerk(p)} onclick={() => game.buyPerk(p)} title={p.truth}>{p.cost} ✝</button>
+            <button disabled={!game.canBuyPerk(p)} onclick={() => game.buyPerk(p)} title={p.truth}>{p.cost} ✦</button>
           {/if}
         </div>
       {/each}

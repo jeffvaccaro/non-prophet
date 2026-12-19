@@ -242,7 +242,7 @@ export interface Ending {
   lines: string[];
 }
 
-export type PulpitEventKind = 'hotmic' | 'silence';
+export type PulpitEventKind = 'hotmic' | 'silence' | 'ovation' | 'feedback' | 'onair';
 
 export interface PulpitEvent {
   kind: PulpitEventKind;
@@ -250,6 +250,17 @@ export interface PulpitEvent {
   duration: number;
   text: string;
   broken: boolean;
+  /** For 'onair': game-second timestamp when the red cue flips to green ON AIR! */
+  readyAt?: number;
+  /** For 'ovation' / 'onair': bonus taps landed during the active window. */
+  hits?: number;
+}
+
+export interface CrowdVibe {
+  icon: string;
+  label: string;
+  hint: string;
+  favors: Tone[];
 }
 
 export type SceneEventKind = 'donor' | 'reporter' | 'bait';

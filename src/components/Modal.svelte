@@ -138,6 +138,12 @@
         <div class="kicker">{occ ? occ.title : 'Sunday'} · {whole(game.s.congregation)} in the room</div>
         <h2>What do you tell them?</h2>
         {#if occ}<div class="occasion">{occ.note}</div>{/if}
+        {#if m.vibe}
+          <div class="vibe-bar">
+            <b>{m.vibe.icon} Crowd Vibe: {m.vibe.label}</b>
+            <span>{m.vibe.hint}</span>
+          </div>
+        {/if}
         <div class="pews" aria-hidden="true">
           {#each Array(24) as _, i}<span style:animation-delay="{(i * 0.17) % 1.4}s"></span>{/each}
         </div>
@@ -417,6 +423,27 @@
   }
   .modal.welcome {
     overflow: visible;
+  }
+  .vibe-bar {
+    background: rgba(155, 123, 209, 0.14);
+    border: 1px solid rgba(155, 123, 209, 0.4);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.76rem;
+    margin: 6px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .vibe-bar b {
+    color: #e4d4ff;
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .vibe-bar span {
+    color: var(--muted);
+    font-style: italic;
   }
   .offline-grid {
     display: grid;

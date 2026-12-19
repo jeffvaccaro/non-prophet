@@ -53,7 +53,7 @@ export const BUILDING_TIERS: BuildingTier[] = [
   {
     tier: 1,
     name: 'Neighborhood Chapel',
-    icon: '⛪',
+    icon: '🏡',
     blurb: 'White clapboard, a real steeple, and nobody banging on the shared drywall.',
     cost: 650,
     minCongregation: 40,
@@ -488,7 +488,7 @@ export const ITEMS: Item[] = [
     category: 'church',
     unlock: { buildingTier: 1 },
     name: 'Pews',
-    icon: '⛪',
+    icon: '🪵',
     blurb: 'Proper seating for a proper congregation.',
     truth: 'Chairs, but holier.',
     baseCost: 300,
@@ -1216,7 +1216,7 @@ export const DILEMMAS: Dilemma[] = [
   {
     id: 'namingrights',
     title: 'Naming Rights',
-    text: 'A regional car-dealership chain offers a staggering sum for naming rights to the sanctuary. "Crestview Toyota Worship Center." They\'d like a banner. Just a small one. Above the cross.',
+    text: 'A regional car-dealership chain offers a staggering sum for naming rights to the sanctuary. "Crestview Toyota Inspiration Center." They\'d like a banner. Just a small one. Right above the golden sunburst emblem.',
     options: [
       {
         label: 'Take it',
@@ -1260,7 +1260,7 @@ export const DILEMMAS: Dilemma[] = [
   {
     id: 'hotwater',
     title: 'The Renewal Pool',
-    text: 'The baptismal pool needs replacing. The contractor notes that, for not much more, it could have jets. And a heater. And, technically, a swim-up bar, though he assumes not.',
+    text: 'The renewal pool needs replacing. The contractor notes that, for not much more, it could have jets. And a heater. And, technically, a swim-up bar, though he assumes not.',
     options: [
       {
         label: 'Just the pool',
@@ -1269,7 +1269,7 @@ export const DILEMMAS: Dilemma[] = [
       },
       {
         label: 'Jets and heater. For the elderly.',
-        result: 'Baptisms go up. Repeat baptisms go up. One deacon has been baptized nine times and now brings a towel from home.',
+        result: 'Renewals go up. Repeat renewals go up. One elder has been renewed nine times and now brings a towel from home.',
         delta: { cashSeconds: -90, souls: 800, faith: 6, heat: 3 },
       },
       {
@@ -1655,7 +1655,7 @@ export const BOOMS = [
   'MIRACLE! The statue in the lobby is weeping. Facilities says it\'s a pipe. Facilities has been asked to stop saying that.',
   'MIRACLE! A woman stands up out of her wheelchair during the second verse. She\'s a visitor. Nobody can find her afterward.',
   'MIRACLE! A luminous golden halo has appeared in the fellowship-hall drywall. Also, possibly, on a tortilla. The line is around the block.',
-  'MIRACLE! Lightning hits the steeple and the cross is untouched. The insurance adjuster is also, briefly, a believer.',
+  'MIRACLE! Lightning hits the spire and the golden sunburst emblem is untouched. The insurance adjuster is also, briefly, a believer.',
   'MIRACLE! A child in the nursery recites the entire Founding Manifesto from memory. She\'s three. Her parents have never read it.',
   'MIRACLE! The offering plate came back with more money than the room had in it. Twice. The ushers won\'t make eye contact.',
   'MIRACLE! Every clock in the building stopped at 11:11. Including the phones. Especially the phones.',
@@ -2157,7 +2157,7 @@ export const ENDINGS: Ending[] = [
 export const OTHER_SIDE_NAMES = [
   'The Velvet Dome Experience',
   'Apex Kingdom Pavilion',
-  'Laser Cross Arena',
+  'Laser Halo Arena',
   'Prosperity Heights Live',
   'Elevation Empire Church',
   'The Highway Megaplex',
@@ -2238,10 +2238,30 @@ export const HOT_MICS = [
 ];
 
 export const SILENCES = [
-  'Mrs. Alvarez is praying out loud. Hold your fire.',
+  'Mrs. Alvarez is sharing a quiet reflection. Hold your fire.',
   'A quiet moment falls over the sanctuary. Don\'t interrupt it.',
   'Someone in row three is sharing a hard week. Just listen.',
   'The choir holds the final chord. Let the room breathe.',
+];
+
+export const OVATIONS = [
+  'The front three rows are on their feet — ride the wave! Tap fast for ×3!',
+  'Standing ovation! Drum the pulpit while the room is electric!',
+  'The choir kicked into double-time — preach fast for ×3 surge!',
+  'Hands in the air from lobby to balcony! Tap fast while it lasts!',
+];
+
+export const FEEDBACKS = [
+  'SCREEEECH! The mic is feeding back — tap Preach ONCE to smack it back in line!',
+  'The teleprompter just froze mid-sentence — tap ONCE to improvise a save!',
+  'The spotlight snapped off — tap ONCE to own the room in the dark!',
+  'Your binder slid off the lectern — tap ONCE cleanly to turn it into a laugh!',
+];
+
+export const ONAIRS = [
+  'Camera 1 tally light is blinking red… wait for GREEN, then smash Preach!',
+  'Satellite feed syncing up… hold still until 🟢 ON AIR!',
+  'National producer counting down 3… 2… hold for GREEN, then unleash!',
 ];
 
 export const INBOX_TEMPLATES: InboxTemplate[] = [

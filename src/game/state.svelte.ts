@@ -14,8 +14,11 @@ import {
   EVENTS,
   FLOPS,
   GOSSIP,
+  FEEDBACKS,
   HOT_MICS,
   INBOX_TEMPLATES,
+  ONAIRS,
+  OVATIONS,
   ITEMS,
   LEAKS,
   NEIGHBOR_CHURCHES,
@@ -39,7 +42,8 @@ import { cosmetics } from './cosmetics.svelte';
 import { handleBillingReturnUrl } from './billing';
 import { getRoomCode, setRoomCode, submitScore } from './leaderboard';
 import { ui } from './ui.svelte';
-import type { BuildingTier, ChapterInfo, Comeback, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
+import { getActiveBoardGoal, type BoardGoal } from './goals';
+import type { BuildingTier, ChapterInfo, Comeback, CrowdVibe, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
 
 function storageGet(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -79,7 +83,7 @@ export const EMPTY_ROOM_SECONDS = 30;
 
 export type Modal =
   | { kind: 'welcome' }
-  | { kind: 'sermon'; ids: string[]; tell: string; offcuff: boolean; occasion?: string }
+  | { kind: 'sermon'; ids: string[]; tell: string; offcuff: boolean; occasion?: string; vibe?: CrowdVibe }
   | { kind: 'reveal'; title: string; text: string; sub: string; quality: Quality; stolen: boolean }
   | { kind: 'dilemma'; id: string }
   | { kind: 'result'; title: string; text: string; sub?: string }
@@ -221,6 +225,11 @@ export interface State {
   flyerSeq: number;
   nextPlateAt: number;
   platesCaught: number;
+  sermonHits: number;
+  pulpitWins: number;
+  inboxAnswered: number;
+  peakHypeMult: number;
+  goalIdx: number;
   mail: Mail[];
   /** Monotonic counters for the unread badge. */
   mailTotal: number;
@@ -367,6 +376,11 @@ function fresh(ngPlus = false, showLedger = false): State {
     flyerSeq: 1,
     nextPlateAt: 32,
     platesCaught: 0,
+    sermonHits: 0,
+    pulpitWins: 0,
+    inboxAnswered: 0,
+    peakHypeMult: 1,
+    goalIdx: 0,
     mail: [],
     mailTotal: 0,
     mailSeen: 0,
@@ -548,6 +562,12 @@ class Game {
     if (s.sceneEvent && s.sceneEvent.until > s.ageSeconds) {
       s.sceneEvent.until = s.ageSeconds + (s.sceneEvent.until - s.ageSeconds) * ratio;
     }
+    if (s.pulpitEvent && s.pulpitEvent.until > s.ageSeconds) {
+      s.pulpitEvent.until = s.ageSeconds + (s.pulpitEvent.until - s.ageSeconds) * ratio;
+      if (s.pulpitEvent.readyAt !== undefined && s.pulpitEvent.readyAt > s.ageSeconds) {
+        s.pulpitEvent.readyAt = s.ageSeconds + (s.pulpitEvent.readyAt - s.ageSeconds) * ratio;
+      }
+    }
     for (const fn of this.speedListeners) fn(ratio);
   }
   private sermonNotified = false;
@@ -555,8 +575,19 @@ class Game {
     return BOOM_SECONDS + (cosmetics.has('halo-crown') ? 5 : 0);
   }
   boomBeatPb = $state(false);
+  /** Live Fervor / Hype meter (0..100) from active tapping -> ×1 / ×1.5 / ×2 / ×3 tap bonus. */
+  hype = $state(0);
+  private lastTapPerf = 0;
+  private botStreakSecs = 0;
   private wasBooming = false;
   private recentTapTimes: number[] = [];
+
+  get hypeMult(): number {
+    if (this.hype >= 88) return 3;
+    if (this.hype >= 60) return 2;
+    if (this.hype >= 30) return 1.5;
+    return 1;
+  }
   private warnedBankrupt = false;
   private warnedTakeover = false;
   private warnedEmpty = false;
@@ -700,6 +731,8 @@ class Game {
     this.boomBeatPb = false;
     this.tapAccum = 0;
     this.recentTapTimes = [];
+    this.hype = 0;
+    this.botStreakSecs = 0;
   }
 
   private load() {
@@ -723,6 +756,11 @@ class Game {
       merged.oratory = clamp(numOr(merged.oratory, 25), 0, 100);
       merged.temptation = clamp(numOr(merged.temptation, 0), 0, 100);
       merged.ageSeconds = Math.max(0, numOr(merged.ageSeconds, 0));
+      merged.sermonHits = Math.max(0, numOr(merged.sermonHits, 0));
+      merged.pulpitWins = Math.max(0, numOr(merged.pulpitWins, 0));
+      merged.inboxAnswered = Math.max(0, numOr(merged.inboxAnswered, 0));
+      merged.peakHypeMult = Math.max(1, numOr(merged.peakHypeMult, 1));
+      merged.goalIdx = Math.max(0, Math.floor(numOr(merged.goalIdx, 0)));
       merged.lastSaved = numOr(merged.lastSaved, Date.now());
       merged.owned = merged.owned && typeof merged.owned === 'object' ? merged.owned : {};
       merged.perks = Array.isArray(merged.perks) ? merged.perks : [];
@@ -841,6 +879,12 @@ class Game {
     const st = this.stats;
 
     s.ageSeconds += dt;
+    if (this.hype > 0 && performance.now() - this.lastTapPerf > 1350) {
+      this.hype = Math.max(0, this.hype - 26 * (dt / Math.max(1, this.speed)));
+    }
+    if (this.botStreakSecs > 0 && performance.now() - this.lastTapPerf > 1000) {
+      this.botStreakSecs = 0;
+    }
 
     const income = st.net * dt;
     s.cash = Math.max(0, s.cash + income);
@@ -980,7 +1024,7 @@ class Game {
     if (!s.repentNotified && s.peakCongregation >= 50) {
       s.repentNotified = true;
       if (s.graceEarned === 0) {
-        this.post('✝️ Unlocked: Ask forgiveness (Pastor tab). Close this church, claim Grace, and reopen stronger.');
+        this.post('✦ Unlocked: Ask forgiveness (Pastor tab). Close this venue, claim Grace, and reopen stronger.');
       }
     }
     for (const item of ITEMS) {
@@ -1165,18 +1209,42 @@ class Game {
       }
     }
 
-    // Pulpit traps: Hot Mic & Moment of Silence
+    // Pulpit Moments (5 varied events: Hot Mic, Silence, Standing Ovation, Mic Feedback, Live Broadcast Cue)
     if (s.pulpitEvent && s.ageSeconds >= s.pulpitEvent.until) {
       const ev = s.pulpitEvent;
       s.pulpitEvent = null;
-      if (!ev.broken) {
-        if (ev.kind === 'hotmic') {
-          this.post('🎙️ Hot mic cut before anything aired. Close one.');
-        } else {
-          this.apply({ faith: 8, ledger: 5 });
-          s.oratory = clamp(s.oratory + 0.8 * Math.max(0.2, 1 - s.oratory / 115), 0, 100);
-          sound.silenceReward();
-          this.post('🕊️ A rare quiet moment. The room felt it. (+8 faith)');
+      if (ev.kind === 'hotmic' && !ev.broken) {
+        s.pulpitWins++;
+        this.apply({ heat: -4, faith: 4 });
+        sound.silenceReward();
+        this.post('🎙️ Hot mic cut before anything aired. Clean composure! (−4 heat · +4 faith)');
+      } else if (ev.kind === 'silence' && !ev.broken) {
+        s.pulpitWins++;
+        this.apply({ faith: 8, ledger: 5 });
+        s.oratory = clamp(s.oratory + 1.1 * Math.max(0.2, 1 - s.oratory / 115), 0, 100);
+        sound.silenceReward();
+        this.post('🕊️ A rare quiet moment. The room felt it. (+8 faith · +Charisma)');
+      } else if (ev.kind === 'ovation') {
+        const hits = ev.hits ?? 0;
+        if (hits >= 5) {
+          s.pulpitWins++;
+          s.oratory = clamp(s.oratory + 1.2 * Math.max(0.2, 1 - s.oratory / 115), 0, 100);
+          sound.blessing();
+          this.post(`🔥 Electric standing ovation! ${hits} preaches rode the wave (+Charisma).`);
+        }
+      } else if (ev.kind === 'feedback' && !ev.broken) {
+        this.apply({ faith: -4 });
+        this.post('🎸 The feedback screeched until the tech killed the breaker. (−4 faith)');
+      } else if (ev.kind === 'onair' && !ev.broken) {
+        const hits = ev.hits ?? 0;
+        if (hits >= 3) {
+          s.pulpitWins++;
+          const bonus = Math.max(st.gross * 40, 120);
+          this.apply({ cash: bonus, faith: 7 });
+          s.oratory = clamp(s.oratory + 1.4 * Math.max(0.2, 1 - s.oratory / 115), 0, 100);
+          sound.blessing();
+          native.success();
+          this.post(`🟢 Nailed the live broadcast cue! +${Math.round(bonus).toLocaleString()} · +7 faith · +Charisma!`);
         }
       }
     } else if (this.spotlightUnlocked && !s.pulpitEvent && !st.booming && s.ageSeconds >= s.nextPulpitEventAt) {
@@ -1206,18 +1274,44 @@ class Game {
     }
   }
 
-  private spawnPulpitEvent() {
+  private spawnPulpitEvent(forcedTrap = false) {
     const s = this.s;
-    const hot = Math.random() < 0.55;
-    const duration = hot ? 5 : 5;
-    s.pulpitEvent = {
-      kind: hot ? 'hotmic' : 'silence',
-      until: s.ageSeconds + duration,
-      duration,
-      text: hot ? pick(HOT_MICS) : pick(SILENCES),
-      broken: false,
-    };
-    s.nextPulpitEventAt = s.ageSeconds + 85 + Math.random() * 85;
+    const kind: PulpitEvent['kind'] = forcedTrap
+      ? (Math.random() < 0.55 ? 'hotmic' : 'silence')
+      : pick(['hotmic', 'silence', 'ovation', 'feedback', 'onair']);
+    const spd = this.speed;
+    if (kind === 'hotmic') {
+      const duration = 4.6;
+      s.pulpitEvent = { kind, until: s.ageSeconds + duration * spd, duration, text: pick(HOT_MICS), broken: false };
+    } else if (kind === 'silence') {
+      const duration = 4.8;
+      s.pulpitEvent = { kind, until: s.ageSeconds + duration * spd, duration, text: pick(SILENCES), broken: false };
+    } else if (kind === 'ovation') {
+      const duration = 5.5;
+      s.pulpitEvent = { kind, until: s.ageSeconds + duration * spd, duration, text: pick(OVATIONS), broken: false, hits: 0 };
+      sound.swoop(true);
+    } else if (kind === 'feedback') {
+      const duration = 5.0;
+      s.pulpitEvent = { kind, until: s.ageSeconds + duration * spd, duration, text: pick(FEEDBACKS), broken: false };
+      sound.warning();
+    } else {
+      // Live Broadcast Cue: 2.2s red wait, then 3.5s green ON AIR smash window!
+      const waitSec = 2.2;
+      const liveSec = 3.5;
+      const duration = waitSec + liveSec;
+      s.pulpitEvent = {
+        kind: 'onair',
+        readyAt: s.ageSeconds + waitSec * spd,
+        until: s.ageSeconds + duration * spd,
+        duration,
+        text: pick(ONAIRS),
+        broken: false,
+        hits: 0,
+      };
+      sound.inbox();
+    }
+    // Wide, truly unpredictable spacing (95–240 game-seconds) so moments stay surprising!
+    s.nextPulpitEventAt = s.ageSeconds + 95 + Math.random() * 145;
   }
 
   private spawnSceneEvent() {
@@ -1326,7 +1420,8 @@ class Game {
     const occ = this.pickOccasion();
     // Rarely, a face-down card: speak off the cuff. Veterans swing at it; rookies shouldn't.
     const offcuff = Math.random() < (s.oratory >= 60 ? 0.1 : 0.05);
-    s.modal = { kind: 'sermon', ids: picked.map((x) => x.id), tell: this.tell(), offcuff, occasion: occ?.id };
+    const vibe = this.computeCrowdVibe();
+    s.modal = { kind: 'sermon', ids: picked.map((x) => x.id), tell: this.tell(), offcuff, occasion: occ?.id, vibe };
   }
 
   /** The one soft read on the room, straight from the grapevine. Flavor, never a percent. */
@@ -1348,6 +1443,26 @@ class Game {
       );
     }
     return pick(lines);
+  }
+
+  private computeCrowdVibe(): CrowdVibe {
+    const s = this.s;
+    if (s.heat >= 35) {
+      return { icon: '😒', label: 'Skeptical', hint: 'Cameras in the room — sincerity or fire lands better than flash.', favors: ['sincere', 'fear'] };
+    }
+    if (s.faith < 48) {
+      return { icon: '💛', label: 'Seeking Comfort', hint: 'People had a rough week — heartfelt or urgent words hit home.', favors: ['sincere', 'fear'] };
+    }
+    if (s.temptation >= 28) {
+      return { icon: '💸', label: 'Hungry for Spectacle', hint: 'The room is buzzing for big asks and bigger promises.', favors: ['grift', 'show'] };
+    }
+    if (s.buzz >= 2) {
+      return { icon: '🔥', label: 'Fired Up', hint: 'Energy is sky-high — showmanship and bold wildcards shine.', favors: ['show', 'wild'] };
+    }
+    if (s.wallet >= 0.95 && s.faith >= 65) {
+      return { icon: '✨', label: 'Open-Handed', hint: 'Spirits and wallets are warm — almost any bold pitch lands well.', favors: ['show', 'grift', 'sincere'] };
+    }
+    return { icon: '⚡', label: 'Restless', hint: 'Keep it fresh — a wildcard or heartfelt curveball wakes the back row.', favors: ['wild', 'sincere'] };
   }
 
   /** How the room's appetite meets the tone. Small nudges; the player feels them before they can name them. */
@@ -1380,30 +1495,68 @@ class Game {
     while (this.recentTapTimes.length && now - this.recentTapTimes[0] > 1000) this.recentTapTimes.shift();
     if (this.recentTapTimes.length > s.bestCps) s.bestCps = this.recentTapTimes.length;
 
-    // Sustained superhuman clicking triggers a pulpit trap sooner to test if a human is watching.
-    if (this.spotlightUnlocked && this.recentTapTimes.length >= 14 && !this.stats.booming && !s.pulpitEvent && s.ageSeconds > 20) {
-      s.nextPulpitEventAt = Math.min(s.nextPulpitEventAt, s.ageSeconds + 1.5);
+    this.lastTapPerf = now;
+    // Only flag truly robotic autoclickers (>= 28 taps/s sustained for 3s), never 4-finger human strumming!
+    if (this.recentTapTimes.length >= 28) {
+      this.botStreakSecs += 0.05;
+      if (this.spotlightUnlocked && this.botStreakSecs >= 3 && !this.stats.booming && !s.pulpitEvent) {
+        this.botStreakSecs = 0;
+        this.spawnPulpitEvent(true);
+      }
+    } else {
+      this.botStreakSecs = Math.max(0, this.botStreakSecs - 0.02);
     }
 
+    let eventBonusMult = 1;
     if (s.pulpitEvent && s.ageSeconds < s.pulpitEvent.until) {
-      if (s.pulpitEvent.kind === 'hotmic') {
-        s.pulpitEvent.broken = true;
+      const ev = s.pulpitEvent;
+      if (ev.kind === 'hotmic') {
+        ev.broken = true;
         sound.hotmic();
         native.warning();
         this.apply({ heat: 4, faith: -2, ledger: -3 });
         return { souls: 0, cash: 0, penalty: pick(['that aired!', 'camera 2 heard that', 'mute it!', '+4 heat!']) };
-      } else {
+      } else if (ev.kind === 'silence') {
         s.pulpitEvent = null;
         this.apply({ faith: -5, ledger: -4 });
         sound.silenceBroken();
+        native.warning();
         this.post('You talked right over the moment of silence. (−5 faith)');
         return { souls: 0, cash: 0, penalty: 'shhh! −5 faith' };
+      } else if (ev.kind === 'feedback') {
+        s.pulpitEvent = null;
+        s.pulpitWins++;
+        const tip = Math.max(this.stats.gross * 22, 60);
+        this.apply({ faith: 8, cash: tip });
+        s.oratory = clamp(s.oratory + 1.4 * Math.max(0.2, 1 - s.oratory / 115), 0, 100);
+        sound.plate('big');
+        native.success();
+        this.post(`🎸 Smooth recovery! The room laughed and cheered (+8 faith · +${Math.round(tip).toLocaleString()}).`);
+        return { souls: this.stats.soulsPerTap * 12, cash: tip };
+      } else if (ev.kind === 'onair') {
+        if (ev.readyAt && s.ageSeconds < ev.readyAt) {
+          ev.broken = true;
+          s.pulpitEvent = null;
+          sound.hotmic();
+          native.warning();
+          this.apply({ heat: 3, faith: -3 });
+          this.post('🔴 Jumped the gun before the green tally light! (−3 faith · +3 heat)');
+          return { souls: 0, cash: 0, penalty: 'too early!' };
+        }
+        ev.hits = (ev.hits ?? 0) + 1;
+        eventBonusMult = 4;
+      } else if (ev.kind === 'ovation') {
+        ev.hits = (ev.hits ?? 0) + 1;
+        eventBonusMult = 3;
       }
     }
 
+    this.hype = clamp(this.hype + 5.2, 0, 100);
+    if (this.hypeMult > s.peakHypeMult) s.peakHypeMult = this.hypeMult;
+
     s.taps++;
     if (this.sermonsUnlocked) s.tapsSinceSermon++;
-    const r = this.tapEffect(true);
+    const r = this.tapEffect(true, this.hypeMult * eventBonusMult);
     sound.tap(this.stats.booming);
     native.tap();
     if (this.stats.booming) {
@@ -1425,10 +1578,10 @@ class Game {
   }
 
   /** One preach. The congregation came to hear *you*; staff get a quarter of the effect. */
-  private tapEffect(manual: boolean) {
+  private tapEffect(manual: boolean, extraMult = 1) {
     const s = this.s;
     const st = this.stats;
-    let k = manual ? (has(s, 'tongue') ? 2 : 1) : 0.25;
+    let k = manual ? (has(s, 'tongue') ? 2 : 1) * extraMult : 0.25;
     if (st.booming) k *= manual ? BOOM_MULT : 2;
     const souls = st.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * k * (manual ? 1 : 0.4);
     s.souls += souls;
@@ -1466,7 +1619,10 @@ class Game {
     const s = this.s;
     const st = this.stats;
     const occ = s.modal?.kind === 'sermon' && s.modal.occasion ? occasionById(s.modal.occasion) : undefined;
-    const occBonus = occ ? (occ.favors?.includes(sermon.tone) ? 0.1 : 0) + (occ.punishes?.includes(sermon.tone) ? -0.12 : 0) : 0;
+    const vibe = s.modal?.kind === 'sermon' ? s.modal.vibe : undefined;
+    const occBonus =
+      (occ ? (occ.favors?.includes(sermon.tone) ? 0.1 : 0) + (occ.punishes?.includes(sermon.tone) ? -0.12 : 0) : 0) +
+      (vibe ? (vibe.favors.includes(sermon.tone) ? 0.14 : -0.05) : 0);
     // Preaching the exact same tone three Sundays in a row dulls the room.
     const fatigued = s.recentTones.length >= 2 && s.recentTones.every((t) => t === sermon.tone);
     const effVariance = variance ?? occ?.variance ?? 0.6;
@@ -1499,6 +1655,7 @@ class Game {
       d.congregation = (d.congregation ?? 0) - Math.max(1, Math.round(s.congregation * 0.02 * congMult));
       d.faith = (d.faith ?? 0) - 4;
     } else if (quality === 'hit') {
+      s.sermonHits++;
       d.congregation = (d.congregation ?? 0) + Math.max(2, Math.round(s.congregation * 0.03 * congMult));
       d.souls = (d.souls ?? 0) + st.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * 14 * soulsMult;
     }
@@ -2055,7 +2212,75 @@ class Game {
     const extra = opt.oratory ? `+${opt.oratory.toFixed(1)} charisma` : '';
     const note = [summary, extra].filter(Boolean).join(' · ');
     msg.resolved = opt.result + (note ? ` (${note})` : '');
+    s.inboxAnswered++;
     this.post(`${msg.from} — ${msg.resolved}`, 'letter', msg.from, false);
+  }
+
+  get activeGoal(): { goal: BoardGoal; current: number; pct: number; ready: boolean } {
+    const s = this.s;
+    const goal = getActiveBoardGoal(s.goalIdx ?? 0);
+    const staffIds = ['associate', 'youthpastor', 'rerun', 'guest', 'megacrew'];
+    const staffCount = staffIds.reduce((a, id) => a + (s.owned[id] ?? 0), 0);
+    const current = goal.progress({
+      platesCaught: s.platesCaught,
+      peakHypeMult: s.peakHypeMult,
+      sermonHits: s.sermonHits,
+      pulpitWins: s.pulpitWins,
+      inboxAnswered: s.inboxAnswered,
+      chairsOwned: s.owned.chairs ?? 0,
+      staffCount,
+      communityTypes: s.deeds?.community?.length ?? 0,
+      buildingTier: s.buildingTier,
+      oratory: s.oratory,
+    });
+    const pct = Math.max(0, Math.min(100, (current / Math.max(goal.target, 1)) * 100));
+    return { goal, current, pct, ready: current >= goal.target };
+  }
+
+  claimGoal() {
+    const info = this.activeGoal;
+    if (!info.ready || this.s.ended) return;
+    const r = info.goal.reward;
+    const s = this.s;
+    const st = this.stats;
+    const notes: string[] = [];
+    if (r.cashSecs || r.minCash) {
+      const cash = Math.max(r.minCash ?? 0, Math.max(st.gross, 1) * (r.cashSecs ?? 0));
+      this.apply({ cash });
+      notes.push(`+${Math.round(cash).toLocaleString()}`);
+    }
+    if (r.members) {
+      this.apply({ congregation: r.members });
+      notes.push(`+${r.members} members`);
+    }
+    if (r.faith) {
+      this.apply({ faith: r.faith });
+      notes.push(`+${r.faith} faith`);
+    }
+    if (r.heat) {
+      this.apply({ heat: r.heat });
+      notes.push(`${r.heat} heat`);
+    }
+    if (r.charisma) {
+      s.oratory = clamp(s.oratory + r.charisma, 0, 100);
+      notes.push(`+${r.charisma}% Charisma`);
+    }
+    s.goalIdx = (s.goalIdx ?? 0) + 1;
+    sound.buy();
+    sound.blessing();
+    native.success();
+    if (r.miniBoomSecs) {
+      s.boomUntil = Math.max(s.boomUntil, s.ageSeconds + r.miniBoomSecs);
+      s.boomText = `BOARD GOAL REWARD! ${info.goal.title}`;
+      s.boomTaps = 0;
+      s.boomSouls = 0;
+      this.wasBooming = true;
+      sound.boom();
+      native.boom();
+      notes.push(`${r.miniBoomSecs}s Mini Soul Boom!`);
+    }
+    this.post(`🏆 Goal claimed: ${info.goal.title} (${notes.join(' · ')})`);
+    this.save();
   }
 
   get inboxPending(): number {

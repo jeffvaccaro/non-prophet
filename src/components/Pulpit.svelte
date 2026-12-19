@@ -24,8 +24,9 @@
   }
 
   function onTap(e: PointerEvent) {
-    // Only primary presses; a modal may have opened under the finger since the last tap.
+    // Prevent multi-finger strumming from scrolling or pinching the WebView!
     if (e.button !== 0 || game.s.modal) return;
+    e.preventDefault();
     const r = game.preach();
     if (!r) return;
     const target = e.currentTarget as HTMLElement;
@@ -69,6 +70,9 @@
   const st = $derived(game.stats);
   const s = $derived(game.s);
   const pev = $derived(s.pulpitEvent && st.pulpitEventLeft > 0 ? s.pulpitEvent : null);
+  const onAirLive = $derived(Boolean(pev?.kind === 'onair' && pev.readyAt !== undefined && s.ageSeconds >= pev.readyAt));
+  const hype = $derived(game.hype);
+  const hypeMult = $derived(game.hypeMult);
   const danger = $derived.by(() => {
     if (s.ended) return null;
     if (s.bankruptSecs >= 1) {
@@ -99,22 +103,52 @@
 <section
   class="pulpit"
   class:boom={st.booming}
-  class:hotmic={pev?.kind === 'hotmic'}
+  class:hotmic={pev?.kind === 'hotmic' || (pev?.kind === 'onair' && !onAirLive)}
   class:silence={pev?.kind === 'silence'}
+  class:ovation={pev?.kind === 'ovation' || onAirLive}
+  class:feedback={pev?.kind === 'feedback'}
+  class:fervor={hypeMult >= 2}
   bind:this={section}
 >
-  <button class="preach" onpointerdown={onTap} onkeydown={onKey} disabled={s.ended}>
-    {#if pev?.kind === 'hotmic'}
-      HOT MIC!
-      <small>hands off!</small>
-    {:else if pev?.kind === 'silence'}
-      Shhh…
-      <small>hold still</small>
-    {:else}
-      Preach
-      <small>{st.booming ? 'TAP! TAP! TAP!' : 'tap the pulpit'}</small>
-    {/if}
-  </button>
+  <div class="preach-wrap">
+    <button
+      class="preach"
+      style:--hype="{hype}%"
+      onpointerdown={onTap}
+      ontouchstart={(e) => e.preventDefault()}
+      onkeydown={onKey}
+      disabled={s.ended}
+    >
+      {#if pev?.kind === 'hotmic'}
+        HOT MIC!
+        <small>hands off!</small>
+      {:else if pev?.kind === 'silence'}
+        Shhh…
+        <small>hold still</small>
+      {:else if pev?.kind === 'feedback'}
+        SMACK MIC!
+        <small>tap ONCE!</small>
+      {:else if pev?.kind === 'ovation'}
+        OVATION!
+        <small>TAP FAST ×3!</small>
+      {:else if pev?.kind === 'onair'}
+        {#if onAirLive}
+          ON AIR!
+          <small>SMASH ×4!</small>
+        {:else}
+          STAND BY…
+          <small>wait for green!</small>
+        {/if}
+      {:else}
+        Preach
+        <small>{st.booming ? 'TAP! TAP! TAP!' : hypeMult > 1 ? `FERVOR ×${hypeMult}!` : 'tap the pulpit'}</small>
+      {/if}
+    </button>
+    <div class="hype-pill" class:idle={hype < 8} class:max={hypeMult >= 3} aria-hidden={hype < 8}>
+      <span class="hype-bar" style:width="{hype}%"></span>
+      <span>{hypeMult >= 3 ? '🌟' : hypeMult >= 2 ? '⚡' : '🔥'} Fervor ×{hypeMult}</span>
+    </div>
+  </div>
 
   {#if game.sermonsUnlocked}
     <div class="sermon-progress"><div style:width="{progress}%"></div></div>
@@ -131,10 +165,17 @@
       <div class="boom-track"><div style:width="{(st.boomLeft / game.boomDuration) * 100}%"></div></div>
     </div>
   {:else if pev}
-    <div class="trap-banner {pev.kind}">
-      <b>{pev.kind === 'hotmic' ? '🔴 HOT MIC — DON\'T TALK!' : '🕊️ MOMENT OF SILENCE'}</b>
+    <div class="trap-banner {pev.kind}" class:live={onAirLive}>
+      <b>
+        {#if pev.kind === 'hotmic'}🔴 HOT MIC — DON'T TALK!
+        {:else if pev.kind === 'silence'}🕊️ MOMENT OF SILENCE
+        {:else if pev.kind === 'feedback'}🎸 MIC FEEDBACK — TAP ONCE!
+        {:else if pev.kind === 'ovation'}🔥 STANDING OVATION — TAP ×3!
+        {:else if onAirLive}🟢 ON AIR! SMASH PREACH ×4!
+        {:else}🔴 LIVE CUE — HOLD FOR GREEN…{/if}
+      </b>
       <span>{pev.text}</span>
-      <div class="boom-track"><div style:width="{(st.pulpitEventLeft / pev.duration) * 100}%"></div></div>
+      <div class="boom-track"><div style:width="{Math.min(100, (st.pulpitEventLeft / (pev.duration * game.speed)) * 100)}%"></div></div>
     </div>
   {:else if game.sermonReady}
     <button type="button" class="sermon-ready" onclick={() => game.deliverSermon()}>
@@ -150,39 +191,95 @@
     </div>
   {/if}
   {#if danger}
-    <div class="danger-banner" role="alert">
+    <div class="danger-banner">
       <b>{danger.title}</b>
       <span>{danger.note}</span>
-      <div class="boom-track"><div style:width="{100 - danger.pct}%"></div></div>
+      <div class="boom-track"><div style:width="{danger.pct}%"></div></div>
     </div>
   {/if}
+
   {#each floats as f (f.id)}
     <span class="float" class:staff={f.staff} class:bad={f.bad} style:left="{f.x}px" style:top="{f.y}px">{f.text}</span>
   {/each}
 </section>
 
 <style>
+  .pulpit {
+    position: relative;
+    overflow: hidden;
+  }
+  .preach-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    touch-action: none;
+  }
+  .preach {
+    touch-action: none !important;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .fervor .preach {
+    box-shadow: 0 0 0 4px rgba(250, 212, 108, 0.32), 0 0 26px rgba(227, 179, 65, 0.55);
+  }
+  .hype-pill {
+    position: relative;
+    overflow: hidden;
+    min-width: 118px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(227, 179, 65, 0.4);
+    background: rgba(28, 22, 16, 0.9);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-align: center;
+    transition: opacity 0.18s ease;
+  }
+  .hype-pill.idle {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .hype-pill.max {
+    border-color: #ffe99e;
+    color: #fff6d1;
+    box-shadow: 0 0 12px rgba(250, 212, 108, 0.5);
+  }
+  .hype-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, rgba(227, 179, 65, 0.25), rgba(250, 212, 108, 0.42));
+    transition: width 0.08s linear;
+    pointer-events: none;
+  }
+  .hype-pill span:last-child {
+    position: relative;
+    z-index: 1;
+  }
   .float.staff {
-    color: var(--green);
-    font-size: 0.8rem;
+    color: var(--muted);
+    font-size: 0.78rem;
     font-weight: normal;
-    opacity: 0.9;
   }
   .float.bad {
     color: #ff6a3d;
-    font-size: 0.95rem;
-  }
-  .boom-banner,
-  .trap-banner {
-    width: 100%;
-    border-radius: 10px;
-    padding: 7px 11px;
-    text-align: center;
-    font-size: 0.78rem;
+    font-size: 0.88rem;
   }
   .boom-banner {
-    background: linear-gradient(90deg, #7a5516, #e3b341, #7a5516);
-    color: #1a1206;
+    margin: 6px auto 0;
+    max-width: 340px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, rgba(227, 179, 65, 0.24), rgba(255, 226, 132, 0.14), rgba(227, 179, 65, 0.24));
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    text-align: center;
+    font-size: 0.76rem;
     animation: boomPulse 0.6s ease-in-out infinite alternate;
   }
   .boom-top {
@@ -193,36 +290,53 @@
     margin-bottom: 2px;
   }
   .boom-banner b {
-    letter-spacing: 0.14em;
-    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    font-size: 0.76rem;
   }
   .boom-pb {
-    font-size: 0.72rem;
-    font-weight: bold;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: rgba(26, 18, 6, 0.22);
+    font-size: 0.7rem;
+    color: #ffe9a8;
     font-variant-numeric: tabular-nums;
   }
   .boom-pb.newpb {
-    background: #1a1206;
-    color: #f6d57a;
+    color: #7ee39b;
+    font-weight: bold;
   }
-  .trap-banner.hotmic {
-    background: linear-gradient(90deg, #6e160e, #c93320, #6e160e);
-    color: #fff3ee;
-    border: 1px solid #ff7a59;
-    animation: boomPulse 0.35s ease-in-out infinite alternate;
+  .trap-banner {
+    margin: 6px auto 0;
+    max-width: 340px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 0.76rem;
+  }
+  .trap-banner.hotmic,
+  .trap-banner.onair {
+    background: linear-gradient(90deg, rgba(168, 35, 21, 0.45), rgba(255, 106, 61, 0.25));
+    border: 1px solid #ff6a3d;
+    color: #ffd7c8;
+  }
+  .trap-banner.onair.live,
+  .trap-banner.ovation {
+    background: linear-gradient(90deg, rgba(46, 138, 72, 0.48), rgba(227, 179, 65, 0.3));
+    border: 1px solid #7ee39b;
+    color: #e8ffef;
+  }
+  .trap-banner.feedback {
+    background: linear-gradient(90deg, rgba(227, 179, 65, 0.35), rgba(196, 118, 38, 0.3));
+    border: 1px solid #f6d57a;
+    color: #fff3d1;
   }
   .trap-banner.silence {
-    background: linear-gradient(90deg, #28203b, #473966, #28203b);
-    color: #ebe3fa;
+    background: linear-gradient(90deg, rgba(93, 79, 122, 0.42), rgba(155, 123, 209, 0.2));
     border: 1px solid #9b7bd1;
+    color: #e6def8;
   }
   .danger-banner {
-    width: 100%;
-    border-radius: 10px;
+    margin: 8px auto 0;
+    max-width: 360px;
     padding: 7px 11px;
+    border-radius: 8px;
     text-align: center;
     font-size: 0.78rem;
     background: linear-gradient(90deg, #5e1111, #9e1f1f, #5e1111);
@@ -239,8 +353,8 @@
   }
   .trap-banner b {
     display: block;
-    letter-spacing: 0.14em;
-    font-size: 0.82rem;
+    letter-spacing: 0.12em;
+    font-size: 0.8rem;
     margin-bottom: 2px;
   }
   .boom-track {
@@ -276,6 +390,19 @@
     animation: boomBtn 0.4s ease-in-out infinite alternate;
     box-shadow: 0 0 0 6px rgba(227, 179, 65, 0.35), 0 0 40px #e3b341;
   }
+  .ovation .preach {
+    background: radial-gradient(circle at 35% 30%, #8ff0a8, #2b8a4e 62%, #134a28);
+    color: #0b2413;
+    border-color: #9bf5b4;
+    box-shadow: 0 0 0 6px rgba(126, 227, 155, 0.32), 0 0 32px rgba(126, 227, 155, 0.6);
+    animation: boomBtn 0.35s ease-in-out infinite alternate;
+  }
+  .feedback .preach {
+    background: radial-gradient(circle at 35% 30%, #ffe694, #d9821e 60%, #7a3e08);
+    color: #1c1004;
+    border-color: #ffe9aa;
+    box-shadow: 0 0 0 6px rgba(250, 212, 108, 0.35);
+  }
   .hotmic .preach {
     background: radial-gradient(circle at 35% 30%, #ff825c, #b8291a 60%, #6b140b);
     color: #fff;
@@ -295,6 +422,6 @@
   }
   @keyframes boomBtn {
     from { transform: scale(1); }
-    to { transform: scale(1.05); }
+    to { transform: scale(1.04); }
   }
 </style>

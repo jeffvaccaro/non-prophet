@@ -48,18 +48,18 @@
     }
     if (/^Spiritual gift received:/.test(t)) {
       const m = t.match(/^Spiritual gift received:\s*(\p{Extended_Pictographic}\uFE0F?)?\s*([^.]+)\.\s*(.*)$/u);
-      return { kind: 'gold', icon: m?.[1] ?? '✝', title: m?.[2] ?? 'Spiritual gift', body: m?.[3] ?? '', ms: 5000 };
+      return { kind: 'gold', icon: m?.[1] ?? '✦', title: m?.[2] ?? 'Spiritual gift', body: m?.[3] ?? '', ms: 5000 };
     }
     if (/MIRACLE!/.test(t)) {
       const body = t.replace(/^[\d,]+ SOULS!\s*/, '').replace(/MIRACLE!\s*/, '').replace(/\s*Every preach counts.*$/, '');
       const ms = t.match(/^([\d,]+) SOULS!/);
       return { kind: 'gold', icon: '✨', title: ms ? `${ms[1]} souls — a miracle` : 'Soul Boom — a miracle', body, ms: 6000 };
     }
-    if (icon === '🔥' || icon === '🔱' || icon === '✨' || icon === '🏆' || icon === '🚗' || icon === '🕊️' || icon === '🎙️' || icon === '✝️') {
+    if (icon === '🔥' || icon === '🔱' || icon === '✨' || icon === '🏆' || icon === '🚗' || icon === '🕊️' || icon === '🎙️' || icon === '✦') {
       const i = t.indexOf('. ');
       const title = i > 0 ? t.slice(0, i) : t;
       const body = i > 0 ? t.slice(i + 2) : '';
-      const kind: Kind = icon === '🏆' || icon === '🚗' || icon === '✝️' ? 'gold' : icon === '✨' || icon === '🕊️' || icon === '🎙️' ? 'good' : 'bad';
+      const kind: Kind = icon === '🏆' || icon === '🚗' || icon === '✦' ? 'gold' : icon === '✨' || icon === '🕊️' || icon === '🎙️' ? 'good' : 'bad';
       return { kind, icon, title, body, ms: 5500 };
     }
     // Dilemma / comeback results: "Title: text"

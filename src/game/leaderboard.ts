@@ -413,7 +413,7 @@ export function buildShareText(entry: {
 }): string {
   const end = ENDINGS.find((e) => e.id === entry.ending);
   const title = end?.title ?? entry.ending;
-  const icon = entry.otherSide ? '🔱' : end?.loss ? '🚨' : entry.ending === 'realdeal' || entry.ending === 'saint' ? '😇' : '⛪';
+  const icon = entry.otherSide ? '🔱' : end?.loss ? '🚨' : entry.ending === 'realdeal' || entry.ending === 'saint' ? '😇' : '🏛️';
   const fmtN = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
   const room = getRoomCode();
   return [

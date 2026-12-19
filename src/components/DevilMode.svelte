@@ -83,6 +83,7 @@
 
   function onWhisper(e: PointerEvent) {
     if (e.button !== 0 || s.ended) return;
+    e.preventDefault();
     const r = devil.whisper();
     if (!r) return;
     const btn = e.currentTarget as HTMLElement;
@@ -292,7 +293,7 @@
 
     <!-- Whisper Button + 4 Active Exodus Strikes below (button never shifts) -->
     <section class="d-pulpit">
-      <button class="whisper-btn" class:chilled={st.chilled} onpointerdown={onWhisper} onkeydown={onWhisperKey} disabled={s.ended}>
+      <button class="whisper-btn" class:chilled={st.chilled} onpointerdown={onWhisper} ontouchstart={(e) => e.preventDefault()} onkeydown={onWhisperKey} disabled={s.ended}>
         Whisper
         <small>{st.chilled ? 'rebuked — keep pushing!' : 'plant doubts in the pews'}</small>
       </button>
@@ -638,6 +639,7 @@
     gap: 8px;
   }
   .whisper-btn {
+    touch-action: none !important;
     width: 100%;
     max-width: 280px;
     padding: 14px 18px;

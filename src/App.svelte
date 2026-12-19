@@ -85,6 +85,18 @@
           <b>Ch. {game.chapter} · {game.chapterInfo.title}</b>
           <span>{game.chapterInfo.nextHint}</span>
         </div>
+      {:else}
+        {@const g = game.activeGoal}
+        <div class="goal-strip" class:ready={g.ready}>
+          <div class="goal-left">
+            <span class="goal-title">{g.goal.icon} <b>Goal:</b> {g.goal.title}</span>
+            <span class="goal-sub">Reward: {g.goal.reward.label}{#if !g.ready} · {g.goal.target < 5 && !Number.isInteger(g.goal.target) ? `${g.current.toFixed(1)}/${g.goal.target}` : `${Math.floor(g.current)}/${g.goal.target}`}{/if}</span>
+            <div class="goal-track"><div style:width="{g.pct}%"></div></div>
+          </div>
+          {#if g.ready}
+            <button type="button" class="goal-claim" onclick={() => game.claimGoal()}>Claim!</button>
+          {/if}
+        </div>
       {/if}
       <nav class="tabs">
         <button class:on={ui.tab === 'build'} onclick={() => (ui.tab = 'build')}>Build</button>
@@ -118,7 +130,17 @@
             onclick={() => game.preach()}
             disabled={game.s.ended}
           >
-            {pev?.kind === 'hotmic' ? 'HOT MIC!' : pev?.kind === 'silence' ? 'Shhh…' : 'Preach'}
+            {pev?.kind === 'hotmic'
+              ? 'HOT MIC!'
+              : pev?.kind === 'silence'
+                ? 'Shhh…'
+                : pev?.kind === 'feedback'
+                  ? 'FIX MIC!'
+                  : pev?.kind === 'ovation'
+                    ? 'TAP ×3!'
+                    : pev?.kind === 'onair'
+                      ? (pev.readyAt && game.s.ageSeconds < pev.readyAt ? 'WAIT…' : 'ON AIR!')
+                      : 'Preach'}
           </button>
         {/if}
       </div>
@@ -199,6 +221,65 @@
   }
   .chapter-strip span {
     color: var(--muted);
+  }
+  .goal-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    background: linear-gradient(90deg, rgba(227, 179, 65, 0.1), rgba(20, 17, 15, 0.4));
+    border-bottom: 1px solid rgba(227, 179, 65, 0.22);
+    font-size: 0.74rem;
+  }
+  .goal-strip.ready {
+    background: linear-gradient(90deg, rgba(227, 179, 65, 0.24), rgba(110, 200, 130, 0.14));
+    border-bottom-color: var(--gold);
+  }
+  .goal-left {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .goal-title {
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .goal-title b {
+    color: var(--gold);
+    text-transform: uppercase;
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+  }
+  .goal-sub {
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+  .goal-track {
+    height: 3px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  .goal-track div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+    transition: width 0.2s;
+  }
+  .goal-claim {
+    flex: none;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #1a1206;
+    background: linear-gradient(180deg, #fae094, #d49b2c);
+    border: 1px solid #ffe9aa;
+    box-shadow: 0 0 14px rgba(227, 179, 65, 0.5);
   }
   .badge {
     display: inline-block;

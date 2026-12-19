@@ -21,6 +21,12 @@
   const crossY = $derived([46, 36, 20, 22, 24][tier]);
 
   const lights = $derived(o('lights'));
+  const hasCoffee = $derived(o('coffee') > 0);
+  const hasParking = $derived(o('parking') > 0);
+  const hasSuvs = $derived(o('suvs') > 0);
+  const hasSign = $derived(o('flyers') >= 3 || o('jumbotron') > 0);
+  const hasBroadcast = $derived(o('podcast') > 0 || o('tv') > 0 || o('network') > 0);
+  const hasPyro = $derived(o('pyro') > 0);
   const ministry = $derived(o('soup') + o('pantry') + o('shelter') + o('recovery') + o('childcare') + o('counsel') + o('clinic') + o('hospital'));
   const jet = $derived(o('jet') > 0);
   const yacht = $derived(o('yacht') > 0);
@@ -128,6 +134,7 @@
   const greetReady = $derived(game.cooldownLeft('greet') === 0);
   const sinceSunday = $derived(s.ageSeconds - s.lastSundayAt);
   const afterglow = $derived(sinceSunday >= 0 && sinceSunday < 6 ? s.lastQuality : null);
+  const cheering = $derived(st.booming || game.hypeMult >= 3 || s.pulpitEvent?.kind === 'ovation' || afterglow === 'hit');
 
   // Exact five-color vintage poster palette + warm skin/wardrobe accents
   const INK = '#1a1410';
@@ -206,7 +213,31 @@
     <!-- Subtle time-of-day, stage-light, and Soul Boom lighting overlays -->
     <rect width="360" height="202" fill={PLUM} opacity={night * 0.36} style="mix-blend-mode: multiply; pointer-events: none" />
     {#if lights > 0}
-      <rect x="44" y="96" width="272" height="60" fill="#9b7bd1" opacity={Math.min(0.28, 0.08 + lights * 0.04)} style="mix-blend-mode: screen; pointer-events: none" />
+      <!-- Animated sweeping volumetric concert searchlight beams -->
+      <g class="beams" style="mix-blend-mode: screen; pointer-events: none" opacity={Math.min(0.45, 0.16 + lights * 0.05)}>
+        <polygon points="105,156 42,-16 86,-16" fill="#c39bff" class="beam b1" />
+        <polygon points="180,156 154,-16 206,-16" fill="#f6d57a" class="beam b2" />
+        <polygon points="255,156 274,-16 318,-16" fill="#c39bff" class="beam b3" />
+      </g>
+      <rect x="44" y="96" width="272" height="60" fill="#9b7bd1" opacity={Math.min(0.24, 0.07 + lights * 0.03)} style="mix-blend-mode: screen; pointer-events: none" />
+    {/if}
+
+    <!-- Pulsing broadcast waves when Podcast / TV / Network is owned -->
+    {#if hasBroadcast}
+      <g transform="translate({tier === 4 ? 72 : 180} {tier === 4 ? 32 : crossY})" style="pointer-events: none">
+        <circle r="8" fill="none" stroke={GOLD} stroke-width="1.1" class="sig-wave w1" />
+        <circle r="8" fill="none" stroke="#fae094" stroke-width="0.9" class="sig-wave w2" />
+        <circle r="8" fill="none" stroke="#c39bff" stroke-width="0.8" class="sig-wave w3" />
+      </g>
+    {/if}
+
+    <!-- Rising golden tithe motes when income or excitement is flowing -->
+    {#if st.net > 0 || st.booming || game.hypeMult >= 2}
+      <g style="pointer-events: none" opacity={st.booming || game.hypeMult >= 2 ? 0.92 : 0.55}>
+        {#each [74, 128, 166, 202, 246, 288] as mx, idx}
+          <circle cx={mx} cy={138 - (idx % 3) * 14} r={idx % 2 === 0 ? 1.6 : 1.15} fill="#fae094" class="mote" style:animation-delay="{idx * 0.65}s" />
+        {/each}
+      </g>
     {/if}
     {#if st.booming}
       <rect width="360" height="202" fill="url(#boomWash)" style="pointer-events: none" />
@@ -228,8 +259,73 @@
       {/if}
     {/key}
 
-    <!-- Building hotspot → Build → Church -->
-    <rect x="52" y="34" width="256" height="122" fill="transparent" class="hot" onclick={() => ui.show('church')} role="button" tabindex="0" aria-label="Church upgrades" onkeydown={key(() => ui.show('church'))} />
+    <!-- Building hotspot → Build → Venue -->
+    <rect x="52" y="34" width="256" height="122" fill="transparent" class="hot" onclick={() => ui.show('church')} role="button" tabindex="0" aria-label="Venue upgrades" onkeydown={key(() => ui.show('church'))} />
+
+    <!-- Illuminated roadside sign / billboard on far left lawn when Flyers >= 3 or Jumbotron owned -->
+    {#if hasSign && ministry === 0}
+      <g transform="translate(14 142)" class="hot" onclick={() => ui.show('generator')} role="button" tabindex="0" aria-label="Outreach upgrades" onkeydown={key(() => ui.show('generator'))}>
+        <rect x="13" y="14" width="2.4" height="14" fill={SEPIA} stroke={INK} stroke-width="0.6" />
+        <rect x="1" y="1" width="26" height="14" rx="1.6" fill="#211815" stroke={GOLD} stroke-width="1" />
+        <rect x="3" y="3" width="22" height="10" rx="0.8" fill="#efe4cf" />
+        <text x="14" y="7.8" text-anchor="middle" font-size="3.1" font-weight="bold" fill={INK}>ALL WELCOME</text>
+        <text x="14" y="11.4" text-anchor="middle" font-size="2.6" fill={CRIMSON}>✦ LIVE NOW</text>
+      </g>
+    {/if}
+
+    <!-- Warm espresso patio umbrella on right sidewalk when Lobby Coffee Bar is owned -->
+    {#if hasCoffee}
+      <g transform="translate(274 156)" class="hot" onclick={() => ui.show('church')} role="button" tabindex="0" aria-label="Lobby Coffee Bar" onkeydown={key(() => ui.show('church'))}>
+        <ellipse cx="14" cy="17" rx="12" ry="2.4" fill={INK} opacity="0.3" />
+        <line x1="14" y1="2" x2="14" y2="16.5" stroke={SEPIA} stroke-width="1.4" />
+        <rect x="8" y="11" width="12" height="2" rx="0.6" fill={CREAM} stroke={INK} stroke-width="0.6" />
+        <path d="M1,4 Q14,-6 27,4 Z" fill="#8c3b2b" stroke={INK} stroke-width="0.8" />
+        <path d="M8,4 Q14,-5 20,4 Z" fill={CREAM} opacity="0.4" />
+        <path d="M12.5,9.5 q-1,-2.4 0,-4.8 M15.5,9.5 q-1,-2.4 0,-4.8" stroke={CREAM} stroke-width="0.7" fill="none" class="steam" />
+      </g>
+    {/if}
+
+    <!-- Stage pyro spark fountains flanking entrance when Indoor Pyrotechnics owned -->
+    {#if hasPyro}
+      <g style="pointer-events: none" opacity="0.85">
+        {#each [152, 208] as px}
+          <path d="M{px},162 L{px - 4},146 M{px},162 L{px},142 M{px},162 L{px + 4},146" stroke="#fae094" stroke-width="1.2" stroke-linecap="round" class="sparkle" />
+          <circle cx={px} cy="143" r="2.2" fill="#ff9e44" class="sparkle" />
+        {/each}
+      </g>
+    {/if}
+
+    <!-- Parked curb cars / blacked-out VIP Escalades when Parking Lot or SUVs owned -->
+    {#if (hasParking || hasSuvs) && !sceneEv}
+      <g transform="translate(42 187)" style="pointer-events: none" opacity="0.92">
+        {#if hasSuvs}
+          <ellipse cx="0" cy="4.2" rx="18" ry="2" fill={INK} opacity="0.55" />
+          <path d="M-16,2 V-2 L-13,-7 H7 L11,-3 L16,-2 V2 Z" fill="#181a20" stroke={GOLD} stroke-width="0.65" />
+          <rect x="-11" y="-6" width="17" height="3.2" fill="#323d4d" />
+          <circle cx="-9" cy="2.6" r="2.6" fill="#0d0e12" stroke="#99a1b0" stroke-width="0.6" />
+          <circle cx="9.5" cy="2.6" r="2.6" fill="#0d0e12" stroke="#99a1b0" stroke-width="0.6" />
+        {:else}
+          <ellipse cx="0" cy="4" rx="15" ry="1.8" fill={INK} opacity="0.45" />
+          <path d="M-13,2 V-1.5 L-9,-5.5 H6 L10,-1.5 L13,-1 V2 Z" fill="#4f6070" stroke={INK} stroke-width="0.6" />
+          <circle cx="-7.5" cy="2.4" r="2.2" fill={INK} />
+          <circle cx="7.5" cy="2.4" r="2.2" fill={INK} />
+        {/if}
+      </g>
+    {/if}
+
+    <!-- Subtle animated walk-in visitors strolling toward the doors when growing -->
+    {#if st.growth > 0.01}
+      <g style="pointer-events: none" opacity="0.72">
+        <g class="walker wl">
+          <circle cx="0" cy="-9" r="2.2" fill="#e9cfae" stroke={INK} stroke-width="0.55" />
+          <path d="M-3,-6 H3 L3.6,1 H-3.6 Z" fill="#5a4634" stroke={INK} stroke-width="0.5" />
+        </g>
+        <g class="walker wr">
+          <circle cx="0" cy="-9" r="2.2" fill="#c69164" stroke={INK} stroke-width="0.55" />
+          <path d="M-3,-6 H3 L3.6,1 H-3.6 Z" fill="#4a2d44" stroke={INK} stroke-width="0.5" />
+        </g>
+      </g>
+    {/if}
 
     <!-- Ministry outreach canopy on far-left sidewalk if you run ministry -->
     {#if ministry > 0}
@@ -300,7 +396,10 @@
             <ellipse cx={x} cy={y + 13.5} rx="4.5" ry="1.4" fill={INK} opacity="0.28" />
             <!-- legs -->
             <path d="M{x - 1.9},{y + 9} v4 M{x + 1.9},{y + 9} v4" stroke={INK} stroke-width="1.5" stroke-linecap="round" />
-            <!-- coat / dress -->
+            <!-- coat / dress + cheering raised arms during Booms/Ovations/Hit afterglow! -->
+            {#if cheering}
+              <path d="M{x - 3.6},{y + 1.8} L{x - 6.6},{y - 3.8} M{x + 3.6},{y + 1.8} L{x + 6.6},{y - 3.8}" stroke={coatAt(i)} stroke-width="1.35" stroke-linecap="round" />
+            {/if}
             {#if style === 0 || style === 2 || style === 4}
               <!-- A-line Sunday dress / coat -->
               <path d="M{x - 3.8},{y + 1.5} C{x - 3.6},{y - 0.2} {x + 3.6},{y - 0.2} {x + 3.8},{y + 1.5} L{x + 5.2},{y + 10.2} H{x - 5.2} Z" fill={coatAt(i)} stroke={INK} stroke-width="0.7" />
@@ -660,6 +759,23 @@
   .bait { animation: baitPass linear forwards; }
   .bait.rev { animation: baitPassRev linear forwards; }
   .pop { animation: popUp 1.1s ease-out forwards; pointer-events: none; }
+  .beam { transform-box: fill-box; transform-origin: bottom center; }
+  .beam.b1 { animation: swayL 6.5s ease-in-out infinite alternate; }
+  .beam.b2 { animation: swayC 5.2s ease-in-out infinite alternate; }
+  .beam.b3 { animation: swayR 7.1s ease-in-out infinite alternate; }
+  .sig-wave { transform-box: fill-box; transform-origin: center; animation: sigPulse 2.8s ease-out infinite; }
+  .sig-wave.w2 { animation-delay: 0.9s; }
+  .sig-wave.w3 { animation-delay: 1.8s; }
+  .mote { animation: moteRise 3.8s ease-out infinite; }
+  .walker.wl { animation: walkLeft 9.5s linear infinite; }
+  .walker.wr { animation: walkRight 11.2s linear infinite; animation-delay: 3.5s; }
+  @keyframes swayL { from { transform: rotate(-10deg); } to { transform: rotate(12deg); } }
+  @keyframes swayC { from { transform: rotate(8deg); } to { transform: rotate(-8deg); } }
+  @keyframes swayR { from { transform: rotate(10deg); } to { transform: rotate(-12deg); } }
+  @keyframes sigPulse { from { transform: scale(0.4); opacity: 0.85; } to { transform: scale(5.4); opacity: 0; } }
+  @keyframes moteRise { 0% { opacity: 0; transform: translateY(8px); } 25% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-44px); } }
+  @keyframes walkLeft { 0% { transform: translate(-12px, 174px); opacity: 0; } 12% { opacity: 0.85; } 85% { opacity: 0.85; } 100% { transform: translate(162px, 172px); opacity: 0; } }
+  @keyframes walkRight { 0% { transform: translate(372px, 174px); opacity: 0; } 12% { opacity: 0.85; } 85% { opacity: 0.85; } 100% { transform: translate(198px, 172px); opacity: 0; } }
   @keyframes swoop { from { offset-distance: 0%; } to { offset-distance: 100%; } }
   @keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-0.35); } }
   @keyframes baitPass { 0% { transform: translate(-34px, 64px); } 12% { transform: translate(62px, 56px); } 88% { transform: translate(298px, 56px); } 100% { transform: translate(404px, 64px); } }
