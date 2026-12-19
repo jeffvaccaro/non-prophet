@@ -42,7 +42,7 @@ import { cosmetics } from './cosmetics.svelte';
 import { handleBillingReturnUrl } from './billing';
 import { getRoomCode, setRoomCode, submitScore } from './leaderboard';
 import { ui } from './ui.svelte';
-import { getActiveBoardGoal, type BoardGoal } from './goals';
+import { getTrackGoal, type BoardGoal, type GoalSnapshot } from './goals';
 import type { BuildingTier, ChapterInfo, Comeback, CrowdVibe, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
 
 function storageGet(key: string): string | null {
@@ -255,6 +255,8 @@ export interface State {
   encoreWins: number;
   tributeHits: number;
   goalIdx: number;
+  goalTracks: [number, number, number];
+  goalsClaimed: number;
   mail: Mail[];
   /** Monotonic counters for the unread badge. */
   mailTotal: number;
@@ -408,6 +410,8 @@ function fresh(ngPlus = false, showLedger = false): State {
     encoreWins: 0,
     tributeHits: 0,
     goalIdx: 0,
+    goalTracks: [0, 0, 0],
+    goalsClaimed: 0,
     mail: [],
     mailTotal: 0,
     mailSeen: 0,
@@ -793,6 +797,17 @@ class Game {
       merged.encoreWins = Math.max(0, numOr(merged.encoreWins, 0));
       merged.tributeHits = Math.max(0, numOr(merged.tributeHits, 0));
       merged.goalIdx = Math.max(0, Math.floor(numOr(merged.goalIdx, 0)));
+      if (!Array.isArray(merged.goalTracks) || merged.goalTracks.length !== 3) {
+        const legacy = Math.floor(merged.goalIdx / 3);
+        merged.goalTracks = [legacy, legacy, legacy];
+      } else {
+        merged.goalTracks = [
+          Math.max(0, Math.floor(numOr(merged.goalTracks[0], 0))),
+          Math.max(0, Math.floor(numOr(merged.goalTracks[1], 0))),
+          Math.max(0, Math.floor(numOr(merged.goalTracks[2], 0))),
+        ];
+      }
+      merged.goalsClaimed = Math.max(merged.goalIdx, Math.floor(numOr(merged.goalsClaimed, 0)));
       merged.lastSaved = numOr(merged.lastSaved, Date.now());
       merged.owned = merged.owned && typeof merged.owned === 'object' ? merged.owned : {};
       merged.perks = Array.isArray(merged.perks) ? merged.perks : [];
@@ -2459,30 +2474,63 @@ class Game {
     this.post(`${msg.from} — ${msg.resolved}`, 'letter', msg.from, false);
   }
 
-  get activeGoal(): { goal: BoardGoal; current: number; pct: number; ready: boolean } {
+  private goalSnapshot(): GoalSnapshot {
     const s = this.s;
-    const goal = getActiveBoardGoal(s.goalIdx ?? 0);
     const staffIds = ['associate', 'youthpastor', 'rerun', 'guest', 'megacrew'];
     const staffCount = staffIds.reduce((a, id) => a + (s.owned[id] ?? 0), 0);
-    const current = goal.progress({
+    return {
+      taps: s.taps,
       platesCaught: s.platesCaught,
       peakHypeMult: s.peakHypeMult,
       sermonHits: s.sermonHits,
+      encoreWins: s.encoreWins ?? 0,
       pulpitWins: s.pulpitWins,
       inboxAnswered: s.inboxAnswered,
+      rebukes: 0,
       chairsOwned: s.owned.chairs ?? 0,
+      pewsOwned: s.owned.pews ?? 0,
+      lightsOwned: s.owned.lights ?? 0,
+      pyroOwned: s.owned.pyro ?? 0,
+      hasBroadcast: (s.owned.podcast ?? 0) > 0 || (s.owned.tv ?? 0) > 0 || (s.owned.network ?? 0) > 0,
       staffCount,
       communityTypes: s.deeds?.community?.length ?? 0,
       buildingTier: s.buildingTier,
       oratory: s.oratory,
-    });
-    const pct = Math.max(0, Math.min(100, (current / Math.max(goal.target, 1)) * 100));
-    return { goal, current, pct, ready: current >= goal.target };
+      congregation: s.congregation,
+      souls: s.souls,
+      lives: s.lives,
+      lifetimeCash: s.lifetimeCash,
+    };
   }
 
-  claimGoal() {
-    const info = this.activeGoal;
-    if (!info.ready || this.s.ended) return;
+  /** All 3 simultaneous Board Goal tracks (0 = Pulpit & Action, 1 = Empire & Stage, 2 = Wildcards & Soul). */
+  get activeGoals(): { trackIdx: number; goal: BoardGoal; current: number; pct: number; ready: boolean }[] {
+    const snap = this.goalSnapshot();
+    const tracks = this.s.goalTracks ?? [0, 0, 0];
+    return [0, 1, 2].map((trackIdx) => {
+      const goal = getTrackGoal(trackIdx, tracks[trackIdx] ?? 0);
+      const current = goal.progress(snap);
+      const pct = Math.max(0, Math.min(100, (current / Math.max(goal.target, 1)) * 100));
+      return { trackIdx, goal, current, pct, ready: current >= goal.target };
+    });
+  }
+
+  /** Featured goal for the compact 1-line strip: first Ready goal, else the track closest to completion. */
+  get activeGoal(): { trackIdx: number; goal: BoardGoal; current: number; pct: number; ready: boolean } {
+    const all = this.activeGoals;
+    const ready = all.find((g) => g.ready);
+    if (ready) return ready;
+    return all.reduce((best, cur) => (cur.pct > best.pct ? cur : best), all[0]);
+  }
+
+  get goalsReadyCount(): number {
+    return this.activeGoals.filter((g) => g.ready).length;
+  }
+
+  claimGoal(trackIdx?: number) {
+    const all = this.activeGoals;
+    const info = trackIdx !== undefined ? all[trackIdx] : all.find((g) => g.ready);
+    if (!info || !info.ready || this.s.ended) return;
     const r = info.goal.reward;
     const s = this.s;
     const st = this.stats;
@@ -2490,7 +2538,7 @@ class Game {
     if (r.cashSecs || r.minCash) {
       const cash = Math.max(r.minCash ?? 0, Math.max(st.gross, 1) * (r.cashSecs ?? 0));
       this.apply({ cash });
-      notes.push(`+${Math.round(cash).toLocaleString()}`);
+      notes.push(`+$${Math.round(cash).toLocaleString()}`);
     }
     if (r.members) {
       this.apply({ congregation: r.members });
@@ -2508,25 +2556,42 @@ class Game {
       s.oratory = clamp(s.oratory + r.charisma, 0, 100);
       notes.push(`+${r.charisma}% Charisma`);
     }
-    s.goalIdx = (s.goalIdx ?? 0) + 1;
-    sound.buy();
-    sound.blessing();
-    native.success();
-    if (r.miniBoomSecs) {
-      s.boomUntil = Math.max(s.boomUntil, s.ageSeconds + r.miniBoomSecs);
-      s.boomText = `BOARD GOAL REWARD! ${info.goal.title}`;
-      s.boomTaps = 0;
-      s.boomSouls = 0;
-      this.wasBooming = true;
-      sound.boom(s.buildingTier);
+    if (!Array.isArray(s.goalTracks) || s.goalTracks.length !== 3) s.goalTracks = [0, 0, 0];
+    s.goalTracks[info.trackIdx] = (s.goalTracks[info.trackIdx] ?? 0) + 1;
+    s.goalsClaimed = (s.goalsClaimed ?? 0) + 1;
+    s.goalIdx = s.goalsClaimed;
+
+    // Every 5 Goals Claimed triggers a huge celebratory Board Milestone Bonus!
+    const milestone = s.goalsClaimed % 5 === 0;
+    if (milestone) {
+      const bonusCash = Math.max(2500, Math.max(st.gross, 1) * 140);
+      this.apply({ cash: bonusCash, heat: -12, faith: 12 });
+      s.oratory = clamp(s.oratory + 3, 0, 100);
+      this.triggerMiniBoom(15);
+      sound.miracle(s.buildingTier);
       native.boom();
+      this.post(`👑 5-GOAL BOARD BONUS! (#${s.goalsClaimed} claimed) +$${Math.round(bonusCash).toLocaleString()} · −12 Heat · +3% Charisma · 15s Soul Boom!`);
+    } else {
+      sound.buy();
+      sound.blessing();
+      native.success();
+    }
+
+    if (r.miniBoomSecs) {
+      this.triggerMiniBoom(r.miniBoomSecs);
+      s.boomText = `BOARD GOAL REWARD! ${info.goal.title}`;
+      this.wasBooming = true;
+      if (!milestone) {
+        sound.boom(s.buildingTier);
+        native.boom();
+      }
       notes.push(`${r.miniBoomSecs}s Mini Soul Boom!`);
     }
     this.post(`🏆 Goal claimed: ${info.goal.title} (${notes.join(' · ')})`);
     this.save();
   }
 
-  get inboxPending(): number {
+    get inboxPending(): number {
     return this.s.inbox.filter((m) => !m.resolved).length;
   }
 

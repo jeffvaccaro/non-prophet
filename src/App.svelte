@@ -19,7 +19,8 @@
   import { devil } from './game/devil.svelte';
   import { fetchUnseenIncomingRaids } from './game/leaderboard';
   import { DILEMMAS, EVENTS, ITEMS, SERMONS } from './game/content';
-  import { money } from './game/format';
+  import { TRACK_META } from './game/goals';
+  import { money, whole } from './game/format';
 
   const notes: Record<Category, string> = {
     church: 'Chairs, pews, parking, and a roof that does not leak.',
@@ -32,6 +33,13 @@
   const pev = $derived(game.s.pulpitEvent && game.stats.pulpitEventLeft > 0 ? game.s.pulpitEvent : null);
   let pulpitEl = $state<HTMLElement | null>(null);
   let pulpitVisible = $state(true);
+  let goalsOpen = $state(false);
+
+  function fmtGoalNum(n: number, tgt: number): string {
+    if (tgt < 5 && !Number.isInteger(tgt)) return n.toFixed(1);
+    if (tgt >= 10_000) return whole(n);
+    return Math.floor(n).toLocaleString();
+  }
 
   $effect(() => {
     const el = pulpitEl;
@@ -96,16 +104,52 @@
         </div>
       {:else}
         {@const g = game.activeGoal}
+        {@const readyCnt = game.goalsReadyCount}
+        {@const claimed = game.s.goalsClaimed ?? 0}
         <div class="goal-strip" class:ready={g.ready}>
-          <div class="goal-left">
+          <button type="button" class="goal-left goal-toggle" onclick={() => (goalsOpen = !goalsOpen)} aria-expanded={goalsOpen}>
             <span class="goal-title">{g.goal.icon} <b>Goal:</b> {g.goal.title}</span>
-            <span class="goal-sub">Reward: {g.goal.reward.label}{#if !g.ready} · {g.goal.target < 5 && !Number.isInteger(g.goal.target) ? `${g.current.toFixed(1)}/${g.goal.target}` : `${Math.floor(g.current)}/${g.goal.target}`}{/if}</span>
+            <span class="goal-sub">Reward: {g.goal.reward.label}{#if !g.ready} · {fmtGoalNum(g.current, g.goal.target)}/{fmtGoalNum(g.goal.target, g.goal.target)}{/if}</span>
             <div class="goal-track"><div style:width="{g.pct}%"></div></div>
+          </button>
+          <div class="goal-acts">
+            {#if g.ready}
+              <button type="button" class="goal-claim" onclick={() => game.claimGoal(g.trackIdx)}>Claim!</button>
+            {/if}
+            <button type="button" class="goal-more" class:open={goalsOpen} onclick={() => (goalsOpen = !goalsOpen)} title="View all 3 Goal tracks">
+              📋{#if readyCnt > 0}<span class="g-dot">{readyCnt}</span>{/if} {goalsOpen ? '▴' : '▾'}
+            </button>
           </div>
-          {#if g.ready}
-            <button type="button" class="goal-claim" onclick={() => game.claimGoal()}>Claim!</button>
-          {/if}
         </div>
+        {#if goalsOpen}
+          {@const toBonus = 5 - (claimed % 5)}
+          {@const bonusPct = ((claimed % 5) / 5) * 100}
+          <div class="goal-drawer">
+            <div class="gd-head">
+              <span>🏆 <b>Board Goals</b> · {claimed} claimed</span>
+              <span class="gd-bonus">👑 {toBonus} to 5-Goal Bonus</span>
+            </div>
+            <div class="gd-btrack"><div style:width="{bonusPct}%"></div></div>
+            <div class="gd-list">
+              {#each game.activeGoals as item (item.goal.id)}
+                {@const tm = TRACK_META[item.goal.track]}
+                <div class="gd-row" class:ready={item.ready}>
+                  <div class="gd-info">
+                    <span class="gd-track">{tm.icon} {tm.name}</span>
+                    <span class="gd-title">{item.goal.icon} {item.goal.title}</span>
+                    <span class="gd-sub">
+                      {item.goal.reward.label}{#if !item.ready} · {fmtGoalNum(item.current, item.goal.target)}/{fmtGoalNum(item.goal.target, item.goal.target)}{/if}
+                    </span>
+                    <div class="goal-track"><div style:width="{item.pct}%"></div></div>
+                  </div>
+                  {#if item.ready}
+                    <button type="button" class="goal-claim" onclick={() => game.claimGoal(item.trackIdx)}>Claim!</button>
+                  {/if}
+                </div>
+              {/each}
+            </div>
+          </div>
+        {/if}
       {/if}
       <nav class="tabs">
         <button class:on={ui.tab === 'build'} onclick={() => (ui.tab = 'build')}>Build</button>
@@ -289,6 +333,123 @@
     background: linear-gradient(180deg, #fae094, #d49b2c);
     border: 1px solid #ffe9aa;
     box-shadow: 0 0 14px rgba(227, 179, 65, 0.5);
+  }
+  .goal-toggle {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .goal-acts {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+  }
+  .goal-more {
+    position: relative;
+    padding: 4px 7px;
+    border-radius: 7px;
+    font-size: 0.72rem;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .goal-more.open {
+    border-color: var(--gold-dim);
+    color: var(--gold);
+  }
+  .g-dot {
+    display: inline-block;
+    min-width: 14px;
+    padding: 0 3px;
+    margin-left: 2px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #1a1206;
+    font-size: 0.6rem;
+    font-weight: 800;
+    line-height: 14px;
+    text-align: center;
+  }
+  .goal-drawer {
+    background: #1a1410;
+    border-bottom: 1px solid var(--gold-dim);
+    padding: 8px 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .gd-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    color: var(--text);
+  }
+  .gd-head b {
+    color: var(--gold);
+  }
+  .gd-bonus {
+    color: #ffe699;
+    font-size: 0.68rem;
+  }
+  .gd-btrack {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .gd-btrack div {
+    height: 100%;
+    background: linear-gradient(90deg, #e3b341, #fff1b5);
+    transition: width 0.25s ease;
+  }
+  .gd-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .gd-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--line);
+  }
+  .gd-row.ready {
+    border-color: var(--gold);
+    background: rgba(227, 179, 65, 0.12);
+  }
+  .gd-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+  .gd-track {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    opacity: 0.85;
+  }
+  .gd-title {
+    font-size: 0.76rem;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .gd-sub {
+    font-size: 0.67rem;
+    color: var(--muted);
   }
   .badge {
     display: inline-block;
