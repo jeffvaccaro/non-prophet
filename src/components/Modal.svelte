@@ -332,11 +332,19 @@
 
           {#if !rolling}
             <div class="rev-outcome">
+              {#if (m.reclaimedSouls ?? 0) > 0}
+                <div class="redeem-banner">
+                  🕊️ <b>MIRACLE REDEMPTION!</b> Won back <b>+{whole(m.reclaimedSouls ?? 0)}</b> Lost Souls!
+                </div>
+              {/if}
               <p class="sub">{m.sub}</p>
               {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
                 <div class="pot-strip">
                   <span>Safe pot: <b>{money(m.bankedCash)}</b> · <b>+{whole(m.bankedSouls)}</b> souls</span>
                   <small>Next Encore risks pot for <b>{nextEncoreMult(m.encoreCount)}</b>!</small>
+                  {#if game.s.soulsLost >= 1}
+                    <small class="redeem-hint">🕊️ Land a <b>MIRACLE</b> on Encore to win back Lost Souls!</small>
+                  {/if}
                 </div>
               {/if}
               <div class="actions pyl-actions">
@@ -1014,6 +1022,24 @@
     opacity: 1;
     transform: scale(1.08);
     animation: pylPop 0.32s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  .redeem-banner {
+    margin: 0 0 8px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: linear-gradient(90deg, rgba(111, 191, 115, 0.22), rgba(227, 179, 65, 0.22));
+    border: 1px solid rgba(132, 224, 152, 0.55);
+    color: #d7ffe0;
+    font-size: 0.78rem;
+    text-align: center;
+    box-shadow: 0 0 14px rgba(111, 191, 115, 0.25);
+  }
+  .redeem-banner b {
+    color: #fff3b8;
+  }
+  .redeem-hint {
+    color: #a6f0b2 !important;
+    margin-top: 2px;
   }
   @keyframes pylPop {
     0% { transform: scale(0.92); }

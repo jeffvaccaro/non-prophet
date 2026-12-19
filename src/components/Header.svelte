@@ -174,6 +174,17 @@
               </div>
             </div>
             <div class="ap-buy">
+              <span>Preview music &amp; endings</span>
+              <div class="ap-pills">
+                <button type="button" onclick={() => sound.tributeStinger(s.buildingTier)}>🤘 Tribute</button>
+                <button type="button" onclick={() => sound.patientZeroStinger(s.buildingTier)}>😇😈 Halo</button>
+              </div>
+              <div class="ap-pills">
+                <button type="button" onclick={() => sound.celestialEnding()}>✨ Choir</button>
+                <button type="button" onclick={() => sound.showbizEnding()}>🎺 Finale</button>
+              </div>
+            </div>
+            <div class="ap-buy">
               <span>Save backup</span>
               <div class="ap-pills">
                 <button type="button" onclick={copyBackup}>📋 Export</button>

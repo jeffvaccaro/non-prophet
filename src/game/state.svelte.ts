@@ -106,6 +106,7 @@ export type Modal =
       bankedCash: number;
       bankedSouls: number;
       bankedMembers: number;
+      reclaimedSouls?: number;
       easterEgg?: 'tribute' | 'patientzero';
     }
   | { kind: 'dilemma'; id: string }
@@ -1766,6 +1767,15 @@ class Game {
       this.apply({ soulsPct: -0.03, temptation: 4 });
     }
 
+    // Initial Miracle landing: trigger Mini Soul Boom + win back 15% of Souls Lost!
+    let reclaimedSouls = 0;
+    if (miracle) {
+      reclaimedSouls = this.reclaimLostSouls(0.15, 25);
+      if (reclaimedSouls > 0) {
+        this.post(`🕊️ Miracle Redemption! Won back ${reclaimedSouls.toLocaleString()} lost souls during Sunday service!`);
+      }
+    }
+
     // Easter Egg special payoffs!
     const easterEgg: 'tribute' | 'patientzero' | undefined =
       sermon.id === 'tribute' ? 'tribute' : sermon.id === 'patientzero' ? 'patientzero' : undefined;
@@ -1827,6 +1837,7 @@ class Game {
       bankedCash,
       bankedSouls,
       bankedMembers,
+      reclaimedSouls,
       easterEgg,
     };
   }
@@ -1842,6 +1853,9 @@ class Game {
     } else if (m.easterEgg === 'tribute' && m.quality === 'hit') {
       sound.tributeHit(tier);
       native.boom();
+    } else if (m.easterEgg === 'patientzero' && m.quality !== 'flop') {
+      sound.patientZeroStinger(tier);
+      native.success();
     } else if (m.miracle || m.encoreCount >= 2) {
       sound.miracle(tier);
       native.boom();
@@ -1908,13 +1922,25 @@ class Game {
     s.congregation = clamp(s.congregation + addMembers, 0, this.stats.capacity);
     s.peakCongregation = Math.max(s.peakCongregation, s.congregation);
     s.faith = clamp(s.faith + 5, 0, 100);
-    if (isMiracle) this.triggerMiniBoom(nextEncore >= 3 ? 16 : 10);
+    let reclaimed = 0;
+    if (isMiracle) {
+      this.triggerMiniBoom(nextEncore >= 3 ? 16 : 10);
+      // Win back Lost Souls on Miracle Encore landings! Bigger streaks redeem way more!
+      const pct = nextEncore >= 3 ? (s.soulsLost <= 1000 ? 1.0 : 0.75) : nextEncore === 2 ? 0.45 : 0.25;
+      reclaimed = this.reclaimLostSouls(pct, nextEncore >= 3 ? 100 : 40);
+      if (reclaimed > 0) {
+        this.post(
+          `🕊️ ${nextEncore >= 3 ? 'TOTAL MIRACLE REDEMPTION!' : `Encore #${nextEncore} Miracle Redemption!`} Won back ${reclaimed.toLocaleString()} lost souls!`
+        );
+      }
+    }
 
     s.encoreWins = (s.encoreWins ?? 0) + 1;
     if (m.quality !== 'hit' || isMiracle) s.sermonHits++;
     const newCash = m.bankedCash + addCash;
     const newSouls = m.bankedSouls + addSouls;
     const newMembers = m.bankedMembers + addMembers;
+    const totalReclaimed = (m.reclaimedSouls ?? 0) + reclaimed;
 
     s.modal = {
       ...m,
@@ -1928,8 +1954,20 @@ class Game {
       bankedCash: newCash,
       bankedSouls: newSouls,
       bankedMembers: newMembers,
+      reclaimedSouls: totalReclaimed,
       sub: `NO WHAMMIES!! Encore #${nextEncore} (${cfg.mult}×) landed! +$${Math.round(addCash).toLocaleString()} · +${Math.round(addSouls).toLocaleString()} souls · +${addMembers} members${isMiracle ? ' · 🌟 SOUL BOOM!' : ''}`,
     };
+  }
+
+  /** Reclaim a share of Souls Lost back into Souls Saved (triggered by Sunday Sermon Miracles!). */
+  private reclaimLostSouls(pct: number, minRescue = 25): number {
+    const s = this.s;
+    if (s.soulsLost < 1) return 0;
+    const rescue = Math.min(s.soulsLost, Math.max(minRescue, Math.round(s.soulsLost * pct)));
+    if (rescue <= 0) return 0;
+    s.soulsLost = Math.max(0, s.soulsLost - rescue);
+    s.souls += rescue;
+    return Math.round(rescue);
   }
 
   private triggerMiniBoom(secs: number) {
@@ -2731,6 +2769,7 @@ class Game {
     const s = this.s;
     s.ended = true;
     s.ending = forcedEnding ?? this.pickEnding();
+    if (!forcedEnding) sound.endingStinger(s.ending, s.buildingTier);
     s.modal = { kind: 'reckoning' };
     const hall = loadHall();
     hall.unshift({

@@ -1,4 +1,4 @@
-import type { Quality, Tone } from './types';
+import type { EndingId, Quality, Tone } from './types';
 
 const PREFS_KEY = 'non-prophet-audio';
 
@@ -995,20 +995,241 @@ class SoundEngine {
     }
   }
 
-  /** Rock-and-roll Tribute Easter Egg Hit: blasts the electric/acoustic guitar riff + roaring cheer! */
-  tributeHit(tier = 2) {
+  /** Warm plucked acoustic guitar chord strum (staggered string roll + woody filter decay). */
+  private acousticStrum(freqs: number[], startOffset: number, dur: number, vol = 0.085) {
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry || !this.wet) return;
+    freqs.forEach((f, idx) => {
+      const t0 = ctx.currentTime + startOffset + idx * 0.022;
+      const osc = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc2.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t0);
+      osc2.frequency.setValueAtTime(f * 2, t0);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(Math.min(4800, f * 9), t0);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(380, f * 2.2), t0 + dur);
+      flt.Q.value = 1.4;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol / Math.sqrt(freqs.length), t0 + 0.009);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(flt);
+      osc2.connect(flt);
+      flt.connect(g);
+      g.connect(this.dry!);
+      g.connect(this.wet!);
+      osc.start(t0);
+      osc2.start(t0);
+      osc.stop(t0 + dur + 0.05);
+      osc2.stop(t0 + dur + 0.05);
+    });
+  }
+
+  /** Clean synth pad / glassy bell / sub-bass voice for modern pop stingers. */
+  private synthTone(
+    freq: number,
+    startOffset: number,
+    dur: number,
+    vol: number,
+    type: OscillatorType = 'triangle',
+    cutoff = 3200,
+    wetGain = 0.35
+  ) {
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry || !this.wet) return;
+    const t0 = ctx.currentTime + startOffset;
+    const osc = ctx.createOscillator();
+    const flt = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    const wg = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(cutoff, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    wg.gain.value = wetGain;
+    osc.connect(flt);
+    flt.connect(g);
+    g.connect(this.dry);
+    g.connect(wg);
+    wg.connect(this.wet);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.05);
+  }
+
+  /** Crisp pop finger-snap / subtle rhythmic accent. */
+  private popSnap(startOffset: number, vol = 0.08) {
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry || !this.wet) return;
+    const t0 = ctx.currentTime + startOffset;
+    const len = Math.floor(ctx.sampleRate * 0.065);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2100;
+    bp.Q.value = 2.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.065);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.dry);
+    g.connect(this.wet);
+    src.start(t0);
+    src.stop(t0 + 0.07);
+  }
+
+  /**
+   * Tenacious D "Tribute" Vibe Stinger (100% original acoustic-to-arena rock opera):
+   * Dramatic solo acoustic descending cadence -> half-beat pause -> electric guitar riff + choir + stadium roar!
+   */
+  tributeStinger(tier = 2) {
     this.stopStings();
     if (this.prefs.organ) {
-      this.playSample('guitarRiff', { gain: 0.64, wet: 0.18, trackAsSting: true });
-      this.playSample('guitarRiff', { delay: 1.05, gain: 0.5, rate: 1.12, wet: 0.2, trackAsSting: true });
+      // Dramatic solo acoustic rock-ballad intro (Am -> G -> F -> E7)
+      this.acousticStrum([110.0, 164.81, 220.0, 261.63, 329.63], 0.0, 0.62, 0.14);
+      this.acousticStrum([98.0, 146.83, 196.0, 246.94, 293.66], 0.42, 0.52, 0.13);
+      this.acousticStrum([87.31, 130.81, 174.61, 220.0, 261.63], 0.8, 0.46, 0.13);
+      this.acousticStrum([82.41, 123.47, 164.81, 207.65, 246.94, 329.63], 1.12, 0.65, 0.15);
+      // Split-second dramatic silence... then ARENA ROCK EXPLOSION!
+      this.playSample('guitarRiff', { delay: 1.62, gain: 0.68, wet: 0.18, trackAsSting: true });
+      this.playSample('guitarRiff', { delay: 2.6, gain: 0.54, rate: 1.12, wet: 0.2, trackAsSting: true });
+      this.playSample('choirShine', { delay: 1.72, gain: 0.36, maxDur: 2.8, fadeOut: 0.8, wet: 0.3, trackAsSting: true });
     }
     if (this.prefs.crowd) {
-      this.playSample(tier >= 1 ? 'clapArena' : 'clapSmall', { delay: 0.22, gain: 0.58, maxDur: 6.0, fadeOut: 1.4, wet: 0.16, trackAsSting: true }, true);
+      this.playSample(tier >= 1 ? 'clapArena' : 'clapSmall', { delay: 1.7, gain: 0.56, maxDur: 5.5, fadeOut: 1.5, wet: 0.16, trackAsSting: true }, true);
     }
     if (this.prefs.bells) {
-      this.churchBell(1046.5, 1.15, 1.4, 0.09);
-      this.churchBell(1318.5, 1.32, 1.5, 0.09);
+      this.churchBell(880.0, 2.7, 1.4, 0.085);
+      this.churchBell(1108.73, 2.88, 1.6, 0.09);
     }
+  }
+
+  /** Alias kept for sermon reveal calls. */
+  tributeHit(tier = 2) {
+    this.tributeStinger(tier);
+  }
+
+  /**
+   * Taylor Swift "Patient Zero" Vibe Stinger (100% original pop-halo-to-devil-twist):
+   * Bright shimmering synth-pop halo arpeggio -> sudden cheeky minor-key sub-bass drop & dark synth!
+   */
+  patientZeroStinger(tier = 2) {
+    this.stopStings();
+    if (this.prefs.organ) {
+      // Phase 1: Sparkling dreamy major-key "halo" synth-pop shimmer (0.0s - 1.45s)
+      this.playSample('choirShine', { delay: 0.0, gain: 0.22, maxDur: 1.55, fadeOut: 0.35, wet: 0.38, trackAsSting: true });
+      const haloNotes: [number, number][] = [
+        [523.25, 0.0],   // C5
+        [659.25, 0.18],  // E5
+        [783.99, 0.36],  // G5
+        [987.77, 0.54],  // B5
+        [1318.51, 0.72], // E6
+        [1174.66, 0.94], // D6
+        [987.77, 1.14],  // B5
+      ];
+      for (const [f, t] of haloNotes) {
+        this.synthTone(f, t, 0.65, 0.072, 'triangle', 4600, 0.5);
+        this.synthTone(f * 2, t, 0.42, 0.022, 'sine', 6000, 0.6);
+      }
+      // Crisp pop finger-snaps
+      this.popSnap(0.36, 0.1);
+      this.popSnap(0.92, 0.1);
+
+      // Phase 2: THE TWIST — "devil on his shoulder under his halo" (1.52s+)
+      this.playSample('scratch', { delay: 1.46, gain: 0.24, maxDur: 0.22, fadeOut: 0.08, trackAsSting: true });
+      // Deep moody sub-bass drop (A1 -> F1 -> E1)
+      this.synthTone(55.0, 1.56, 1.0, 0.22, 'sine', 240, 0.06);
+      this.synthTone(110.0, 1.56, 0.95, 0.11, 'sawtooth', 320, 0.12);
+      this.synthTone(43.65, 2.48, 0.85, 0.2, 'sine', 220, 0.06);
+      this.synthTone(87.31, 2.48, 0.8, 0.1, 'sawtooth', 300, 0.12);
+      this.synthTone(41.2, 3.22, 1.5, 0.22, 'sine', 220, 0.06);
+      this.synthTone(82.41, 3.22, 1.45, 0.11, 'sawtooth', 340, 0.15);
+      // Sly minor-9th dark synth pad + ominous shoulder-devil shimmer
+      [220.0, 261.63, 329.63, 493.88].forEach((f) => this.synthTone(f, 1.6, 1.55, 0.052, 'sawtooth', 1200, 0.45));
+      [207.65, 246.94, 329.63, 440.0].forEach((f) => this.synthTone(f, 3.22, 1.65, 0.055, 'sawtooth', 1350, 0.45));
+      this.popSnap(2.02, 0.09);
+      this.popSnap(2.85, 0.09);
+    }
+    if (this.prefs.bells) {
+      // One sly high golden halo ping floating right over the dark bass!
+      this.churchBell(1318.51, 3.35, 1.8, 0.09);
+    }
+    if (this.prefs.crowd && tier >= 2) {
+      this.playSample('clapPolite', { delay: 1.75, gain: 0.24, maxDur: 3.6, fadeOut: 1.2, wet: 0.22, trackAsSting: true }, true);
+    }
+  }
+
+  /** Warm celestial choir + ascending cathedral progression + carillon bells (Heartfelt Gatekeeper endings). */
+  celestialEnding() {
+    this.stopStings();
+    if (this.prefs.organ) {
+      this.playSample('choirShine', { delay: 0.0, gain: 0.44, maxDur: 4.0, fadeOut: 1.2, wet: 0.35, trackAsSting: true });
+      this.praiseChord([174.61, 349.23, 440.0, 523.25], 0.12, 1.2, 0.075, 4);
+      this.praiseChord([196.0, 392.0, 493.88, 587.33], 1.15, 1.2, 0.078, 4);
+      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 2.18, 2.6, 0.092, 4);
+    }
+    if (this.prefs.bells) {
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => this.churchBell(f, 2.25 + i * 0.16, 2.0, 0.09));
+    }
+  }
+
+  /** Glitzy empire / showbiz brass fanfare + stadium roar (Mogul, Televangelist, No Whammies, Left at Peak). */
+  showbizEnding() {
+    this.stopStings();
+    if (this.prefs.organ) {
+      this.playSample('fanfareHorns', { delay: 0.0, gain: 0.44, maxDur: 2.2, fadeOut: 0.4, wet: 0.22, trackAsSting: true });
+      this.playSample('brassTriumph', { delay: 0.85, gain: 0.54, maxDur: 3.6, fadeOut: 0.8, wet: 0.25, trackAsSting: true });
+      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 1.1, 2.4, 0.08, 4);
+    }
+    if (this.prefs.crowd) {
+      this.playSample('clapArena', { delay: 0.55, gain: 0.54, maxDur: 5.5, fadeOut: 1.5, wet: 0.16, trackAsSting: true }, true);
+    }
+    if (this.prefs.bells) {
+      [783.99, 1046.5, 1567.98].forEach((f, i) => this.churchBell(f, 1.25 + i * 0.14, 1.6, 0.085));
+    }
+  }
+
+  /** Play the themed Gatekeeper Reckoning musical finale for any of the 19 endings. */
+  endingStinger(ending: EndingId, tier = 3) {
+    if (ending === 'headliner') return this.tributeStinger(tier);
+    if (ending === 'patient_zero') return this.patientZeroStinger(tier);
+    if (ending === 'realdeal' || ending === 'saint' || ending === 'neighborhood_miracle' || ending === 'redeemed') {
+      return this.celestialEnding();
+    }
+    if (
+      ending === 'mogul' ||
+      ending === 'televangelist' ||
+      ending === 'no_whammies' ||
+      ending === 'left_at_peak' ||
+      ending === 'one_person_revival' ||
+      ending === 'comeback_kid'
+    ) {
+      return this.showbizEnding();
+    }
+    if (ending === 'mediocrity') {
+      this.stopStings();
+      if (this.prefs.organ) {
+        this.praiseChord([261.63, 392.0, 523.25, 659.25], 0.0, 2.0, 0.07, 2);
+      }
+      if (this.prefs.crowd) {
+        this.playSample('clapPolite', { delay: 0.35, gain: 0.35, maxDur: 4.0, fadeOut: 1.2, wet: 0.2, trackAsSting: true }, true);
+      }
+      return;
+    }
+    // Downfall & Dark Empire endings ('fraud', 'indicted', 'foreclosed', 'takeover', 'abandoned', 'overlord')
+    this.gameOver();
   }
 }
 
