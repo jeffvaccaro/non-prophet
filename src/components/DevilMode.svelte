@@ -641,8 +641,8 @@
   .whisper-btn {
     touch-action: none !important;
     width: 100%;
-    max-width: 280px;
-    padding: 14px 18px;
+    max-width: 440px;
+    padding: 16px 20px;
     border-radius: 999px;
     background: radial-gradient(circle at 35% 30%, #ff7a59, #a8241d 60%, #4e0f10);
     border: 2px solid #ff7a6b;
