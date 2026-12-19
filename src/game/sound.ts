@@ -89,7 +89,7 @@ interface SampleOpts {
 }
 
 interface ActiveNode {
-  src: AudioBufferSourceNode;
+  src: AudioScheduledSourceNode;
   gain: GainNode;
 }
 
@@ -305,15 +305,24 @@ class SoundEngine {
     }
   }
 
-  /** Gently fade out long sermon applause/stingers when closing a reveal modal early. */
+  /** Register any scheduled oscillator or noise source so stopStings() silences it cleanly on switch. */
+  private trackSting(src: AudioScheduledSourceNode, gain: GainNode) {
+    const entry: ActiveNode = { src, gain };
+    this.activeStings.add(entry);
+    src.onended = () => {
+      this.activeStings.delete(entry);
+    };
+  }
+
+  /** Gently fade out long sermon applause/stingers when closing a reveal modal or switching previews. */
   stopStings() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     for (const item of [...this.activeStings]) {
       try {
         item.gain.gain.cancelScheduledValues(t);
-        item.gain.gain.setTargetAtTime(0.0001, t, 0.06);
-        item.src.stop(t + 0.25);
+        item.gain.gain.setTargetAtTime(0.0001, t, 0.03);
+        item.src.stop(t + 0.12);
       } catch {
         // already stopped
       }
@@ -375,6 +384,7 @@ class SoundEngine {
       g.connect(bus);
       osc.start(t0);
       osc.stop(t0 + dur + 0.05);
+      this.trackSting(osc, bus);
     }
   }
 
@@ -412,6 +422,7 @@ class SoundEngine {
       g.connect(this.wet);
       osc.start(t0);
       osc.stop(t0 + pDur + 0.04);
+      this.trackSting(osc, g);
     }
   }
 
@@ -996,11 +1007,11 @@ class SoundEngine {
   }
 
   /** Warm plucked acoustic guitar chord strum (staggered string roll + woody filter decay). */
-  private acousticStrum(freqs: number[], startOffset: number, dur: number, vol = 0.085) {
+  private acousticStrum(freqs: number[], startOffset: number, dur: number, vol = 0.095) {
     const ctx = this.ensureGraph();
     if (!ctx || !this.dry || !this.wet) return;
     freqs.forEach((f, idx) => {
-      const t0 = ctx.currentTime + startOffset + idx * 0.022;
+      const t0 = ctx.currentTime + startOffset + idx * 0.018;
       const osc = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
       const flt = ctx.createBiquadFilter();
@@ -1010,11 +1021,11 @@ class SoundEngine {
       osc.frequency.setValueAtTime(f, t0);
       osc2.frequency.setValueAtTime(f * 2, t0);
       flt.type = 'lowpass';
-      flt.frequency.setValueAtTime(Math.min(4800, f * 9), t0);
-      flt.frequency.exponentialRampToValueAtTime(Math.max(380, f * 2.2), t0 + dur);
-      flt.Q.value = 1.4;
+      flt.frequency.setValueAtTime(Math.min(5200, f * 10), t0);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(420, f * 2.4), t0 + dur);
+      flt.Q.value = 1.5;
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(vol / Math.sqrt(freqs.length), t0 + 0.009);
+      g.gain.linearRampToValueAtTime(vol / Math.sqrt(freqs.length), t0 + 0.007);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       osc.connect(flt);
       osc2.connect(flt);
@@ -1023,12 +1034,120 @@ class SoundEngine {
       g.connect(this.wet!);
       osc.start(t0);
       osc2.start(t0);
-      osc.stop(t0 + dur + 0.05);
-      osc2.stop(t0 + dur + 0.05);
+      osc.stop(t0 + dur + 0.04);
+      osc2.stop(t0 + dur + 0.04);
+      this.trackSting(osc, g);
+      this.trackSting(osc2, g);
     });
   }
 
-  /** Clean synth pad / glassy bell / sub-bass voice for modern pop stingers. */
+  /** Gritty overdriven electric rock power-chord crunch (no choir, pure arena rock). */
+  private powerChord(freqs: number[], startOffset: number, dur: number, vol = 0.11) {
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry || !this.wet) return;
+    const t0 = ctx.currentTime + startOffset;
+    const shaper = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i * 2) / 256 - 1;
+      curve[i] = Math.tanh(x * 4.5);
+    }
+    shaper.curve = curve;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2400, t0);
+    lp.frequency.exponentialRampToValueAtTime(900, t0 + dur);
+    const bus = ctx.createGain();
+    bus.gain.setValueAtTime(0.0001, t0);
+    bus.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+    bus.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    shaper.connect(lp);
+    lp.connect(bus);
+    bus.connect(this.dry);
+    bus.connect(this.wet);
+    for (const f of freqs) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f, t0);
+      osc.connect(shaper);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.05);
+      this.trackSting(osc, bus);
+    }
+  }
+
+  /** Punchy rock snare crack or drum fill accent. */
+  private snareHit(startOffset: number, vol = 0.13) {
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry || !this.wet) return;
+    const t0 = ctx.currentTime + startOffset;
+    const len = Math.floor(ctx.sampleRate * 0.16);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1100;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(this.dry);
+    g.connect(this.wet);
+    src.start(t0);
+    src.stop(t0 + 0.17);
+    this.trackSting(src, g);
+  }
+
+  /** Deep pitch-dropping 808 sub-bass kick for modern dark-pop twist. */
+  private kick808(startOffset: number, startHz = 128, endHz = 44, dur = 0.65, vol = 0.28) {
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry) return;
+    const t0 = ctx.currentTime + startOffset;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(startHz, t0);
+    osc.frequency.exponentialRampToValueAtTime(endHz, t0 + 0.085);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(this.dry);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.04);
+    this.trackSting(osc, g);
+  }
+
+  /** Crisp trap/pop hi-hat tick. */
+  private hiHat(startOffset: number, vol = 0.045) {
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry) return;
+    const t0 = ctx.currentTime + startOffset;
+    const len = Math.floor(ctx.sampleRate * 0.04);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.8);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 7200;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.04);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(this.dry);
+    src.start(t0);
+    src.stop(t0 + 0.045);
+    this.trackSting(src, g);
+  }
+
+  /** Clean synth pad / glassy pluck / sub-bass voice for modern pop stingers. */
   private synthTone(
     freq: number,
     startOffset: number,
@@ -1036,7 +1155,7 @@ class SoundEngine {
     vol: number,
     type: OscillatorType = 'triangle',
     cutoff = 3200,
-    wetGain = 0.35
+    wetGain = 0.28
   ) {
     const ctx = this.ensureGraph();
     if (!ctx || !this.dry || !this.wet) return;
@@ -1050,7 +1169,7 @@ class SoundEngine {
     flt.type = 'lowpass';
     flt.frequency.setValueAtTime(cutoff, t0);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(vol, t0 + 0.025);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     wg.gain.value = wetGain;
     osc.connect(flt);
@@ -1060,14 +1179,15 @@ class SoundEngine {
     wg.connect(this.wet);
     osc.start(t0);
     osc.stop(t0 + dur + 0.05);
+    this.trackSting(osc, g);
   }
 
-  /** Crisp pop finger-snap / subtle rhythmic accent. */
-  private popSnap(startOffset: number, vol = 0.08) {
+  /** Crisp pop finger-snap / rhythmic backbeat. */
+  private popSnap(startOffset: number, vol = 0.1) {
     const ctx = this.ensureGraph();
     if (!ctx || !this.dry || !this.wet) return;
     const t0 = ctx.currentTime + startOffset;
-    const len = Math.floor(ctx.sampleRate * 0.065);
+    const len = Math.floor(ctx.sampleRate * 0.06);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) {
@@ -1077,42 +1197,43 @@ class SoundEngine {
     src.buffer = buf;
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = 2100;
-    bp.Q.value = 2.2;
+    bp.frequency.value = 2300;
+    bp.Q.value = 2.4;
     const g = ctx.createGain();
     g.gain.setValueAtTime(vol, t0);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.065);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.06);
     src.connect(bp);
     bp.connect(g);
     g.connect(this.dry);
     g.connect(this.wet);
     src.start(t0);
-    src.stop(t0 + 0.07);
+    src.stop(t0 + 0.065);
+    this.trackSting(src, g);
   }
 
   /**
-   * Tenacious D "Tribute" Vibe Stinger (100% original acoustic-to-arena rock opera):
-   * Dramatic solo acoustic descending cadence -> half-beat pause -> electric guitar riff + choir + stadium roar!
+   * Tenacious D "Tribute" Vibe Stinger (PURE ROCK — ZERO choir, ZERO church bells!):
+   * Driving solo acoustic strums -> snare crack -> blazing electric guitar riff + power chord + stadium crowd!
    */
   tributeStinger(tier = 2) {
     this.stopStings();
     if (this.prefs.organ) {
-      // Dramatic solo acoustic rock-ballad intro (Am -> G -> F -> E7)
-      this.acousticStrum([110.0, 164.81, 220.0, 261.63, 329.63], 0.0, 0.62, 0.14);
-      this.acousticStrum([98.0, 146.83, 196.0, 246.94, 293.66], 0.42, 0.52, 0.13);
-      this.acousticStrum([87.31, 130.81, 174.61, 220.0, 261.63], 0.8, 0.46, 0.13);
-      this.acousticStrum([82.41, 123.47, 164.81, 207.65, 246.94, 329.63], 1.12, 0.65, 0.15);
-      // Split-second dramatic silence... then ARENA ROCK EXPLOSION!
-      this.playSample('guitarRiff', { delay: 1.62, gain: 0.68, wet: 0.18, trackAsSting: true });
-      this.playSample('guitarRiff', { delay: 2.6, gain: 0.54, rate: 1.12, wet: 0.2, trackAsSting: true });
-      this.playSample('choirShine', { delay: 1.72, gain: 0.36, maxDur: 2.8, fadeOut: 0.8, wet: 0.3, trackAsSting: true });
+      // Fast, punchy acoustic rock-ballad strums (Am -> G -> F -> E)
+      this.acousticStrum([110.0, 164.81, 220.0, 261.63, 329.63], 0.0, 0.36, 0.15);
+      this.acousticStrum([98.0, 146.83, 196.0, 246.94, 293.66], 0.3, 0.34, 0.14);
+      this.acousticStrum([87.31, 130.81, 174.61, 220.0, 261.63], 0.58, 0.32, 0.14);
+      this.acousticStrum([82.41, 123.47, 164.81, 207.65, 246.94, 329.63], 0.86, 0.45, 0.16);
+      // Rock drum fill into electric explosion!
+      this.snareHit(1.16, 0.12);
+      this.snareHit(1.3, 0.17);
+      // Blazing distorted electric guitar + power-chord crunch!
+      this.playSample('guitarRiff', { delay: 1.38, gain: 0.72, wet: 0.14, trackAsSting: true });
+      this.powerChord([82.41, 123.47, 164.81], 1.38, 0.95, 0.12);
+      this.playSample('guitarRiff', { delay: 2.34, gain: 0.58, rate: 1.12, wet: 0.16, trackAsSting: true });
+      this.powerChord([110.0, 164.81, 220.0], 2.34, 1.35, 0.13);
     }
     if (this.prefs.crowd) {
-      this.playSample(tier >= 1 ? 'clapArena' : 'clapSmall', { delay: 1.7, gain: 0.56, maxDur: 5.5, fadeOut: 1.5, wet: 0.16, trackAsSting: true }, true);
-    }
-    if (this.prefs.bells) {
-      this.churchBell(880.0, 2.7, 1.4, 0.085);
-      this.churchBell(1108.73, 2.88, 1.6, 0.09);
+      this.playSample(tier >= 1 ? 'clapArena' : 'clapSmall', { delay: 1.45, gain: 0.52, maxDur: 4.8, fadeOut: 1.4, wet: 0.14, trackAsSting: true }, true);
     }
   }
 
@@ -1122,82 +1243,72 @@ class SoundEngine {
   }
 
   /**
-   * Taylor Swift "Patient Zero" Vibe Stinger (100% original pop-halo-to-devil-twist):
-   * Bright shimmering synth-pop halo arpeggio -> sudden cheeky minor-key sub-bass drop & dark synth!
+   * Taylor Swift "Patient Zero" Vibe Stinger (PURE MODERN SYNTH-POP -> DARK 808 DROP — ZERO choir, ZERO guitars, ZERO church bells!):
+   * Bouncy glassy pop plucks + finger snaps -> vinyl glitch -> heavy 808 bass drop + moody dark pop synth + hi-hats!
    */
-  patientZeroStinger(tier = 2) {
+  patientZeroStinger(_tier = 2) {
     this.stopStings();
     if (this.prefs.organ) {
-      // Phase 1: Sparkling dreamy major-key "halo" synth-pop shimmer (0.0s - 1.45s)
-      this.playSample('choirShine', { delay: 0.0, gain: 0.22, maxDur: 1.55, fadeOut: 0.35, wet: 0.38, trackAsSting: true });
-      const haloNotes: [number, number][] = [
+      // Phase 1: Bouncy bright modern pop synth-pluck hook (0.0s - 1.1s, ZERO choir!)
+      const popPlucks: [number, number][] = [
         [523.25, 0.0],   // C5
-        [659.25, 0.18],  // E5
-        [783.99, 0.36],  // G5
-        [987.77, 0.54],  // B5
-        [1318.51, 0.72], // E6
-        [1174.66, 0.94], // D6
-        [987.77, 1.14],  // B5
+        [783.99, 0.14],  // G5
+        [880.0, 0.28],   // A5
+        [1318.51, 0.44], // E6
+        [1174.66, 0.62], // D6
+        [987.77, 0.78],  // B5
+        [1046.5, 0.94],  // C6
       ];
-      for (const [f, t] of haloNotes) {
-        this.synthTone(f, t, 0.65, 0.072, 'triangle', 4600, 0.5);
-        this.synthTone(f * 2, t, 0.42, 0.022, 'sine', 6000, 0.6);
+      for (const [f, t] of popPlucks) {
+        this.synthTone(f, t, 0.34, 0.088, 'triangle', 5400, 0.25);
+        this.synthTone(f * 2, t, 0.16, 0.032, 'sine', 7000, 0.35);
       }
-      // Crisp pop finger-snaps
-      this.popSnap(0.36, 0.1);
-      this.popSnap(0.92, 0.1);
+      this.popSnap(0.28, 0.13);
+      this.popSnap(0.78, 0.13);
 
-      // Phase 2: THE TWIST — "devil on his shoulder under his halo" (1.52s+)
-      this.playSample('scratch', { delay: 1.46, gain: 0.24, maxDur: 0.22, fadeOut: 0.08, trackAsSting: true });
-      // Deep moody sub-bass drop (A1 -> F1 -> E1)
-      this.synthTone(55.0, 1.56, 1.0, 0.22, 'sine', 240, 0.06);
-      this.synthTone(110.0, 1.56, 0.95, 0.11, 'sawtooth', 320, 0.12);
-      this.synthTone(43.65, 2.48, 0.85, 0.2, 'sine', 220, 0.06);
-      this.synthTone(87.31, 2.48, 0.8, 0.1, 'sawtooth', 300, 0.12);
-      this.synthTone(41.2, 3.22, 1.5, 0.22, 'sine', 220, 0.06);
-      this.synthTone(82.41, 3.22, 1.45, 0.11, 'sawtooth', 340, 0.15);
-      // Sly minor-9th dark synth pad + ominous shoulder-devil shimmer
-      [220.0, 261.63, 329.63, 493.88].forEach((f) => this.synthTone(f, 1.6, 1.55, 0.052, 'sawtooth', 1200, 0.45));
-      [207.65, 246.94, 329.63, 440.0].forEach((f) => this.synthTone(f, 3.22, 1.65, 0.055, 'sawtooth', 1350, 0.45));
-      this.popSnap(2.02, 0.09);
-      this.popSnap(2.85, 0.09);
-    }
-    if (this.prefs.bells) {
-      // One sly high golden halo ping floating right over the dark bass!
-      this.churchBell(1318.51, 3.35, 1.8, 0.09);
-    }
-    if (this.prefs.crowd && tier >= 2) {
-      this.playSample('clapPolite', { delay: 1.75, gain: 0.24, maxDur: 3.6, fadeOut: 1.2, wet: 0.22, trackAsSting: true }, true);
+      // Phase 2: DARK POP TWIST — "devil on his shoulder under his halo" (1.16s+)
+      this.playSample('scratch', { delay: 1.12, gain: 0.26, maxDur: 0.18, fadeOut: 0.06, trackAsSting: true });
+      // Heavy 808 sub-bass drops (A1 -> A1 -> F1 -> E1)
+      this.kick808(1.24, 130, 55.0, 0.72, 0.32);
+      this.kick808(1.92, 120, 55.0, 0.55, 0.28);
+      this.kick808(2.44, 115, 43.65, 0.65, 0.3);
+      this.kick808(3.04, 110, 41.2, 1.1, 0.32);
+      // Slick minor dark-pop synth stabs + crisp trap hi-hats
+      [220.0, 261.63, 329.63, 493.88].forEach((f) => this.synthTone(f, 1.26, 0.62, 0.056, 'sawtooth', 1050, 0.28));
+      [174.61, 220.0, 261.63, 329.63].forEach((f) => this.synthTone(f, 2.46, 0.54, 0.056, 'sawtooth', 1000, 0.28));
+      [164.81, 207.65, 246.94, 329.63].forEach((f) => this.synthTone(f, 3.06, 1.15, 0.062, 'sawtooth', 1150, 0.32));
+      this.popSnap(1.58, 0.12);
+      this.popSnap(2.18, 0.12);
+      this.popSnap(2.76, 0.12);
+      [1.42, 1.74, 2.04, 2.32, 2.6, 2.9, 3.22, 3.4].forEach((t) => this.hiHat(t, 0.048));
+      // One sly glassy high pop sparkle floating right over the dark 808 finale!
+      this.synthTone(1318.51, 3.16, 0.85, 0.065, 'sine', 6000, 0.45);
     }
   }
 
-  /** Warm celestial choir + ascending cathedral progression + carillon bells (Heartfelt Gatekeeper endings). */
+  /** Warm celestial choir + ascending cathedral organ + carillon bells (the ONLY stinger with choir & bells!). */
   celestialEnding() {
     this.stopStings();
     if (this.prefs.organ) {
-      this.playSample('choirShine', { delay: 0.0, gain: 0.44, maxDur: 4.0, fadeOut: 1.2, wet: 0.35, trackAsSting: true });
-      this.praiseChord([174.61, 349.23, 440.0, 523.25], 0.12, 1.2, 0.075, 4);
-      this.praiseChord([196.0, 392.0, 493.88, 587.33], 1.15, 1.2, 0.078, 4);
-      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 2.18, 2.6, 0.092, 4);
+      this.playSample('choirShine', { delay: 0.0, gain: 0.46, maxDur: 4.0, fadeOut: 1.2, wet: 0.36, trackAsSting: true });
+      this.praiseChord([174.61, 349.23, 440.0, 523.25], 0.12, 1.15, 0.075, 4);
+      this.praiseChord([196.0, 392.0, 493.88, 587.33], 1.15, 1.15, 0.078, 4);
+      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 2.18, 2.5, 0.092, 4);
     }
     if (this.prefs.bells) {
-      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => this.churchBell(f, 2.25 + i * 0.16, 2.0, 0.09));
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => this.churchBell(f, 2.25 + i * 0.16, 1.9, 0.09));
     }
   }
 
-  /** Glitzy empire / showbiz brass fanfare + stadium roar (Mogul, Televangelist, No Whammies, Left at Peak). */
+  /** Glitzy empire / showbiz brass fanfare + stadium roar (PURE BRASS — ZERO choir, ZERO organ!). */
   showbizEnding() {
     this.stopStings();
     if (this.prefs.organ) {
-      this.playSample('fanfareHorns', { delay: 0.0, gain: 0.44, maxDur: 2.2, fadeOut: 0.4, wet: 0.22, trackAsSting: true });
-      this.playSample('brassTriumph', { delay: 0.85, gain: 0.54, maxDur: 3.6, fadeOut: 0.8, wet: 0.25, trackAsSting: true });
-      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 1.1, 2.4, 0.08, 4);
+      this.playSample('fanfareHorns', { delay: 0.0, gain: 0.48, maxDur: 2.0, fadeOut: 0.4, wet: 0.2, trackAsSting: true });
+      this.playSample('brassTriumph', { delay: 0.85, gain: 0.56, maxDur: 3.4, fadeOut: 0.8, wet: 0.24, trackAsSting: true });
     }
     if (this.prefs.crowd) {
-      this.playSample('clapArena', { delay: 0.55, gain: 0.54, maxDur: 5.5, fadeOut: 1.5, wet: 0.16, trackAsSting: true }, true);
-    }
-    if (this.prefs.bells) {
-      [783.99, 1046.5, 1567.98].forEach((f, i) => this.churchBell(f, 1.25 + i * 0.14, 1.6, 0.085));
+      this.playSample('clapArena', { delay: 0.5, gain: 0.54, maxDur: 5.0, fadeOut: 1.4, wet: 0.15, trackAsSting: true }, true);
     }
   }
 
