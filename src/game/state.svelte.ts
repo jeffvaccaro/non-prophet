@@ -2118,18 +2118,39 @@ class Game {
       'cubic-bezier(0.45, 0.05, 0.55, 0.95)', // smooth surge through center
     ]);
 
+    // Pick indoor swooper sprite (Indoor Release Dove, Overhead Spider-Cam, or Elite Golden Offering Drone)
+    // and reward type (Cash, PR Heat-Drop + Cash when Heat >= 10, or Viral Souls Surge + Cash).
+    const sprite: 'dove' | 'drone' | 'cam' = elite
+      ? (Math.random() < 0.65 ? 'drone' : 'cam')
+      : (Math.random() < 0.62 ? 'dove' : 'cam');
+    const rRoll = Math.random();
+    const reward: 'cash' | 'heat' | 'souls' =
+      s.heat >= 10 && rRoll < 0.3
+        ? 'heat'
+        : rRoll < (s.heat >= 10 ? 0.58 : 0.32)
+          ? 'souls'
+          : 'cash';
+
     if (cosmetics.has('halo-neon')) duration *= 1.2;
     const until = s.ageSeconds + duration * this.speed;
     s.plateUntil = until;
-    s.flyer = { id: s.flyerSeq++, elite, x0, y0, cx, cy, x1, y1, path, easing, dir, duration, until };
+    s.flyer = { id: s.flyerSeq++, elite, sprite, reward, x0, y0, cx, cy, x1, y1, path, easing, dir, duration, until };
     s.nextPlateAt = s.ageSeconds + (32 + Math.random() * 34) * (has(s, 'secondplate') ? 0.5 : 1);
     sound.swoop(elite);
   }
 
-  collectPlate(): { cash: number; souls: number; elite: boolean; tier: 'small' | 'mid' | 'big' | 'huge' | 'jackpot' } | null {
+  collectPlate(): {
+    cash: number;
+    souls: number;
+    heatDrop: number;
+    elite: boolean;
+    reward: 'cash' | 'heat' | 'souls';
+    tier: 'small' | 'mid' | 'big' | 'huge' | 'jackpot';
+  } | null {
     const s = this.s;
     if (s.ended || s.modal || !s.flyer || s.ageSeconds >= s.flyer.until) return null;
     const elite = s.flyer.elite;
+    const reward = s.flyer.reward ?? 'cash';
     s.flyer = null;
     s.plateUntil = 0;
 
@@ -2164,18 +2185,31 @@ class Game {
       }
     }
 
-    const cash = Math.max(this.stats.gross, 1) * 45 * mult * (cosmetics.has('theme-velvet') ? 1.15 : 1);
-    const souls = this.stats.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * 8 * Math.min(mult, 4);
+    const cashBase = Math.max(this.stats.gross, 1) * 45 * mult * (cosmetics.has('theme-velvet') ? 1.15 : 1);
+    const cash = reward === 'cash' ? cashBase : cashBase * 0.55;
+    const baseSouls = this.stats.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25);
+    const souls =
+      reward === 'souls'
+        ? Math.max(12, baseSouls * (elite ? 34 : 18) * (0.85 + Math.min(mult, 3) * 0.35))
+        : baseSouls * 6 * Math.min(mult, 3);
+    const heatDrop =
+      reward === 'heat' && s.heat > 0
+        ? Math.min(s.heat, Math.round((elite ? 14 : 9) + Math.random() * (elite ? 7 : 6)))
+        : 0;
+
     s.cash += cash;
     s.lifetimeCash += cash;
     s.souls += souls;
+    if (heatDrop > 0) s.heat = clamp(s.heat - heatDrop, 0, 100);
     s.platesCaught++;
-    sound.plate(tier);
+    sound.plate(reward === 'heat' || reward === 'souls' ? (elite ? 'huge' : 'big') : tier);
     native.boom();
-    if (tier === 'jackpot') {
-      this.post(`🏆 Elite drone jackpot! Snagged $${Math.round(cash).toLocaleString()} out of the sky.`, 'note', 'the parking lot', false);
+    if (tier === 'jackpot' && reward === 'cash') {
+      this.post(`🏆 Offering drone jackpot! Snagged $${Math.round(cash).toLocaleString()} out of the rafters.`, 'note', 'the sound booth', false);
+    } else if (heatDrop >= 12) {
+      this.post(`🧊 Viral PR moment caught on the auditorium cam! −${heatDrop} heat · +$${Math.round(cash).toLocaleString()}.`, 'note', 'the PR desk', false);
     }
-    return { cash, souls, elite, tier };
+    return { cash, souls, heatDrop, elite, reward, tier };
   }
 
   tapSceneEvent(): { text: string; gold: boolean } | null {

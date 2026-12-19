@@ -273,9 +273,14 @@ export interface SceneEvent {
   reverse?: boolean;
 }
 
+export type FlyerSprite = 'dove' | 'drone' | 'cam';
+export type FlyerReward = 'cash' | 'heat' | 'souls';
+
 export interface Flyer {
   id: number;
   elite: boolean;
+  sprite?: FlyerSprite;
+  reward?: FlyerReward;
   x0: number;
   y0: number;
   cx: number;
