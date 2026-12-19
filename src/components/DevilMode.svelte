@@ -72,6 +72,7 @@
   const arch = $derived(t ? archetypeMeta(t.archetype) : null);
   const backdrop = $derived(`${import.meta.env.BASE_URL}art/devil-stage.jpg`);
   const adversarySprite = `${import.meta.env.BASE_URL}art/adversary.png`;
+  const crowdImgs = [0, 1, 2, 3].map((i) => `${import.meta.env.BASE_URL}art/crowd-${i}.png`);
   const heads = $derived(Math.max(2, Math.min(20, Math.round((1 - st.claimedPct) * 20))));
   const forkStroke = $derived(cosmetics.s.fork === 'gold' ? '#f6d57a' : cosmetics.s.fork === 'chrome' ? '#cfd8e6' : '#ff6a57');
 
@@ -367,13 +368,14 @@
         <!-- Subtle corruption vignette scaling with Temptation -->
         <rect x="0" y="0" width="360" height="202" fill="#2c080e" opacity={0.1 + (s.temptation / 100) * 0.28} />
 
-        <!-- Target's shrinking backlit congregation silhouettes -->
+        <!-- Target's shrinking painted congregation sitting in the auditorium -->
         {#each Array(heads) as _, i (i)}
-          {@const x = 44 + ((i * 21) % 210)}
-          {@const y = 160 + (i % 2) * 8}
-          <g opacity="0.86">
-            <ellipse cx={x} cy={y - 3.6} rx="3.1" ry="3.4" fill="#180d10" stroke="#ff967a" stroke-width="0.45" stroke-opacity="0.55" />
-            <path d="M{x - 5.2},{y + 8} L{x - 4.4},{y + 0.4} C{x - 2.4},{y - 1.2} {x + 2.4},{y - 1.2} {x + 4.4},{y + 0.4} L{x + 5.2},{y + 8} Z" fill="#1b0e12" stroke="#ff967a" stroke-width="0.45" stroke-opacity="0.5" />
+          {@const row = i % 2}
+          {@const x = 32 + ((i * 25) % 192)}
+          {@const y = 164 + row * 14}
+          {@const sc = row === 0 ? 0.68 : 0.84}
+          <g transform="translate({x} {y}) scale({sc})" opacity="0.9">
+            <image href={crowdImgs[i % 4]} x="-11" y="-22" width="22" height="25" preserveAspectRatio="xMidYMax meet" />
           </g>
         {/each}
 

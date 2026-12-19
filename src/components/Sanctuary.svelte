@@ -21,6 +21,11 @@
   const flyDoveImg = `${base}art/fly-dove.png`;
   const flyDroneImg = `${base}art/fly-drone.png`;
   const flyCamImg = `${base}art/fly-cam.png`;
+  const seatChairsImg = `${base}art/seat-chairs.png`;
+  const seatPewImg = `${base}art/seat-pew.png`;
+  const seatArenaImg = `${base}art/seat-arena.png`;
+  const crowdCalmImgs = [0, 1, 2, 3].map((i) => `${base}art/crowd-${i}.png`);
+  const crowdCheerImgs = [0, 1, 2, 3].map((i) => `${base}art/crowd-cheer-${i}.png`);
 
   // Exact per-tier geometry anchors aligned to stage0.jpg..stage4.jpg (360×202 space)
   const emblemY = $derived([74, 58, 79, 86, 80][tier]);
@@ -56,21 +61,20 @@
   const panic = $derived(s.heat >= 85);
   const devil = $derived(game.spotlightUnlocked && s.temptation >= 10 ? 0.8 + (s.temptation / 100) * 0.55 : 0);
 
-  // ---- Dynamic growing seating rows (organic staggered spacing, 3 perspective rows left & right of aisle)
+  // ---- Dynamic growing seating rows (3 perspective rows × 4 seats left & right of center aisle — 1:1 aligned to painted 4-seat rows!)
   const seatRows = [
-    { y: 158, scale: 0.76, lx: 44, lw: 92, rx: 224, rw: 92, slots: 5 },
-    { y: 176, scale: 0.94, lx: 20, lw: 108, rx: 232, rw: 108, slots: 6 },
-    { y: 196, scale: 1.15, lx: 2, lw: 120, rx: 238, rw: 120, slots: 6 },
+    { y: 157, scale: 0.8, lx: 40, lw: 96, rx: 224, rw: 96, slots: 4 },
+    { y: 175, scale: 0.96, lx: 18, lw: 112, rx: 230, rw: 112, slots: 4 },
+    { y: 194, scale: 1.12, lx: 2, lw: 124, rx: 234, rw: 124, slots: 4 },
   ];
 
   const visibleSeatSlots = $derived.by(() => {
     const cap = st.capacity;
-    if (cap <= 12) return 6;
-    if (cap <= 35) return 10;
-    if (cap <= 80) return 16;
-    if (cap <= 220) return 22;
-    if (cap <= 700) return 28;
-    return 34;
+    if (cap <= 12) return 8;
+    if (cap <= 45) return 12;
+    if (cap <= 120) return 16;
+    if (cap <= 300) return 20;
+    return 24;
   });
 
   const occupiedSlots = $derived.by(() => {
@@ -105,30 +109,28 @@
       const row = seatRows[r];
       for (let i = 0; i < row.slots; i++) {
         const frac = (i + 0.5) / row.slots;
-        const jL = (((i * 17 + r * 31) % 7) - 3) * 0.85;
-        const jR = (((i * 23 + r * 19) % 7) - 3) * 0.85;
         list.push({
-          x: row.lx + row.lw * (1 - frac) + jL,
-          y: row.y + (((i + r) % 3) - 1) * 1.1,
+          x: row.lx + row.lw * (1 - frac),
+          y: row.y + (((i + r) % 3) - 1) * 0.6,
           scale: row.scale,
           row: r,
           side: 'L',
           idx,
-          variant: idx % 5,
-          hScale: 0.92 + ((idx * 13) % 5) * 0.04,
-          tilt: ((idx * 7) % 5) - 2,
+          variant: (idx + r * 3) % 4,
+          hScale: 0.94 + ((idx * 13) % 5) * 0.03,
+          tilt: (idx + r) % 2 === 0 ? 1 : -1,
         });
         idx++;
         list.push({
-          x: row.rx + row.rw * frac + jR,
-          y: row.y + (((i + r + 1) % 3) - 1) * 1.1,
+          x: row.rx + row.rw * frac,
+          y: row.y + (((i + r + 1) % 3) - 1) * 0.6,
           scale: row.scale,
           row: r,
           side: 'R',
           idx,
-          variant: idx % 5,
-          hScale: 0.92 + ((idx * 11) % 5) * 0.04,
-          tilt: ((idx * 9) % 5) - 2,
+          variant: (idx + r * 2 + 1) % 4,
+          hScale: 0.94 + ((idx * 11) % 5) * 0.03,
+          tilt: (idx + r + 1) % 2 === 0 ? 1 : -1,
         });
         idx++;
       }
@@ -669,54 +671,34 @@
       </g>
     {/if}
 
-    <!-- 4. Dynamic Growing Floor Seating & Atmospheric Rim-Lit Audience Silhouettes (Option 3 Silhouette Craft!) -->
+    <!-- 4. Dynamic Growing Painted Floor Seating & Illustrated Rear-View Congregation (Back-to-Front Perspective!) -->
     {#each seatRows as row, rIdx}
       {@const rowSeats = seatList.filter((seat) => seat.row === rIdx && seat.idx < visibleSeatSlots)}
       {#if rowSeats.length > 0}
-        <!-- Seating furniture: dark grounded shadows + subtle gold trim so it blends natively with the room -->
-        {#if hasPews || hasArenaSeats}
-          {@const leftRowHas = rowSeats.some((x) => x.side === 'L')}
-          {@const rightRowHas = rowSeats.some((x) => x.side === 'R')}
-          {@const benchFill = hasArenaSeats ? '#36141d' : '#3d2415'}
-          {@const benchEdge = hasArenaSeats ? '#6e2a39' : '#6e4526'}
-          {#if leftRowHas}
-            <g style="pointer-events: none">
-              <ellipse cx={row.lx + row.lw / 2} cy={row.y + 4 * row.scale} rx={row.lw * 0.52} ry={2.4 * row.scale} fill="#000" opacity="0.42" />
-              <rect x={row.lx} y={row.y - 4.5} width={row.lw} height={7.2 * row.scale} rx="1.8" fill={benchFill} stroke={INK} stroke-width="0.8" />
-              <line x1={row.lx + 2} y1={row.y - 4.2} x2={row.lx + row.lw - 2} y2={row.y - 4.2} stroke={benchEdge} stroke-width="1.3" />
-              <line x1={row.lx + 3} y1={row.y - 4.5} x2={row.lx + row.lw - 3} y2={row.y - 4.5} stroke={GOLD} stroke-width="0.45" opacity="0.48" />
-            </g>
-          {/if}
-          {#if rightRowHas}
-            <g style="pointer-events: none">
-              <ellipse cx={row.rx + row.rw / 2} cy={row.y + 4 * row.scale} rx={row.rw * 0.52} ry={2.4 * row.scale} fill="#000" opacity="0.42" />
-              <rect x={row.rx} y={row.y - 4.5} width={row.rw} height={7.2 * row.scale} rx="1.8" fill={benchFill} stroke={INK} stroke-width="0.8" />
-              <line x1={row.rx + 2} y1={row.y - 4.2} x2={row.rx + row.rw - 2} y2={row.y - 4.2} stroke={benchEdge} stroke-width="1.3" />
-              <line x1={row.rx + 3} y1={row.y - 4.5} x2={row.rx + row.rw - 3} y2={row.y - 4.5} stroke={GOLD} stroke-width="0.45" opacity="0.48" />
-            </g>
-          {/if}
-        {:else}
-          <!-- Humble folding chairs (subtle dark steel frames that visibly multiply as you buy Folding Chairs!) -->
-          {#each rowSeats as seat (seat.idx)}
-            <g transform="translate({seat.x} {seat.y}) scale({seat.scale})" style="pointer-events: none">
-              <ellipse cx="0" cy="4.2" rx="6.2" ry="1.6" fill="#000" opacity="0.34" />
-              <line x1="-4.6" y1="-5.5" x2="-5.5" y2="4.2" stroke="#454446" stroke-width="1.1" />
-              <line x1="4.6" y1="-5.5" x2="5.5" y2="4.2" stroke="#454446" stroke-width="1.1" />
-              <rect x="-5.4" y="-6.2" width="10.8" height="5.2" rx="1.4" fill="#595452" stroke={INK} stroke-width="0.7" />
-              <line x1="-4.4" y1="-5.8" x2="4.4" y2="-5.8" stroke={RIM} stroke-width="0.55" opacity="0.38" />
-            </g>
-          {/each}
+        {@const leftRowHas = rowSeats.some((x) => x.side === 'L')}
+        {@const rightRowHas = rowSeats.some((x) => x.side === 'R')}
+        {@const seatImg = hasArenaSeats ? seatArenaImg : hasPews ? seatPewImg : seatChairsImg}
+        {@const seatH = (hasArenaSeats ? 26 : hasPews ? 23 : 27) * row.scale}
+
+        <!-- Grounded floor shadows beneath each seating row -->
+        {#if leftRowHas}
+          <ellipse cx={row.lx + row.lw / 2} cy={row.y + 8 * row.scale} rx={row.lw * 0.52} ry={3.2 * row.scale} fill="#000" opacity="0.42" style="pointer-events: none" />
+        {/if}
+        {#if rightRowHas}
+          <ellipse cx={row.rx + row.rw / 2} cy={row.y + 8 * row.scale} rx={row.rw * 0.52} ry={3.2 * row.scale} fill="#000" opacity="0.42" style="pointer-events: none" />
         {/if}
 
-        <!-- Organic Rim-Lit Audience Silhouettes (5 varied hairstyles & shoulder builds + curved raised arms!) -->
+        <!-- Painted Rear-View Congregants seated right behind each backrest (heads & raised arms rise cleanly above!) -->
         {#each rowSeats as seat (seat.idx)}
           {#if seat.idx < occupiedSlots}
             {@const raiseHands = megaHype || (cheering && seat.idx % 2 === 0)}
             {@const checkPhone = afterglow === 'flop' && seat.idx % 2 === 1}
-            {@const armDir = seat.side === 'L' ? 1 : -1}
+            {@const spriteHref = raiseHands ? crowdCheerImgs[seat.variant % 4] : crowdCalmImgs[seat.variant % 4]}
+            {@const spW = raiseHands ? 28 : 22}
+            {@const spH = raiseHands ? 30 : 25}
             <g
               class="hot"
-              transform="translate({seat.x} {seat.y - 1.5}) scale({seat.scale} {seat.scale * seat.hScale})"
+              transform="translate({seat.x} {seat.y}) scale({seat.scale} {seat.scale * seat.hScale})"
               onclick={() => tapCrowd(seat.x)}
               role="button"
               tabindex="0"
@@ -729,87 +711,48 @@
                 style:animation-duration={bob}
                 style:animation-delay="{(seat.idx * 0.14) % 1.3}s"
               >
-                <!-- Curved organic raised cheering arms with open hand silhouette! -->
-                {#if raiseHands}
-                  <path
-                    d="M{-5.6 * armDir},-2 Q{-9.2 * armDir},-7.5 {-7.6 * armDir},-15.5"
-                    fill="none"
-                    stroke={SIL_MID}
-                    stroke-width="2.1"
-                    stroke-linecap="round"
+                <g transform="scale({seat.tilt} 1)">
+                  <image
+                    href={spriteHref}
+                    x={-spW / 2}
+                    y={raiseHands ? -25.5 : -20.5}
+                    width={spW}
+                    height={spH}
+                    preserveAspectRatio="xMidYMax meet"
                   />
-                  <path
-                    d="M{-5.6 * armDir},-2 Q{-9.2 * armDir},-7.5 {-7.6 * armDir},-15.5"
-                    fill="none"
-                    stroke={RIM}
-                    stroke-width="0.45"
-                    stroke-linecap="round"
-                    opacity="0.55"
-                  />
-                  {#if seat.idx % 3 === 0 || megaHype}
-                    <path
-                      d="M{5.6 * armDir},-2 Q{8.8 * armDir},-7 {7.2 * armDir},-14.5"
-                      fill="none"
-                      stroke={SIL_MID}
-                      stroke-width="2"
-                      stroke-linecap="round"
-                    />
-                    <path
-                      d="M{5.6 * armDir},-2 Q{8.8 * armDir},-7 {7.2 * armDir},-14.5"
-                      fill="none"
-                      stroke={RIM}
-                      stroke-width="0.45"
-                      stroke-linecap="round"
-                      opacity="0.5"
-                    />
-                  {/if}
-                {/if}
-
-                <!-- Organic tapered shoulders + warm golden stage rim-light -->
-                <path
-                  d={seat.variant === 0 || seat.variant === 3
-                    ? 'M-7.8,6.5 L-7.2,-1.5 C-6.5,-5.2 -3.4,-6.4 0,-6.4 C3.4,-6.4 6.5,-5.2 7.2,-1.5 L7.8,6.5 Z'
-                    : 'M-6.8,6.5 L-6.2,-1.8 C-5.5,-5 -2.8,-6 0,-6 C2.8,-6 5.5,-5 6.2,-1.8 L6.8,6.5 Z'}
-                  fill="url(#silBody)"
-                  stroke={INK}
-                  stroke-width="0.55"
-                />
-                <path
-                  d="M-5.8,-4.3 C-3.2,-6.1 3.2,-6.1 5.8,-4.3"
-                  fill="none"
-                  stroke={RIM}
-                  stroke-width="0.7"
-                  opacity={megaHype ? 0.72 : 0.45}
-                  stroke-linecap="round"
-                />
-
-                <!-- Varied organic head & hair silhouettes (no bowling-pin circles!) -->
-                <g transform="rotate({seat.tilt} 0 -9.5)">
-                  {#if seat.variant === 1}
-                    <!-- Shoulder-length wavy hair silhouette -->
-                    <path d="M-4.6,-6.2 C-5.4,-9.8 -4.6,-13.6 0,-13.8 C4.6,-13.6 5.4,-9.8 4.6,-6.2 C3.4,-5.4 -3.4,-5.4 -4.6,-6.2 Z" fill={SIL} stroke={RIM} stroke-width="0.48" stroke-opacity="0.5" />
-                  {:else if seat.variant === 2}
-                    <!-- High bun / updo silhouette -->
-                    <circle cx="0" cy="-14.2" r="2.1" fill={SIL} stroke={RIM} stroke-width="0.45" stroke-opacity="0.55" />
-                    <ellipse cx="0" cy="-9.8" rx="3.7" ry="4.1" fill={SIL} stroke={RIM} stroke-width="0.48" stroke-opacity="0.5" />
-                  {:else if seat.variant === 4}
-                    <!-- Full curly halo hair silhouette -->
-                    <path d="M-4.8,-8.8 C-5.4,-12.5 -3,-14.6 0,-14.4 C3,-14.6 5.4,-12.5 4.8,-8.8 C4.4,-6.2 -4.4,-6.2 -4.8,-8.8 Z" fill={SIL} stroke={RIM} stroke-width="0.48" stroke-opacity="0.5" />
-                  {:else}
-                    <!-- Classic tapered short-cut head & neck -->
-                    <rect x="-1.5" y="-7.2" width="3" height="2.4" fill={SIL} />
-                    <path d="M-3.7,-9.6 C-3.9,-13.2 -2.2,-14.4 0.3,-14.3 C2.8,-14.2 4.1,-12.8 3.7,-9.4 C3.4,-6.8 2,-5.8 0,-5.8 C-2,-5.8 -3.5,-6.9 -3.7,-9.6 Z" fill={SIL} stroke={RIM} stroke-width="0.48" stroke-opacity="0.5" />
-                  {/if}
                 </g>
-
                 <!-- Glowing blue phone screen during a Flop sermon -->
                 {#if checkPhone}
-                  <rect x="3.2" y="-6.2" width="3" height="4.2" rx="0.6" fill="#9ee6ff" stroke={INK} stroke-width="0.4" />
+                  <rect x="4.2" y="-11.5" width="3.2" height="4.6" rx="0.7" fill="#9ee6ff" stroke={INK} stroke-width="0.45" />
                 {/if}
               </g>
             </g>
           {/if}
         {/each}
+
+        <!-- Painted Art Deco Seating Backrests in front of lower waists so congregants sit authentically IN the seats! -->
+        {#if leftRowHas}
+          <image
+            href={seatImg}
+            x={row.lx}
+            y={row.y - seatH * 0.52}
+            width={row.lw}
+            height={seatH}
+            preserveAspectRatio="none"
+            style="pointer-events: none"
+          />
+        {/if}
+        {#if rightRowHas}
+          <image
+            href={seatImg}
+            x={row.rx}
+            y={row.y - seatH * 0.52}
+            width={row.rw}
+            height={seatH}
+            preserveAspectRatio="none"
+            style="pointer-events: none"
+          />
+        {/if}
       {/if}
     {/each}
 
