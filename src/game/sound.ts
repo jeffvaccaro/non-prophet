@@ -773,13 +773,10 @@ class SoundEngine {
     if (quality === 'flop') {
       const variant = this.flopVariant++ % 3;
       if (variant === 0 && this.prefs.crowd) {
-        // Comedy gold: awkward throat-clear + spaced night crickets over a faint hollow organ hum
-        const playedCough = this.playSample('cough', { delay: 0.14, gain: 0.62, wet: 0.28, trackAsSting: true });
-        this.playSample('cricket', { delay: 0.72, gain: 0.36, maxDur: 0.65, fadeOut: 0.16, wet: 0.16, trackAsSting: true });
-        this.playSample('cricket', { delay: 1.48, gain: 0.34, maxDur: 0.65, fadeOut: 0.16, wet: 0.16, trackAsSting: true });
-        this.playSample('cricket', { delay: 2.24, gain: 0.32, maxDur: 0.65, fadeOut: 0.16, wet: 0.16, trackAsSting: true });
-        this.playSample('cricket', { delay: 3.05, gain: 0.28, maxDur: 0.65, fadeOut: 0.18, wet: 0.16, trackAsSting: true });
-        this.playSample('cricket', { delay: 3.9, gain: 0.24, maxDur: 0.7, fadeOut: 0.22, wet: 0.16, trackAsSting: true });
+        // Comedy gold: awkward throat-clear + two soft, brief distant crickets over a faint hollow hum
+        const playedCough = this.playSample('cough', { delay: 0.14, gain: 0.52, wet: 0.25, trackAsSting: true });
+        this.playSample('cricket', { delay: 0.85, gain: 0.14, maxDur: 0.36, fadeOut: 0.14, wet: 0.14, trackAsSting: true });
+        this.playSample('cricket', { delay: 1.55, gain: 0.11, maxDur: 0.36, fadeOut: 0.15, wet: 0.14, trackAsSting: true });
         if (this.prefs.organ) {
           this.chord([73.42, 146.83, 174.61], 0.0, playedCough ? 1.4 : 2.2, 0.05, t, true);
         }
@@ -790,9 +787,8 @@ class SoundEngine {
         // Sad trombone fail + lonely throat clear + soft dark bell
         const playedTrom = this.prefs.organ && this.playSample('trombone', { delay: 0.04, gain: 0.44, maxDur: 2.2, fadeOut: 0.35, wet: 0.22, trackAsSting: true });
         if (this.prefs.crowd) {
-          this.playSample('cough', { delay: 1.55, gain: 0.54, wet: 0.25, trackAsSting: true });
-          this.playSample('cricket', { delay: 2.45, gain: 0.3, maxDur: 0.65, fadeOut: 0.18, wet: 0.16, trackAsSting: true });
-          this.playSample('cricket', { delay: 3.3, gain: 0.26, maxDur: 0.7, fadeOut: 0.22, wet: 0.16, trackAsSting: true });
+          this.playSample('cough', { delay: 1.55, gain: 0.5, wet: 0.24, trackAsSting: true });
+          this.playSample('cricket', { delay: 2.35, gain: 0.11, maxDur: 0.34, fadeOut: 0.14, wet: 0.14, trackAsSting: true });
         }
         if (this.prefs.organ && !playedTrom) {
           this.chord([73.42, 146.83, 174.61, 220.0], 0.0, 1.1, 0.08, t, true);
