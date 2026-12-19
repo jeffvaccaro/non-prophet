@@ -224,99 +224,134 @@
         </div>
 
       {:else if m.kind === 'reveal'}
-        <div class="reveal {m.whammyBusted ? 'flop' : m.quality}" class:stolen={m.stolen} class:miracle={!!m.miracle && !rolling}>
-          <div class="kicker">
-            {#if rolling}
-              🎲 NO WHAMMIES… NO WHAMMIES…
-            {:else if m.whammyBusted}
-              🔱 WHAMMY!!
-            {:else if m.miracle}
-              🌟 MIRACLE LANDING!
-            {:else if m.easterEgg === 'tribute' && m.quality === 'hit'}
-              🤘 THIS IS JUST A TRIBUTE!
-            {:else if m.easterEgg === 'patientzero'}
-              😇😈 PATIENT ZERO
-            {:else}
-              {m.quality === 'hit' ? 'It landed!' : m.quality === 'flop' ? 'It did not land' : 'Sunday'}
-            {/if}
-          </div>
-          <h2>{m.title}</h2>
-
-          <!-- Animated 5-Tile "Press Your Luck" Pulpit Board -->
-          <div class="pyl-board" class:spinning={rolling} aria-label="Sermon roll board">
-            {#each m.slots as slot, idx}
-              {@const sm = slotMeta[slot]}
-              <div
-                class="pyl-tile {slot}"
-                class:lit={activeSlot === idx}
-                class:landed={!rolling && m.landedIdx === idx}
-              >
-                <span class="pyl-ico">{sm.icon}</span>
-                <span class="pyl-lbl">{sm.label}</span>
+        <div
+          class="reveal {m.whammyBusted ? 'flop whammy-hit' : m.quality}"
+          class:stolen={m.stolen}
+          class:miracle={!!m.miracle && !rolling}
+        >
+          <!-- Clean non-overlapping header: title left, Art Deco outcome medallion right -->
+          <div class="rev-head">
+            <div class="rev-meta">
+              <div class="kicker">
+                {#if rolling}
+                  <span class="k-live">●</span> NO WHAMMIES… NO WHAMMIES…
+                {:else if m.whammyBusted}
+                  🔱 WHAMMY!!
+                {:else if m.miracle}
+                  🌟 MIRACLE LANDING!
+                {:else if m.easterEgg === 'tribute' && m.quality === 'hit'}
+                  🤘 THIS IS JUST A TRIBUTE!
+                {:else if m.easterEgg === 'patientzero'}
+                  😇😈 PATIENT ZERO
+                {:else if m.encoreCount > 0}
+                  🎲 ENCORE #{m.encoreCount} ({m.encoreMult}×) LANDED!
+                {:else}
+                  {m.quality === 'hit' ? '✨ IT LANDED!' : m.quality === 'flop' ? '🦗 IT DID NOT LAND' : '✦ SUNDAY SERVICE'}
+                {/if}
               </div>
-            {/each}
-          </div>
+              <h2>{m.title}</h2>
+            </div>
 
-          <p>{m.text}</p>
-
-          {#if !rolling}
-            <div class="stamp" aria-hidden="true">
-              {#if m.easterEgg === 'patientzero'}
-                <!-- Patient Zero Easter Egg: Golden Halo with tiny Devil perched right underneath on your shoulder! -->
-                <svg viewBox="0 0 60 60" class="halo">
-                  <ellipse cx="30" cy="11" rx="19" ry="5" fill="none" stroke="#f6d57a" stroke-width="3" />
-                  <circle cx="30" cy="34" r="11" fill="#f1e9dc" />
-                  <path d="M14 58 q16 -20 32 0 z" fill="#f1e9dc" />
-                  <g transform="translate(46 31) scale(0.42)">
-                    <path d="M-8 -12 l-4 -9 l7 5 M8 -12 l4 -9 l-7 5" fill="#e03a2d" />
-                    <circle cx="0" cy="-6" r="9" fill="#1a1410" stroke="#ff6a57" stroke-width="2" />
-                    <circle cx="-3" cy="-7" r="1.8" fill="#ffd54a" />
-                    <circle cx="3" cy="-7" r="1.8" fill="#ffd54a" />
-                    <path d="M-9 5 h18 l2 18 h-22 Z" fill="#1a1410" />
+            <!-- Dedicated non-overlapping Art Deco outcome badge -->
+            <div class="rev-badge" class:ready={!rolling} aria-hidden="true">
+              {#if rolling}
+                <svg viewBox="0 0 60 60" class="spin-sun">
+                  <circle cx="30" cy="30" r="23" fill="rgba(227,179,65,0.08)" stroke="#9e721f" stroke-width="1.5" stroke-dasharray="4 3" />
+                  <polygon points="30,11 33,24.5 43.5,16.5 35.5,27 49,30 35.5,33 43.5,43.5 33,35.5 30,49 27,35.5 16.5,43.5 24.5,33 11,30 24.5,27 16.5,16.5 27,24.5" fill="#e3b341" opacity="0.6" />
+                </svg>
+              {:else if m.easterEgg === 'patientzero'}
+                <svg viewBox="0 0 60 60" class="medallion gold">
+                  <circle cx="30" cy="30" r="26" fill="rgba(34,24,14,0.9)" stroke="#f6d57a" stroke-width="2" />
+                  <ellipse cx="26" cy="14" rx="13" ry="3.8" fill="none" stroke="#fae094" stroke-width="2.6" />
+                  <circle cx="26" cy="31" r="8.5" fill="#efe4cf" />
+                  <path d="M13 51 q13 -16 26 0 z" fill="#efe4cf" />
+                  <g transform="translate(43 29) scale(0.46)">
+                    <path d="M-7 -11 l-4 -9 l7 5 M7 -11 l4 -9 l-7 5" fill="#e03a2d" />
+                    <circle cx="0" cy="-5" r="8.5" fill="#1a1214" stroke="#ff6a57" stroke-width="2" />
+                    <circle cx="-2.8" cy="-6" r="1.7" fill="#ffd54a" />
+                    <circle cx="2.8" cy="-6" r="1.7" fill="#ffd54a" />
+                    <path d="M-8 5 h16 l2 15 h-20 Z" fill="#1a1214" />
                   </g>
                 </svg>
-              {:else if m.whammyBusted || m.quality === 'flop'}
-                <svg viewBox="0 0 60 60" class="fork">
-                  <path d="M30 58 V22 M18 8 V24 q12 10 24 0 V8 M30 6 V22" fill="none" stroke="#e0564b" stroke-width="4" stroke-linecap="round" />
-                  <circle cx="30" cy="40" r="11" fill="#5a1d1d" />
-                  <path d="M22 34 l5 4 M38 34 l-5 4" stroke="#ffb3a7" stroke-width="2" />
+              {:else if m.whammyBusted || m.stolen}
+                <svg viewBox="0 0 60 60" class="medallion crimson">
+                  <circle cx="30" cy="30" r="26" fill="rgba(56,12,14,0.95)" stroke="#ff5e4d" stroke-width="2.2" />
+                  <path d="M20 20 l-5 -11 l10 6 M40 20 l5 -11 l-10 6" fill="#ff3b30" />
+                  <ellipse cx="30" cy="27" rx="11" ry="12" fill="#160d0e" stroke="#ff6a57" stroke-width="1.6" />
+                  <polygon points="23,24 28,26 24,28" fill="#ffd54a" />
+                  <polygon points="37,24 32,26 36,28" fill="#ffd54a" />
+                  <path d="M23 33 Q30 38 37 33" fill="none" stroke="#ff9c8e" stroke-width="1.8" stroke-linecap="round" />
+                  <path d="M18 52 L21 39 H39 L42 52 Z" fill="#160d0e" stroke="#ff5e4d" stroke-width="1.2" />
                 </svg>
-              {:else if m.quality === 'hit'}
-                <svg viewBox="0 0 60 60" class="halo">
-                  <ellipse cx="30" cy="12" rx="18" ry="5" fill="none" stroke="#f6d57a" stroke-width="3" />
-                  <circle cx="30" cy="34" r="12" fill="#f1e9dc" />
-                  <path d="M14 58 q16 -22 32 0 z" fill="#f1e9dc" />
+              {:else if m.quality === 'flop'}
+                <svg viewBox="0 0 60 60" class="medallion crimson">
+                  <circle cx="30" cy="30" r="26" fill="rgba(42,14,16,0.9)" stroke="#c9473d" stroke-width="2" />
+                  <path d="M30 48 V24 M20 14 V25 q10 8 20 0 V14 M30 12 V24" fill="none" stroke="#e0564b" stroke-width="3.2" stroke-linecap="round" />
+                  <circle cx="30" cy="38" r="8" fill="#5a1d1d" />
+                  <path d="M25 35 l3.5 3 M35 35 l-3.5 3" stroke="#ffb3a7" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              {:else if m.miracle || m.quality === 'hit'}
+                <svg viewBox="0 0 60 60" class="medallion gold">
+                  <circle cx="30" cy="30" r="26" fill="rgba(46,32,12,0.92)" stroke="#fae094" stroke-width="2.2" />
+                  <circle cx="30" cy="30" r="21" fill="none" stroke="#c8962c" stroke-width="1" stroke-dasharray="3 2" />
+                  <polygon points="30,8 33.6,23.5 46,14 36.5,26.4 52,30 36.5,33.6 46,46 33.6,36.5 30,52 26.4,36.5 14,46 23.5,33.6 8,30 23.5,26.4 14,14 26.4,23.5" fill="#fae094" stroke="#8a6216" stroke-width="0.9" stroke-linejoin="round" />
+                  <circle cx="30" cy="30" r="4.2" fill="#fffaf0" />
                 </svg>
               {:else}
-                <svg viewBox="0 0 60 60" class="seal">
-                  <circle cx="30" cy="30" r="22" fill="none" stroke="#8a6d1f" stroke-width="2" />
-                  <circle cx="30" cy="30" r="16" fill="none" stroke="#8a6d1f" stroke-width="1" />
-                  <polygon points="30,14 32.4,25.6 41.3,18.7 34.4,27.6 46,30 34.4,32.4 41.3,41.3 32.4,34.4 30,46 27.6,34.4 18.7,41.3 25.6,32.4 14,30 25.6,27.6 18.7,18.7 27.6,25.6" fill="#e3b341" stroke="#8a6d1f" stroke-width="0.7" stroke-linejoin="round" />
-                  <circle cx="30" cy="30" r="2.6" fill="#fff3c4" />
-                </svg>
-              {/if}
-              {#if m.stolen && m.easterEgg !== 'patientzero'}
-                <svg viewBox="0 0 60 60" class="thief">
-                  <path d="M22 12 l-3 -8 l5 4 M38 12 l3 -8 l-5 4" fill="#b3261e" />
-                  <ellipse cx="30" cy="16" rx="7" ry="8" fill="#1a1410" />
-                  <circle cx="27" cy="15" r="1.2" fill="#ffd54a" /><circle cx="33" cy="15" r="1.2" fill="#ffd54a" />
-                  <path d="M22 24 h16 l3 30 h-22 Z" fill="#1a1410" />
+                <svg viewBox="0 0 60 60" class="medallion">
+                  <circle cx="30" cy="30" r="25" fill="rgba(32,24,14,0.85)" stroke="#b3882c" stroke-width="1.8" />
+                  <circle cx="30" cy="30" r="19" fill="none" stroke="#7c5d1d" stroke-width="1" />
+                  <polygon points="30,13 32.5,25.5 42,18 34.5,27.5 47,30 34.5,32.5 42,42 32.5,34.5 30,47 27.5,34.5 18,42 25.5,32.5 13,30 25.5,27.5 18,18 27.5,25.5" fill="#e3b341" stroke="#7c5d1d" stroke-width="0.7" stroke-linejoin="round" />
+                  <circle cx="30" cy="30" r="2.8" fill="#fff3c4" />
                 </svg>
               {/if}
             </div>
-            <p class="sub">{m.sub}</p>
-            <div class="actions pyl-actions">
+          </div>
+
+          <!-- Art Deco Studio Marquee Frame around the 5-Tile "Press Your Luck" Board -->
+          <div class="pyl-frame" class:spinning={rolling} class:busted={!rolling && m.whammyBusted}>
+            <div class="pyl-bulbs" aria-hidden="true">
+              {#each Array(12) as _, bi}<span class:alt={bi % 2 === (activeSlot % 2)}></span>{/each}
+            </div>
+            <div class="pyl-board" aria-label="Sermon roll board">
+              {#each m.slots as slot, idx}
+                {@const sm = slotMeta[slot]}
+                <div
+                  class="pyl-tile {slot}"
+                  class:lit={activeSlot === idx}
+                  class:landed={!rolling && m.landedIdx === idx}
+                >
+                  <span class="pyl-ico">{sm.icon}</span>
+                  <span class="pyl-lbl">{sm.label}</span>
+                </div>
+              {/each}
+            </div>
+          </div>
+
+          <p class="rev-quote">{m.text}</p>
+
+          {#if !rolling}
+            <div class="rev-outcome">
+              <p class="sub">{m.sub}</p>
               {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
-                <button type="button" class="encore-btn" onclick={() => game.pressYourLuckEncore()}>
-                  🎲 Encore! Press Your Luck ({nextEncoreMult(m.encoreCount)})
-                </button>
+                <div class="pot-strip">
+                  <span>Safe pot: <b>{money(m.bankedCash)}</b> · <b>+{whole(m.bankedSouls)}</b> souls</span>
+                  <small>Next Encore risks pot for <b>{nextEncoreMult(m.encoreCount)}</b>!</small>
+                </div>
               {/if}
-              <button class="primary" onclick={() => game.closeModal()}>
-                {m.whammyBusted ? 'Walk it off' : m.quality === 'flop' ? 'Cut to commercial' : m.encoreCount > 0 ? `Cash out (${m.encoreMult}×)!` : m.quality === 'hit' ? 'Take a bow' : 'Carry on'}
-              </button>
+              <div class="actions pyl-actions">
+                {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
+                  <button type="button" class="encore-btn" onclick={() => game.pressYourLuckEncore()}>
+                    🎲 Encore! ({nextEncoreMult(m.encoreCount)})
+                  </button>
+                {/if}
+                <button class="primary" onclick={() => game.closeModal()}>
+                  {m.whammyBusted ? 'Walk it off' : m.quality === 'flop' ? 'Cut to commercial' : m.encoreCount > 0 ? `Cash out (${m.encoreMult}×)!` : m.quality === 'hit' ? 'Take a bow' : 'Carry on'}
+                </button>
+              </div>
             </div>
           {:else}
-            <p class="sub pyl-wait">Passing the plate… hold your breath…</p>
+            <div class="rev-rolling">Passing the plate… hold your breath…</div>
           {/if}
         </div>
 
@@ -748,45 +783,94 @@
     margin: 4px 0 10px;
     line-height: 1.35;
   }
-  /* ---- the reveal ---- */
+  /* ---- the reveal (Art Deco Press Your Luck game-show layout) ---- */
   .reveal { position: relative; }
-  .reveal h2, .reveal > p:first-of-type { padding-right: 90px; }
-  .reveal .stamp {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 84px;
-    height: 84px;
-    pointer-events: none;
+  .rev-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
   }
-  .reveal .stamp svg {
-    position: absolute;
-    inset: 0;
+  .rev-meta {
+    min-width: 0;
+    flex: 1;
+  }
+  .rev-meta h2 {
+    margin: 2px 0 0;
+    line-height: 1.15;
+  }
+  .k-live {
+    color: #ff5247;
+    animation: kBlink 0.45s ease-in-out infinite alternate;
+  }
+  @keyframes kBlink { from { opacity: 0.35; } to { opacity: 1; } }
+  .rev-badge {
+    width: 60px;
+    height: 60px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .rev-badge svg {
     width: 100%;
     height: 100%;
-    opacity: 0;
-    animation: stampDrop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.8s forwards;
   }
-  .reveal .stamp .thief {
-    animation: thiefIn 0.5s ease-out 1.9s forwards;
-    transform: translateX(40px);
+  .rev-badge.ready svg {
+    animation: badgePop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
   }
-  .reveal .halo { filter: drop-shadow(0 0 10px rgba(246, 213, 122, 0.8)); }
-  .reveal .fork { filter: drop-shadow(0 0 8px rgba(224, 86, 75, 0.7)); }
-  .reveal .seal { opacity: 0.8; }
-  .reveal .sub { opacity: 0; animation: fadeIn 0.4s ease-out 1.3s forwards; }
-  .reveal .actions { opacity: 0; animation: fadeIn 0.3s ease-out 1.5s forwards; }
-  .reveal.hit h2 { color: var(--gold); text-shadow: 0 0 18px rgba(227, 179, 65, 0.5); }
-  .reveal.flop h2 { color: var(--red); }
-  .modal:has(.reveal.hit) { box-shadow: 0 0 60px rgba(227, 179, 65, 0.35); }
-  .modal:has(.reveal.flop) { box-shadow: 0 0 60px rgba(224, 86, 75, 0.3); animation: settle 0.35s ease-out, flinch 0.4s ease-in-out 0.8s; }
-  @keyframes stampDrop {
-    from { opacity: 0; transform: scale(2.2) rotate(-12deg); }
-    60% { opacity: 1; transform: scale(0.95) rotate(-8deg); }
-    to { opacity: 1; transform: scale(1) rotate(-8deg); }
+  .spin-sun {
+    animation: spinSlow 1.6s linear infinite;
   }
-  @keyframes thiefIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(10px); } }
-  @keyframes fadeIn { to { opacity: 1; } }
+  @keyframes spinSlow { to { transform: rotate(360deg); } }
+  @keyframes badgePop {
+    from { opacity: 0.3; transform: scale(1.45) rotate(-10deg); }
+    to { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+  .medallion.gold { filter: drop-shadow(0 0 12px rgba(250, 212, 108, 0.65)); }
+  .medallion.crimson { filter: drop-shadow(0 0 12px rgba(224, 68, 56, 0.72)); }
+  .rev-quote {
+    margin: 0 0 10px;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--text);
+  }
+  .rev-outcome {
+    animation: fadeQuick 0.22s ease-out forwards;
+  }
+  .rev-outcome .sub {
+    margin: 0 0 10px;
+  }
+  .rev-rolling {
+    text-align: center;
+    font-style: italic;
+    font-size: 0.84rem;
+    color: var(--gold);
+    padding: 14px 0 8px;
+    opacity: 0.9;
+  }
+  .pot-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    background: rgba(227, 179, 65, 0.09);
+    border: 1px solid rgba(227, 179, 65, 0.3);
+    font-size: 0.76rem;
+    color: var(--text);
+  }
+  .pot-strip b { color: var(--gold); }
+  .pot-strip small { color: #ffc896; font-size: 0.72rem; }
+  .reveal.hit h2 { color: var(--gold); text-shadow: 0 0 16px rgba(227, 179, 65, 0.45); }
+  .reveal.flop h2 { color: #ff7a6b; }
+  .modal:has(.reveal.hit) { box-shadow: 0 0 56px rgba(227, 179, 65, 0.32); }
+  .modal:has(.reveal.flop) { box-shadow: 0 0 56px rgba(224, 86, 75, 0.32); animation: settle 0.25s ease-out, flinch 0.36s ease-in-out; }
+  @keyframes fadeQuick { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes flinch { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
   .modal.loss {
     border-color: #c93b2b;
@@ -820,85 +904,135 @@
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-2px); }
   }
+  .pyl-frame {
+    position: relative;
+    padding: 7px 7px 8px;
+    margin: 0 0 12px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #241912, #140e0b);
+    border: 1.5px solid #8a6420;
+    box-shadow:
+      inset 0 2px 10px rgba(0, 0, 0, 0.75),
+      0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+  .pyl-frame.spinning {
+    border-color: #e3b341;
+    box-shadow:
+      inset 0 2px 10px rgba(0, 0, 0, 0.75),
+      0 0 20px rgba(227, 179, 65, 0.28);
+  }
+  .pyl-frame.busted {
+    border-color: #d94136;
+    background: linear-gradient(180deg, #2c1012, #15090a);
+    box-shadow: 0 0 24px rgba(224, 60, 48, 0.38);
+  }
+  .pyl-bulbs {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 6px 6px;
+  }
+  .pyl-bulbs span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #59411b;
+    transition: background 0.08s, box-shadow 0.08s;
+  }
+  .pyl-bulbs span.alt {
+    background: #ffe899;
+    box-shadow: 0 0 6px #fae094;
+  }
+  .pyl-frame.busted .pyl-bulbs span.alt {
+    background: #ff6a57;
+    box-shadow: 0 0 6px #ff453a;
+  }
   .pyl-board {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 5px;
-    margin: 10px 0 12px;
+    gap: 6px;
   }
   .pyl-tile {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    padding: 7px 2px;
+    gap: 3px;
+    padding: 9px 3px 7px;
     border-radius: 8px;
-    border: 1.5px solid rgba(255, 255, 255, 0.12);
-    background: rgba(18, 13, 10, 0.72);
-    opacity: 0.45;
+    border: 1.5px solid rgba(227, 179, 65, 0.16);
+    background: linear-gradient(180deg, rgba(44, 34, 24, 0.78), rgba(20, 14, 11, 0.92));
+    opacity: 0.48;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     transition: transform 0.06s ease, opacity 0.06s ease, box-shadow 0.08s ease;
   }
   .pyl-ico {
-    font-size: 1rem;
+    font-size: 1.15rem;
     line-height: 1;
   }
   .pyl-lbl {
     font-size: 0.56rem;
     font-weight: 800;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     color: var(--muted);
   }
   .pyl-tile.whammy {
-    border-color: rgba(224, 86, 75, 0.45);
-    background: rgba(90, 18, 18, 0.5);
+    border-color: rgba(224, 72, 60, 0.55);
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(95, 18, 18, 0.72),
+      rgba(95, 18, 18, 0.72) 5px,
+      rgba(55, 10, 12, 0.85) 5px,
+      rgba(55, 10, 12, 0.85) 10px
+    );
+  }
+  .pyl-tile.whammy .pyl-lbl {
+    color: #ffb0a6;
   }
   .pyl-tile.miracle {
-    border-color: rgba(250, 212, 108, 0.45);
-    background: rgba(78, 56, 16, 0.48);
+    border-color: rgba(250, 212, 108, 0.5);
+    background: linear-gradient(180deg, rgba(105, 74, 18, 0.65), rgba(46, 30, 8, 0.88));
+  }
+  .pyl-tile.miracle .pyl-lbl {
+    color: #ffe699;
   }
   .pyl-tile.lit {
     opacity: 1;
     transform: translateY(-2px) scale(1.06);
-    border-color: #fae094;
-    background: rgba(227, 179, 65, 0.28);
-    box-shadow: 0 0 14px rgba(250, 212, 108, 0.55);
+    border-color: #fff0b3;
+    background: linear-gradient(180deg, rgba(246, 206, 98, 0.42), rgba(140, 96, 22, 0.62));
+    box-shadow: 0 0 16px rgba(250, 212, 108, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   }
   .pyl-tile.lit .pyl-lbl {
     color: #fff;
   }
   .pyl-tile.whammy.lit {
-    border-color: #ff5a4d;
-    background: rgba(210, 38, 28, 0.65);
-    box-shadow: 0 0 18px rgba(255, 82, 71, 0.8);
+    border-color: #ff7a6b;
+    background: linear-gradient(180deg, rgba(224, 52, 40, 0.85), rgba(125, 18, 18, 0.95));
+    box-shadow: 0 0 20px rgba(255, 72, 60, 0.88);
   }
   .pyl-tile.landed {
     opacity: 1;
-    transform: scale(1.09);
-    animation: pylPop 0.35s ease-out;
+    transform: scale(1.08);
+    animation: pylPop 0.32s cubic-bezier(0.2, 1.4, 0.4, 1);
   }
   @keyframes pylPop {
-    0% { transform: scale(0.95); }
-    50% { transform: scale(1.16); }
-    100% { transform: scale(1.09); }
-  }
-  .pyl-wait {
-    font-style: italic;
-    opacity: 0.8;
-    min-height: 2.2em;
+    0% { transform: scale(0.92); }
+    55% { transform: scale(1.14); }
+    100% { transform: scale(1.08); }
   }
   .pyl-actions {
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: flex-end;
     gap: 8px;
+    margin-top: 4px;
   }
   .encore-btn {
-    background: linear-gradient(135deg, #9b2226, #c94726);
+    background: linear-gradient(180deg, #c94425, #8a1d1f);
     border: 1.5px solid #ffd26a;
     color: #fff9e6;
     font-weight: 800;
-    box-shadow: 0 0 14px rgba(227, 130, 45, 0.38);
-    animation: encoreGlow 1.1s ease-in-out infinite alternate;
+    box-shadow: 0 4px 14px rgba(201, 68, 37, 0.4);
+    animation: encoreGlow 1.05s ease-in-out infinite alternate;
   }
   .encore-btn:hover {
     filter: brightness(1.12);
