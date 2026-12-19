@@ -172,6 +172,31 @@
     lastPulseCount = n;
   });
 
+  // Preload & decode dynamic sprites (swoopers, VIP, reporter, adversary, cheering crowd, leader preach)
+  // so fast 2-second fly-bys never appear as a blank glow before their PNG finishes downloading!
+  onMount(() => {
+    const urls = [
+      leaderIdleImg,
+      leaderPreachImg,
+      adversaryImg,
+      vipDonorImg,
+      reporterImg,
+      flyDoveImg,
+      flyDroneImg,
+      flyCamImg,
+      seatChairsImg,
+      seatPewImg,
+      seatArenaImg,
+      ...crowdCalmImgs,
+      ...crowdCheerImgs,
+    ];
+    for (const u of urls) {
+      const img = new Image();
+      img.src = u;
+      img.decode?.().catch(() => {});
+    }
+  });
+
   // ---- 60 FPS Canvas Volumetric Lighting, Stage Mist & Spark-Particle Pyro Engine ----
   let fxCanvas = $state<HTMLCanvasElement | null>(null);
   interface Spark {
@@ -841,6 +866,20 @@
       {/key}
     {/if}
 
+    <!-- Pre-warm SVG image pipeline for fast-spawning dynamic sprites (0ms render on first fly-by!) -->
+    <g opacity="0" style="pointer-events: none" aria-hidden="true">
+      <image href={leaderPreachImg} x="0" y="0" width="1" height="1" />
+      <image href={adversaryImg} x="0" y="0" width="1" height="1" />
+      <image href={vipDonorImg} x="0" y="0" width="1" height="1" />
+      <image href={reporterImg} x="0" y="0" width="1" height="1" />
+      <image href={flyDoveImg} x="0" y="0" width="1" height="1" />
+      <image href={flyDroneImg} x="0" y="0" width="1" height="1" />
+      <image href={flyCamImg} x="0" y="0" width="1" height="1" />
+      {#each crowdCheerImgs as href}
+        <image {href} x="0" y="0" width="1" height="1" />
+      {/each}
+    </g>
+
     <!-- 8. Fast Swooping Indoor Fly-Bys (Illustrated Dove, Offering Drone, Broadcast Spider-Cam!) -->
     {#if flyer}
       {#key flyer.id}
@@ -859,23 +898,22 @@
           aria-label="Catch flying bonus"
           onkeydown={key(() => tapPlate())}
         >
-          <circle cx="0" cy="0" r="25" fill="transparent" />
-          <circle cx="0" cy="0" r={flyer.elite ? 19 : 16.5} fill={auraColor} opacity={fReward === 'cash' ? 0.24 : 0.36} class="flyer-aura" />
-          <circle cx="0" cy="0" r={flyer.elite ? 17.5 : 15} fill="none" stroke={auraColor} stroke-width={fReward === 'cash' ? 0.9 : 1.35} opacity="0.88" />
+          <circle cx="0" cy="0" r="26" fill="transparent" />
+          <circle cx="0" cy="0" r={flyer.elite ? 19 : 16.5} fill={auraColor} opacity={fReward === 'cash' ? 0.22 : 0.34} class="flyer-aura" />
 
           <g transform="scale({flyer.dir ?? (flyer.x1 >= flyer.x0 ? 1 : -1)} 1)">
             {#if fSprite === 'drone'}
-              <image href={flyDroneImg} x="-18" y="-16" width="36" height="30" preserveAspectRatio="xMidYMid meet" />
+              <image href={flyDroneImg} x="-22" y="-17" width="44" height="32" preserveAspectRatio="xMidYMid meet" />
             {:else if fSprite === 'cam'}
-              <image href={flyCamImg} x="-18" y="-16" width="36" height="30" preserveAspectRatio="xMidYMid meet" />
+              <image href={flyCamImg} x="-21" y="-17" width="42" height="34" preserveAspectRatio="xMidYMid meet" />
             {:else}
-              <image href={flyDoveImg} x="-18" y="-16" width="36" height="30" preserveAspectRatio="xMidYMid meet" />
+              <image href={flyDoveImg} x="-21" y="-18" width="42" height="36" preserveAspectRatio="xMidYMid meet" />
             {/if}
           </g>
 
-          <g transform="translate(0 15)">
-            <circle cx="0" cy="0" r="6" fill={fReward === 'heat' ? '#177e99' : GOLD} stroke={INK} stroke-width="0.9" />
-            <text x="0" y="2.2" text-anchor="middle" font-size="6.4" font-weight="900" fill={fReward === 'heat' ? '#fff' : INK}>
+          <g transform="translate(0 17)">
+            <circle cx="0" cy="0" r="6.2" fill={fReward === 'heat' ? '#177e99' : GOLD} stroke={INK} stroke-width="0.9" />
+            <text x="0" y="2.3" text-anchor="middle" font-size="6.4" font-weight="900" fill={fReward === 'heat' ? '#fff' : INK}>
               {fReward === 'heat' ? '🧊' : fReward === 'souls' ? '✦' : '$'}
             </text>
           </g>
