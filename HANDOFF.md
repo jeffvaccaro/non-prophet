@@ -293,35 +293,62 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
 
 ## What's left / roadmap
 
-### Shipped through v3.2 (Dec 19, 2026)
+### Shipped through v3.6.1 (Dec 19, 2026 — live on `main` @ `4731702`)
 - **v2.0 (`V2_ROADMAP.md`) — ✅ ALL 5 PHASES SHIPPED:** Dynamic truthful Gatekeeper Final Audit (`deeds` + `composeReckoningLines()`), universal Spiritual Empire tone pass, 5-chapter story progression, 8h/12h offline mobile loop, and Devil Mode dilemmas/orbs/callouts.
 - **v2.1–v2.4 — ✅ MOBILE, FRIENDS, MONETIZATION & CLOUD APK:**
   - Universal golden Art Deco 8-pointed sunburst star symbology everywhere (`✦` / `🏛️`, custom sunburst app icon, splash screens, favicon, Sunday seal — zero crosses anywhere).
   - Private Group Leaderboards (`?room=CODE`), portable `NP1:...` Save Backup Export/Import, unified `billing.ts` (Apple 3.1.1 safe: native builds never fall back to Stripe/Preview), `$3.99` All-Access Bundle + Restore Purchases, full pre-mobile code review hardening, and Capacitor 7 Android/iOS packaging with automated GitHub Actions APK builds (`https://github.com/jeffvaccaro/non-prophet/releases/download/android-latest/Non-Prophet-debug.apk`).
 - **v2.5 — ✅ S24 ULTRA PLAYABILITY & ENGAGEMENT:**
-  - 4-finger strumming touch lock (`touch-action: none` + `preventDefault()`) & wide ergonomic Preach/Whisper bars; fixed false-positive anti-bot traps (`≥28/s` sustained 3s); 5 varied Pulpit Events (Hot Mic, Silence, Standing Ovation, Mic Feedback, Live Broadcast Cue); Fervor combo (`×1.0 → ×3.0`); rotating Board Goals (`src/game/goals.ts`); Sermon Crowd Vibe ("Read the Room").
+  - 4-finger strumming touch lock (`touch-action: none` + `preventDefault()`) & wide ergonomic Preach/Whisper bars; fixed false-positive anti-bot traps (`≥28/s` sustained 3s); 5 varied Pulpit Events (Hot Mic, Silence, Standing Ovation, Mic Feedback, Live Broadcast Cue); Fervor combo; Board Goals (`src/game/goals.ts`); Sermon Crowd Vibe ("Read the Room").
 - **v2.6 — ✅ REAL AUDIO & CROWD REACTIONS:**
-  - Bundled 11 compressed Mixkit SFX clips (`public/audio/`): venue-scaled Hit applause & arena roar, 15s continuous Fine applause, 3 rotating Flop comedy reveals (throat clear + 2 soft distant crickets, sad trombone + cough + tiny chirp, gothic lament + slow clap), vinyl record scratch for Stolen Hits, per-tone Hit stingers (Sincere choir, Fire brass, Prosperity horns+coins, Spectacle guitar), Fervor/Pulpit cues, and Hit/Fine/Flop preview buttons in `🔊`.
+  - Bundled 12 compressed Mixkit SFX clips (`public/audio/`): venue-scaled Hit applause & arena roar, 15s continuous Fine applause, 3 rotating Flop comedy reveals (throat clear + 2 soft distant crickets, sad trombone + cough + tiny chirp, gothic lament + slow clap), vinyl record scratch for Stolen Hits, per-tone Hit stingers, and Fervor/Pulpit cues. (Removed procedural background ambience per Jeff's feedback.)
 - **v3.0–v3.1 — ✅ LIVING INTERIOR SANCTUARY + 60 FPS CANVAS FX:**
   - 5 custom-painted interior stages (`public/art/stage0.jpg`–`stage4.jpg`: Strip Mall → Chapel → Sanctuary → Megachurch Arena → Global Mega-Campus Dome).
   - 60 FPS HTML5 `<canvas>` soft feathered volumetric spotlights, stage mist, dust motes, Preach radial sunburst bloom, and physics spark-particle pyro fountains.
   - Growing seating rows (folding chairs → wooden pews → plush arena benches + balcony crowd) with backlit golden rim-lit audience silhouettes & animated gesturing leader.
   - 3 indoor swooping fly-bys (`dove`, `drone`, `cam`) with 3 color-coded reward types: **Cash** (`$`), **PR Heat-Drop + Cash** (`🧊 −9..−20 Heat`), and **Revival Souls Surge + Cash** (`✦`).
-- **v3.2 — ✅ TIMED 2:00 DEVIL HEIST + LIVE LEADERBOARD HAUNTS:**
+- **v3.2–v3.2.1 — ✅ TIMED 2:00 DEVIL HEIST + LIVE HAUNTS + ×5 FERVOR:**
   - Shortened & rebalanced Devil Mode into an electric **2:00 timed arcade heist** (`CONTRACT_SECONDS = 120`, pulsing urgent countdown under `0:20`).
-  - Added Supabase `public.devil_raids` table (RLS enabled, 0 security lints) + 1-hour per-target anti-grief cooldown.
-  - Winning a heist stamps **`🔱 Haunted by [You]`** on the target's live Leaderboard entry for 24h, adds a 1-tap **`🔱 Raid`** button on other players' Leaderboard rows, and shows a playful incoming raid-back alert when a friend haunts your church.
+  - Added Supabase `public.devil_raids` table (RLS enabled, 0 security lints) + 1-hour per-target anti-grief cooldown, 24h **`🔱 Haunted by [You]`** leaderboard stamps, 1-tap **`🔱 Raid`** buttons, and incoming friend raid alerts.
+  - Extended Fervor combo up to **`×5 MAX!`** (`×1.5 → ×2 → ×3 → ×4 → ×5`) with rising musical pitch every tier.
+- **v3.3–v3.4.1 — ✅ PRESS YOUR LUCK SERMONS + SONG EASTER EGGS + 19 ENDINGS:**
+  - Rebuilt Sunday Reveal into an Art Deco **"No Whammies!" Press Your Luck** 5-tile studio marquee board with chasing bulbs, game-show ticks, diagonal hazard WHAMMY tiles, Safe Pot banner, and **`🎲 Encore!`** double-or-nothing spins (`2× → 3.5× → 6× + 16s Boom`).
+  - Added original satirical song homages: **Tenacious D (*Tribute*)** (`"Just a Tribute"` sermon + `"The Shiny Stranger on the Highway"` dilemma + `headliner` ending) and **Taylor Swift (*Patient Zero*)** (`"Patient Zero"` sermon + `"Under the Halo"` dilemma + custom Halo+Shoulder-Devil medallion + `patient_zero` ending).
+  - Expanded Gatekeeper Endings from **9 → 17 collectible endings (19 `EndingId`s incl. Other Side)** with dynamic `composeReckoningLines()` and tap-to-reveal Trophy Shelf riddles on `Pastor.svelte`.
+- **v3.5–v3.5.2 — ✅ 3-TRACK GOALS + AUTO-FOCUS TOASTS + LIVE `⚡ BOOM CLICKS` BOARD:**
+  - Expanded Board Goals (`src/game/goals.ts`) to **3 simultaneous tracks** (48 handcrafted goals + endless stretch scaling across *Pulpit & Action*, *Empire & Stage*, and *Wildcards & Soul*), tap-to-expand **Goals Drawer**, and **Every-5-Goals Board Milestone Bonus**.
+  - Interactive toasts & live events (VIP SUV, Ambush Reporter, Adversary Takeover, Soul Boom, Foreclosure, Empty Pews, actionable Pulpit Moments) now **auto-scroll smoothly back up to the Sanctuary & Preach button**, actionable toasts support **tap-to-jump**, and the sticky mobile wallet shows pulsing **`↑ VIP!`** / **`↑ PRESS!`** / **`↑ CATCH!`** jump pills when scrolled down.
+  - Added live **`⚡ Boom Clicks`** Leaderboard backed by Supabase `public.boom_records` (RLS enabled, 0 security lints, posts mid-run on new Boom records or 35+ click Booms), expanded `public.leaderboard` ending CHECK constraint to all 19 endings, and replaced cryptic `"PB"` copy with clear **`Best Boom` / `New Soul Boom Record!`** labels.
+- **v3.6–v3.6.1 — ✅ DISTINCT ORIGINAL MUSIC STINGERS + MIRACLE SOUL REDEMPTION:**
+  - Added 4 completely distinct, zero-overlap original musical stingers (`src/game/sound.ts`) with leak-proof `stopStings()` tracking all oscillators + samples:
+    - **`🤘 Tribute`** (*Tenacious D rock-opera vibe*): Acoustic strums → snare fill → overdriven electric power chords + `guitarRiff` + stadium crowd (zero choir/bells).
+    - **`😇😈 Halo`** (*Taylor Swift "Patient Zero" vibe*): Glassy modern pop synth plucks & finger snaps → vinyl cut → heavy 808 sub-bass drops + dark synth stabs + trap hi-hats (zero choir/guitars/bells).
+    - **`✨ Choir`** (*Heartfelt endings*): Exclusive owner of `choirShine` + cathedral pipe organ + carillon bells.
+    - **`🎺 Finale`** (*Showbiz/empire endings*): Pure brass fanfare (`fanfareHorns` + `brassTriumph`) + stadium applause.
+  - Wired all 19 Gatekeeper endings to play their matching musical finale (`endingStinger()`), plus dev audition buttons in `🔊` (`Header.svelte`).
+  - Added **Miracle Soul Redemption** on Press Your Luck sermons: landing a **`MIRACLE`** wins back **Lost Souls** straight into **Souls Saved** (`15%` initial → `25%` Encore #1 → `45%` Encore #2 → `75%` / `100%` Encore #3 Total Redemption!).
 
-### Prioritized Next Steps (Post-Cooldown Art Pass & Launch Polish)
-1. **Illustrated Transparent Sprite Pack (once image-gen quota resets ~4h from Dec 19 10:35 AM MST):**
+### Prioritized Next Steps (Post-Cooldown Art Pass & Google Play Store Launch)
+1. **Illustrated Transparent Sprite Pack (image-gen quota resets ~3:28 PM MST / `22:28Z` Dec 19, 2026):**
    - Paint matching transparent PNG cutouts in the exact graphic-novel style of `stage0–4.jpg`:
      - **Leader Sprites (3 poses):** Charismatic idle, arms-thrown-wide preaching (swaps live on taps), and wide-eyed Hot Mic panic.
      - **Progressive Illustrated Crowd & Seat Layers:** 3–4 painted row layers (folding chairs → wooden pews → packed cheering arena rows) revealing progressively as seats & congregation grow.
      - **Painted Floating Objects & Swoopers:** Replace flat SVG fly-bys with shaded illustrated cutouts for Release Dove, Golden Offering Drone, Broadcast Spider-Cam, VIP Donor, Ambush Reporter, and Prayer Orbs + Canvas sparkle trails.
 2. **Devil Mode Visual Overhaul:**
    - Paint a dedicated **Crimson Backstage / Corrupted Rival Sanctuary** backdrop + 60 FPS Canvas rising embers, drifting crimson smoke, thunder flashes on Scandals, and an illustrated sharp-suited Adversary sprite.
-3. **Live Monetization & Store Release (Optional):**
-   - Add Stripe Payment Link URLs (`VITE_STRIPE_LINKS`) for Web checkout and wire native StoreKit 2 / Google Play Billing in `src/game/billing.ts` before Apple App Store / Google Play submission.
+3. **⚠️ Pre-Launch Cleanup (REQUIRED before public Play Store / web launch!):**
+   - **Hide Sound Preview Buttons in `Header.svelte`:** Jeff explicitly wants to **keep** the `Preview sermon` and `Preview music & endings` buttons in `🔊` while developing, and **hide them before going live** (e.g. gate behind `import.meta.env.DEV` or remove for production) so players discover the sermon reactions & Tribute/Halo/Ending music as a surprise!
+   - **Verify `PRESS` button feel:** Jeff is testing the stationary `PRESS` photographer as-is (single tap, 60s cooldown) — only tweak if he asks after playtesting.
+4. **Google Play Store Launch Path:**
+   - Generate a release upload keystore (`.jks`, kept safely outside git) and configure Android release signing + versionCode/versionName bump (`android/app/build.gradle`) to build a signed **`.aab` (Android App Bundle)**.
+   - Wire real **Google Play Billing** product SKUs in `src/game/billing.ts` (e.g. via `@revenuecat/purchases-capacitor` or Capacitor Play Billing plugin) for Blessings Store items + `$3.99` All-Access Bundle + Restore Purchases.
+   - Prepare Google Play Console assets: 1024×500 Feature Graphic (matching Art Deco sunburst style), 4–6 phone screenshots (S24 Ultra / 1080×2400), public Privacy Policy page (can host at `jeffvaccaro.github.io/non-prophet/privacy.html`), Data Safety form (anonymous device ID + Supabase leaderboard scores), and IARC content rating questionnaire.
+   - Start with Google Play **Closed Testing** (12 testers × 14 days for personal Play Console accounts), then promote to Production!
+
+### Supabase Database (`kxxrqfutsazddegvzjoi`)
+- `public.leaderboard` — end-of-life Pastor & Other Side runs (`ending` CHECK supports all 19 `EndingId`s; RLS enabled, 0 security lints).
+- `public.devil_raids` — 2:00 Devil Heist raids & 24h Leaderboard Haunts (RLS enabled, 0 security lints).
+- `public.boom_records` — live mid-run `⚡ Boom Clicks` leaderboard records (RLS enabled, 0 security lints).
 
 Smaller polish follow-ups:
 - Save-version is 4; `load()` merges over `fresh()`, so adding fields stays safe.
