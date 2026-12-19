@@ -225,6 +225,7 @@ button.primary {
 
 /* ---------- pulpit ---------- */
 .pulpit {
+  width: 100%;
   position: relative;
   overflow: hidden;
   padding: 8px 12px;
@@ -234,10 +235,11 @@ button.primary {
   gap: 6px;
 }
 .preach {
-  width: min(100%, 440px);
-  height: 62px;
+  width: 100%;
+  max-width: 460px;
+  height: 66px;
   border-radius: 999px;
-  font-size: 1.18rem;
+  font-size: 1.2rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   background: radial-gradient(circle at 35% 30%, #f6d57a, #b8862a 60%, #7a5516);
@@ -579,10 +581,11 @@ button.primary {
     padding: 12px 14px;
   }
   .preach {
-    width: min(100%, 360px);
-    height: 70px;
+    width: 100%;
+    max-width: 380px;
+    height: 74px;
     border-radius: 999px;
-    font-size: 1.25rem;
+    font-size: 1.28rem;
   }
   .sermon-progress {
     width: min(100%, 320px);

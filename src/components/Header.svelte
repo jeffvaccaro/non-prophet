@@ -12,7 +12,6 @@
   let sfxOrgan = $state(sound.prefs.organ);
   let sfxCrowd = $state(sound.prefs.crowd);
   let sfxBells = $state(sound.prefs.bells);
-  let sfxAmbience = $state(sound.prefs.ambience);
   let buySound = $state<BuySoundId>(sound.prefs.buySound);
   let backupMsg = $state('');
   let importOpen = $state(false);
@@ -58,7 +57,7 @@
   }
 
   function syncAudio() {
-    sound.setPrefs({ muted, volume: volume / 100, clicks: sfxClicks, organ: sfxOrgan, crowd: sfxCrowd, bells: sfxBells, ambience: sfxAmbience, buySound });
+    sound.setPrefs({ muted, volume: volume / 100, clicks: sfxClicks, organ: sfxOrgan, crowd: sfxCrowd, bells: sfxBells, buySound });
   }
   function pickBuySound(id: BuySoundId) {
     buySound = id;
@@ -67,7 +66,7 @@
   }
   const previewTones = ['sincere', 'fear', 'grift', 'show'] as const;
   let previewToneIdx = 0;
-  function previewSermon(q: 'hit' | 'flop') {
+  function previewSermon(q: 'hit' | 'fine' | 'flop') {
     if (muted) return;
     const tone = previewTones[previewToneIdx++ % previewTones.length];
     sound.organ(game.s.buildingTier, q, tone, false);
@@ -155,10 +154,6 @@
               <span>Bells, coins &amp; pulpit cues</span>
             </label>
             <label class="ap-chk">
-              <input type="checkbox" bind:checked={sfxAmbience} onchange={syncAudio} />
-              <span>Venue ambience (subtle room hum)</span>
-            </label>
-            <label class="ap-chk">
               <input type="checkbox" bind:checked={sfxClicks} onchange={syncAudio} />
               <span>Preach button clicks</span>
             </label>
@@ -174,6 +169,7 @@
               <span>Preview sermon</span>
               <div class="ap-pills">
                 <button type="button" onclick={() => previewSermon('hit')}>✨ Hit</button>
+                <button type="button" onclick={() => previewSermon('fine')}>👍 Fine</button>
                 <button type="button" onclick={() => previewSermon('flop')}>🦗 Flop</button>
               </div>
             </div>

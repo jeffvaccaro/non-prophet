@@ -7,6 +7,7 @@ type SampleId =
   | BuySoundId
   | 'chime'
   | 'clapSmall'
+  | 'clapPolite'
   | 'clapOne'
   | 'clapArena'
   | 'cough'
@@ -28,6 +29,7 @@ const SAMPLE_FILES: Record<SampleId, string> = {
   clink: 'audio/coins-clink.mp3',
   chime: 'audio/coin-chime.mp3',
   clapSmall: 'audio/clap-small.mp3',
+  clapPolite: 'audio/clap-polite.mp3',
   clapOne: 'audio/clap-one.mp3',
   clapArena: 'audio/clap-arena.mp3',
   cough: 'audio/cough.mp3',
@@ -43,6 +45,7 @@ const SAMPLE_FILES: Record<SampleId, string> = {
 const PRELOAD_SAMPLES: SampleId[] = [
   'chime',
   'clapSmall',
+  'clapPolite',
   'clapArena',
   'clapOne',
   'cough',
@@ -62,7 +65,6 @@ export interface AudioPrefs {
   organ: boolean; // Sunday sermons, Soul Booms, musical stingers
   crowd: boolean; // Applause, cheering, awkward cough & crickets
   bells: boolean; // Steeple bells, coins, inbox, pulpit events
-  ambience: boolean; // Optional subtle venue ambience (default OFF)
   buySound: BuySoundId;
 }
 
@@ -73,7 +75,6 @@ const DEFAULT_PREFS: AudioPrefs = {
   organ: true,
   crowd: true,
   bells: true,
-  ambience: false,
   buySound: 'short',
 };
 
@@ -92,18 +93,6 @@ interface ActiveNode {
   gain: GainNode;
 }
 
-interface AmbienceGraph {
-  bus: GainNode;
-  noiseSrc: AudioBufferSourceNode;
-  noiseFilter: BiquadFilterNode;
-  noiseGain: GainNode;
-  padA: OscillatorNode;
-  padB: OscillatorNode;
-  padGain: GainNode;
-  lfo: OscillatorNode;
-  lfoGain: GainNode;
-}
-
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -115,9 +104,6 @@ class SoundEngine {
   private activeStings = new Set<ActiveNode>();
   private activeCheers = new Set<ActiveNode>();
   private flopVariant = 0;
-  private ambience: AmbienceGraph | null = null;
-  private ambienceTier = 0;
-  private ambienceDevil = false;
   prefs: AudioPrefs = { ...DEFAULT_PREFS };
 
   private lifecycleBound = false;
@@ -129,7 +115,6 @@ class SoundEngine {
         Object.assign(this.prefs, JSON.parse(raw));
         if (this.prefs.buySound !== 'short' && this.prefs.buySound !== 'clink') this.prefs.buySound = 'short';
         if (typeof this.prefs.crowd !== 'boolean') this.prefs.crowd = true;
-        if (typeof this.prefs.ambience !== 'boolean') this.prefs.ambience = false;
       }
     } catch {
       // ignore storage errors
@@ -155,9 +140,6 @@ class SoundEngine {
       if (this.ctx && !this.prefs.muted && this.ctx.state !== 'running') {
         void this.ctx.resume().catch(() => {});
       }
-      if (this.prefs.ambience && !this.prefs.muted && !this.ambience) {
-        this.syncAmbience();
-      }
     };
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('pagehide', onHide);
@@ -179,7 +161,6 @@ class SoundEngine {
     if (this.master && this.ctx) {
       this.master.gain.setTargetAtTime(this.prefs.muted ? 0 : this.prefs.volume, this.ctx.currentTime, 0.02);
     }
-    this.syncAmbience();
   }
 
   private ensureGraph(): AudioContext | null {
@@ -338,147 +319,6 @@ class SoundEngine {
       }
       this.activeStings.delete(item);
       this.activeCheers.delete(item);
-    }
-  }
-
-  // ---- Optional Venue Ambience (Procedural, seamless, zero extra download) ----
-
-  /** Update venue ambience tone to match current building tier (0..4) and Devil Mode. */
-  setAmbienceContext(tier: number, devil = false) {
-    const t = Math.max(0, Math.min(4, Math.floor(tier)));
-    if (t === this.ambienceTier && devil === this.ambienceDevil && (!!this.ambience === (this.prefs.ambience && !this.prefs.muted))) {
-      return;
-    }
-    this.ambienceTier = t;
-    this.ambienceDevil = devil;
-    this.syncAmbience();
-  }
-
-  private syncAmbience() {
-    const want = this.prefs.ambience && !this.prefs.muted && this.prefs.volume > 0.001;
-    if (!want) {
-      this.stopAmbience();
-      return;
-    }
-    const ctx = this.ensureGraph();
-    if (!ctx || !this.master) return;
-
-    if (!this.ambience) {
-      // Create a 3.5s seamless brown-pink room murmur buffer
-      const dur = 3.5;
-      const len = Math.floor(ctx.sampleRate * dur);
-      const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-      for (let ch = 0; ch < 2; ch++) {
-        const d = buf.getChannelData(ch);
-        let b0 = 0, b1 = 0, b2 = 0;
-        for (let i = 0; i < len; i++) {
-          const w = Math.random() * 2 - 1;
-          b0 = 0.997 * b0 + w * 0.029;
-          b1 = 0.985 * b1 + w * 0.032;
-          b2 = 0.950 * b2 + w * 0.048;
-          d[i] = (b0 + b1 + b2) * 0.35;
-        }
-        // Crossfade loop ends smoothly so loop seam is completely inaudible
-        const xf = Math.floor(ctx.sampleRate * 0.25);
-        for (let i = 0; i < xf; i++) {
-          const a = i / xf;
-          d[len - xf + i] = d[len - xf + i] * (1 - a) + d[i] * a;
-        }
-      }
-
-      const bus = ctx.createGain();
-      bus.gain.setValueAtTime(0.0001, ctx.currentTime);
-      bus.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2);
-      bus.connect(this.master);
-
-      const noiseSrc = ctx.createBufferSource();
-      noiseSrc.buffer = buf;
-      noiseSrc.loop = true;
-
-      const noiseFilter = ctx.createBiquadFilter();
-      noiseFilter.type = 'bandpass';
-      noiseFilter.Q.value = 0.7;
-
-      const noiseGain = ctx.createGain();
-      noiseSrc.connect(noiseFilter);
-      noiseFilter.connect(noiseGain);
-      noiseGain.connect(bus);
-
-      // Gentle warm sanctuary organ-pad drone (open fifth) with slow breathing LFO
-      const padA = ctx.createOscillator();
-      const padB = ctx.createOscillator();
-      padA.type = 'sine';
-      padB.type = 'triangle';
-
-      const padFilter = ctx.createBiquadFilter();
-      padFilter.type = 'lowpass';
-      padFilter.frequency.value = 420;
-
-      const padGain = ctx.createGain();
-      const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      lfo.type = 'sine';
-      lfo.frequency.value = 0.14;
-      lfoGain.gain.value = 0.008;
-      lfo.connect(lfoGain);
-      lfoGain.connect(padGain.gain);
-
-      padA.connect(padFilter);
-      padB.connect(padFilter);
-      padFilter.connect(padGain);
-      padGain.connect(bus);
-      if (this.wet) padGain.connect(this.wet);
-
-      noiseSrc.start();
-      padA.start();
-      padB.start();
-      lfo.start();
-
-      this.ambience = { bus, noiseSrc, noiseFilter, noiseGain, padA, padB, padGain, lfo, lfoGain };
-    }
-
-    const a = this.ambience;
-    const t = ctx.currentTime;
-    if (this.ambienceDevil) {
-      // Low moody twilight hum + dark tritone whisper
-      a.noiseFilter.frequency.setTargetAtTime(280, t, 0.4);
-      a.noiseGain.gain.setTargetAtTime(0.05, t, 0.4);
-      a.padA.frequency.setTargetAtTime(73.42, t, 0.4); // D2
-      a.padB.frequency.setTargetAtTime(103.83, t, 0.4); // Ab2
-      a.padGain.gain.setTargetAtTime(0.022, t, 0.4);
-    } else {
-      // Scales gently from cozy storefront room tone (Tier 0) to warm filled arena murmur (Tier 4)
-      const freqs = [340, 420, 520, 640, 740];
-      const noiseVols = [0.028, 0.036, 0.048, 0.062, 0.075];
-      a.noiseFilter.frequency.setTargetAtTime(freqs[this.ambienceTier], t, 0.5);
-      a.noiseGain.gain.setTargetAtTime(noiseVols[this.ambienceTier], t, 0.5);
-      a.padA.frequency.setTargetAtTime(130.81, t, 0.5); // C3
-      a.padB.frequency.setTargetAtTime(196.0, t, 0.5); // G3
-      a.padGain.gain.setTargetAtTime(0.016 + this.ambienceTier * 0.003, t, 0.5);
-    }
-  }
-
-  private stopAmbience() {
-    if (!this.ambience || !this.ctx) return;
-    const a = this.ambience;
-    this.ambience = null;
-    const t = this.ctx.currentTime;
-    try {
-      a.bus.gain.cancelScheduledValues(t);
-      a.bus.gain.setTargetAtTime(0.0001, t, 0.15);
-      setTimeout(() => {
-        try {
-          a.noiseSrc.stop();
-          a.padA.stop();
-          a.padB.stop();
-          a.lfo.stop();
-          a.bus.disconnect();
-        } catch {
-          // ignore
-        }
-      }, 650);
-    } catch {
-      // ignore
     }
   }
 
@@ -1015,11 +855,11 @@ class SoundEngine {
       // Venue-scaled cheering crowd reaction!
       if (this.prefs.crowd) {
         const clip: SampleId = t >= 2 ? 'clapArena' : 'clapSmall';
-        const gain = t === 0 ? 0.48 : t === 1 ? 0.52 : t === 2 ? 0.56 : 0.62;
-        const maxDur = stolen ? 1.0 : t >= 2 ? 6.8 : 5.2;
+        const gain = t === 0 ? 0.5 : t === 1 ? 0.54 : t === 2 ? 0.58 : 0.64;
+        const maxDur = stolen ? 1.0 : t >= 2 ? 7.2 : 6.2;
         this.playSample(
           clip,
-          { delay: 0.22, gain, maxDur, fadeOut: stolen ? 0.12 : 1.45, wet: 0.16, trackAsSting: true },
+          { delay: 0.2, gain, maxDur, fadeOut: stolen ? 0.12 : 1.5, wet: 0.16, trackAsSting: true },
           true,
         );
       }
@@ -1037,13 +877,9 @@ class SoundEngine {
         this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 0.76, 1.55, 0.07, t);
       }
       if (this.prefs.crowd) {
-        if (t === 0) {
-          this.playSample('clapOne', { delay: 0.28, gain: 0.48, maxDur: 2.4, fadeOut: 0.4, wet: 0.2, trackAsSting: true }, true);
-          this.playSample('clapSmall', { delay: 0.65, gain: 0.3, maxDur: 3.8, fadeOut: 1.1, wet: 0.18, trackAsSting: true }, true);
-        } else {
-          const clip: SampleId = t >= 3 ? 'clapArena' : 'clapSmall';
-          this.playSample(clip, { delay: 0.26, gain: 0.44, maxDur: 4.5, fadeOut: 1.2, wet: 0.18, trackAsSting: true }, true);
-        }
+        // Steady, real room applause (~5.5s, fades smoothly if you tap Carry on early!)
+        const gain = t === 0 ? 0.44 : t >= 3 ? 0.52 : 0.48;
+        this.playSample('clapPolite', { delay: 0.18, gain, maxDur: 5.5, fadeOut: 1.35, wet: 0.18, trackAsSting: true }, true);
       }
       if (this.prefs.bells) {
         this.churchBell(1046.5, 0.78, 1.3, 0.075);

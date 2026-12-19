@@ -17,7 +17,6 @@
   import { ui } from './game/ui.svelte';
   import { cosmetics } from './game/cosmetics.svelte';
   import { devil } from './game/devil.svelte';
-  import { sound } from './game/sound';
   import { DILEMMAS, EVENTS, ITEMS, SERMONS } from './game/content';
   import { money } from './game/format';
 
@@ -44,10 +43,6 @@
     );
     io.observe(el);
     return () => io.disconnect();
-  });
-
-  $effect(() => {
-    sound.setAmbienceContext(game.s.buildingTier, ui.devilActive);
   });
 
   onMount(() => {
