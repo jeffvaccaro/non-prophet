@@ -108,6 +108,7 @@
   class:ovation={pev?.kind === 'ovation' || onAirLive}
   class:feedback={pev?.kind === 'feedback'}
   class:fervor={hypeMult >= 2}
+  class:overdrive={hypeMult >= 5}
   bind:this={section}
 >
   <div class="preach-wrap">
@@ -144,9 +145,9 @@
         <small>{st.booming ? 'TAP! TAP! TAP!' : hypeMult > 1 ? `FERVOR ×${hypeMult}!` : 'tap the pulpit'}</small>
       {/if}
     </button>
-    <div class="hype-pill" class:idle={hype < 8} class:max={hypeMult >= 3} aria-hidden={hype < 8}>
+    <div class="hype-pill" class:idle={hype < 8} class:max={hypeMult >= 5} class:hot={hypeMult >= 4 && hypeMult < 5} aria-hidden={hype < 8}>
       <span class="hype-bar" style:width="{hype}%"></span>
-      <span>{hypeMult >= 3 ? '🌟' : hypeMult >= 2 ? '⚡' : '🔥'} Fervor ×{hypeMult}</span>
+      <span>{hypeMult >= 5 ? '👑' : hypeMult >= 4 ? '💫' : hypeMult >= 3 ? '🌟' : hypeMult >= 2 ? '⚡' : '🔥'} Fervor ×{hypeMult}{hypeMult >= 5 ? ' MAX!' : ''}</span>
     </div>
   </div>
 
@@ -224,6 +225,10 @@
   .fervor .preach {
     box-shadow: 0 0 0 4px rgba(250, 212, 108, 0.32), 0 0 26px rgba(227, 179, 65, 0.55);
   }
+  .overdrive .preach {
+    box-shadow: 0 0 0 6px rgba(255, 243, 180, 0.5), 0 0 38px rgba(255, 215, 96, 0.85);
+    border-color: #fff6c9;
+  }
   .hype-pill {
     position: relative;
     overflow: hidden;
@@ -244,10 +249,15 @@
     opacity: 0;
     pointer-events: none;
   }
+  .hype-pill.hot {
+    border-color: #fae094;
+    color: #fff3c4;
+    box-shadow: 0 0 10px rgba(250, 212, 108, 0.4);
+  }
   .hype-pill.max {
-    border-color: #ffe99e;
-    color: #fff6d1;
-    box-shadow: 0 0 12px rgba(250, 212, 108, 0.5);
+    border-color: #fff6c9;
+    color: #fffef0;
+    box-shadow: 0 0 16px rgba(255, 226, 122, 0.72);
   }
   .hype-bar {
     position: absolute;

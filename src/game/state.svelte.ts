@@ -575,7 +575,7 @@ class Game {
     return BOOM_SECONDS + (cosmetics.has('halo-crown') ? 5 : 0);
   }
   boomBeatPb = $state(false);
-  /** Live Fervor / Hype meter (0..100) from active tapping -> ×1 / ×1.5 / ×2 / ×3 tap bonus. */
+  /** Live Fervor / Hype meter (0..100) from active tapping -> ×1 / ×1.5 / ×2 / ×3 / ×4 / ×5 tap bonus. */
   hype = $state(0);
   private lastTapPerf = 0;
   private botStreakSecs = 0;
@@ -584,9 +584,11 @@ class Game {
   private recentTapTimes: number[] = [];
 
   get hypeMult(): number {
-    if (this.hype >= 88) return 3;
-    if (this.hype >= 60) return 2;
-    if (this.hype >= 30) return 1.5;
+    if (this.hype >= 94) return 5;
+    if (this.hype >= 80) return 4;
+    if (this.hype >= 62) return 3;
+    if (this.hype >= 40) return 2;
+    if (this.hype >= 20) return 1.5;
     return 1;
   }
   private warnedBankrupt = false;
@@ -880,8 +882,8 @@ class Game {
     const st = this.stats;
 
     s.ageSeconds += dt;
-    if (this.hype > 0 && performance.now() - this.lastTapPerf > 1350) {
-      this.hype = Math.max(0, this.hype - 26 * (dt / Math.max(1, this.speed)));
+    if (this.hype > 0 && performance.now() - this.lastTapPerf > 1250) {
+      this.hype = Math.max(0, this.hype - 28 * (dt / Math.max(1, this.speed)));
     }
     if (this.botStreakSecs > 0 && performance.now() - this.lastTapPerf > 1000) {
       this.botStreakSecs = 0;
@@ -1560,7 +1562,7 @@ class Game {
     }
 
     const prevHypeMult = this.hypeMult;
-    this.hype = clamp(this.hype + 5.2, 0, 100);
+    this.hype = clamp(this.hype + 3.8, 0, 100);
     if (this.hypeMult > prevHypeMult) sound.fervorUp(this.hypeMult);
     if (this.hypeMult > s.peakHypeMult) s.peakHypeMult = this.hypeMult;
 

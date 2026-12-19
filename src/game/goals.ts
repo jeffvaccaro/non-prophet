@@ -99,10 +99,18 @@ export const BOARD_GOALS: BoardGoal[] = [
   {
     id: 'hype_3',
     icon: '🌟',
-    title: 'Hit max ×3.0 Fervor combo on Preach',
+    title: 'Hit ×3.0 Fervor combo on Preach',
     target: 3,
     progress: (s) => s.peakHypeMult,
     reward: { miniBoomSecs: 12, label: '12s Mini Soul Boom!' },
+  },
+  {
+    id: 'hype_5',
+    icon: '👑',
+    title: 'Reach overdrive ×5.0 Fervor combo on Preach',
+    target: 5,
+    progress: (s) => s.peakHypeMult,
+    reward: { miniBoomSecs: 16, charisma: 2, label: '16s Soul Boom & +2% Charisma!' },
   },
   {
     id: 'community_2',

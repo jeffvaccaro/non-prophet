@@ -505,18 +505,34 @@ class SoundEngine {
     this.churchBell(783.99, 0.18, 1.0, 0.14);
   }
 
-  /** Ascending harmonic chime when Fervor combo tiers up (x1.5, x2, x3). */
+  /** Escalating ascending pitch chime as Fervor climbs through x1.5 -> x2 -> x3 -> x4 -> x5! */
   fervorUp(mult: number) {
     if (!this.prefs.bells) return;
-    if (mult >= 3) {
-      this.churchBell(783.99, 0, 0.55, 0.095);
-      this.churchBell(1046.5, 0.06, 0.7, 0.105);
-      this.churchBell(1318.5, 0.12, 0.85, 0.095);
+    if (mult >= 5) {
+      // Euphoric max-tier ×5 crescendo (E6 -> G6 -> soaring C7 + radiant shimmer!)
+      this.churchBell(1318.5, 0, 0.55, 0.085);
+      this.churchBell(1567.98, 0.055, 0.65, 0.095);
+      this.churchBell(2093.0, 0.11, 0.95, 0.105);
+      if (this.prefs.organ) {
+        this.praiseChord([523.25, 659.25, 783.99, 1046.5], 0.06, 0.75, 0.055, 3);
+      }
+    } else if (mult >= 4) {
+      // Radiant ×4 climb (C6 -> E6 -> G6)
+      this.churchBell(1046.5, 0, 0.5, 0.085);
+      this.churchBell(1318.5, 0.06, 0.6, 0.09);
+      this.churchBell(1567.98, 0.12, 0.75, 0.09);
+    } else if (mult >= 3) {
+      // Soaring ×3 climb (G5 -> B5 -> C6)
+      this.churchBell(783.99, 0, 0.48, 0.08);
+      this.churchBell(987.77, 0.06, 0.58, 0.085);
+      this.churchBell(1046.5, 0.12, 0.7, 0.085);
     } else if (mult >= 2) {
-      this.churchBell(659.25, 0, 0.5, 0.08);
-      this.churchBell(987.77, 0.07, 0.65, 0.085);
+      // Upbeat ×2 climb (E5 -> G5)
+      this.churchBell(659.25, 0, 0.45, 0.075);
+      this.churchBell(783.99, 0.065, 0.58, 0.08);
     } else {
-      this.churchBell(587.33, 0, 0.45, 0.065);
+      // Crisp ×1.5 spark (C5)
+      this.churchBell(523.25, 0, 0.42, 0.065);
     }
   }
 
