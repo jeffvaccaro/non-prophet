@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Android / iOS release signing secrets (never commit!)
+android/keystore.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision

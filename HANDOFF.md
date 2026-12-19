@@ -293,7 +293,14 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
 
 ## What's left / roadmap
 
-### Shipped through v3.6.1 (Dec 19, 2026 — live on `main` @ `4731702`)
+### Shipped through v3.7 (Dec 19, 2026 — Play Store Release Candidate!)
+- **v3.7 — ✅ ILLUSTRATED SPRITE PACK + DEVIL MODE OVERHAUL + PLAY STORE LAUNCH KIT:**
+  - **Illustrated Transparent Sprite Pack (`public/art/`):** Replaced flat SVG figures/fly-bys with cohesive painterly Art Deco transparent PNG cutouts matching `stage0–4.jpg`: `leader-idle.png` & `leader-preach.png` (swapping live on Preach taps behind the pulpit), `adversary.png`, `vip-donor.png`, `reporter.png`, `fly-dove.png`, `fly-drone.png`, and `fly-cam.png`.
+  - **Devil Mode Visual Overhaul (`DevilMode.svelte`):** Custom-painted Crimson Backstage / Corrupted Sanctuary backdrop (`public/art/devil-stage.jpg`) + illustrated Adversary sprite + **60 FPS HTML5 `<canvas>` FX engine** (rising glowing embers, drifting dark crimson smoke, pulsing Adversary aura, and crimson-gold lightning strikes on Exodus Strikes!).
+  - **Dev Sound Previews Hidden for Production (`Header.svelte`):** `Preview sermon` and `Preview music & endings` are now gated behind `import.meta.env.DEV` (or `?dev=1`), so Play Store & public players discover every reaction and Easter egg stinger as a genuine surprise.
+  - **Google Play Store Launch Kit:** Hosted Privacy Policy (`public/privacy.html` → `https://jeffvaccaro.github.io/non-prophet/privacy.html`), exact `1024×500` Feature Graphic (`public/art/play-feature-graphic.jpg`), `android/app/build.gradle` release signing config (`keystore.properties` gitignored) + `versionCode 2` / `versionName "3.7.0"`, and complete step-by-step `PLAY_STORE_GUIDE.md`.
+
+### Shipped through v3.6.1 (Dec 19, 2026)
 - **v2.0 (`V2_ROADMAP.md`) — ✅ ALL 5 PHASES SHIPPED:** Dynamic truthful Gatekeeper Final Audit (`deeds` + `composeReckoningLines()`), universal Spiritual Empire tone pass, 5-chapter story progression, 8h/12h offline mobile loop, and Devil Mode dilemmas/orbs/callouts.
 - **v2.1–v2.4 — ✅ MOBILE, FRIENDS, MONETIZATION & CLOUD APK:**
   - Universal golden Art Deco 8-pointed sunburst star symbology everywhere (`✦` / `🏛️`, custom sunburst app icon, splash screens, favicon, Sunday seal — zero crosses anywhere).

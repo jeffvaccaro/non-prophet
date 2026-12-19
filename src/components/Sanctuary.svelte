@@ -11,13 +11,22 @@
 
   // ---- earned venue tier: 0 Strip mall, 1 Chapel, 2 Sanctuary, 3 Megachurch Arena, 4 Global Mega-Campus
   const tier = $derived(st.buildingTier);
-  const backdrop = $derived(`${import.meta.env.BASE_URL}art/stage${tier}.jpg`);
+  const base = import.meta.env.BASE_URL;
+  const backdrop = $derived(`${base}art/stage${tier}.jpg`);
+  const leaderIdleImg = `${base}art/leader-idle.png`;
+  const leaderPreachImg = `${base}art/leader-preach.png`;
+  const adversaryImg = `${base}art/adversary.png`;
+  const vipDonorImg = `${base}art/vip-donor.png`;
+  const reporterImg = `${base}art/reporter.png`;
+  const flyDoveImg = `${base}art/fly-dove.png`;
+  const flyDroneImg = `${base}art/fly-drone.png`;
+  const flyCamImg = `${base}art/fly-cam.png`;
 
   // Exact per-tier geometry anchors aligned to stage0.jpg..stage4.jpg (360×202 space)
   const emblemY = $derived([74, 58, 79, 86, 80][tier]);
   const podiumY = $derived([107, 102, 112, 122, 127][tier]);
   const stageY = $derived([137, 134, 136, 141, 145][tier]);
-  const leaderScale = $derived([1.0, 0.94, 0.86, 0.72, 0.68][tier]);
+  const leaderScale = $derived([1.12, 1.06, 0.98, 0.88, 0.84][tier]);
 
   // Live room upgrades
   const lights = $derived(o('lights'));
@@ -585,7 +594,7 @@
       </g>
     {/each}
 
-    <!-- 2. Dramatic Backlit Leader at the Center Pulpit (tap to Preach!) -->
+    <!-- 2. Illustrated Charismatic Leader at the Center Pulpit (tap to Preach!) -->
     <g
       class="hot leader-group"
       class:gesturing={gesturing || megaHype}
@@ -600,54 +609,37 @@
       {#if hasHalo}
         <ellipse
           cx="0"
-          cy="-28.5"
-          rx="8"
-          ry="2.2"
+          cy="-39.5"
+          rx="9"
+          ry="2.4"
           fill="none"
           stroke={cosmetics.s.halo === 'neon' ? '#63f5ff' : cosmetics.s.halo === 'prism' ? '#ff9de2' : GOLD_BRIGHT}
-          stroke-width="1.4"
+          stroke-width="1.5"
           class="leader-halo"
         />
       {/if}
 
-      <!-- Backlit rim-lit silhouette of charismatic preacher (seamless theatrical concert look!) -->
-      <g filter="url(#warmRim)">
-        <!-- Left gesturing arm (bent elbow + open orator hand) -->
-        <g class="leader-arm-l">
-          <path d="M-7.5,-8.5 Q-14,-11 -16.5,-18.5" fill="none" stroke="url(#leaderSuit)" stroke-width="3.6" stroke-linecap="round" />
-          <path d="M-7.5,-8.5 Q-14,-11 -16.5,-18.5" fill="none" stroke={RIM} stroke-width="0.65" stroke-linecap="round" opacity="0.6" />
-          <path d="M-16.5,-18.5 l-2.2,-2.2 M-16.5,-18.5 l-0.6,-2.8 M-16.5,-18.5 l1.2,-2.4" stroke={RIM} stroke-width="0.9" stroke-linecap="round" opacity="0.85" />
-        </g>
-        <!-- Right gesturing arm (with gold watch glint!) -->
-        <g class="leader-arm-r">
-          <path d="M7.5,-8.5 Q14,-11 16.5,-18.5" fill="none" stroke="url(#leaderSuit)" stroke-width="3.6" stroke-linecap="round" />
-          <path d="M7.5,-8.5 Q14,-11 16.5,-18.5" fill="none" stroke={RIM} stroke-width="0.65" stroke-linecap="round" opacity="0.6" />
-          <path d="M16.5,-18.5 l2.2,-2.2 M16.5,-18.5 l0.6,-2.8 M16.5,-18.5 l-1.2,-2.4" stroke={RIM} stroke-width="0.9" stroke-linecap="round" opacity="0.85" />
-          {#if watch}
-            <circle cx="15.2" cy="-16.2" r="1.7" fill={GOLD_BRIGHT} class="glint" />
-          {/if}
-        </g>
-
-        <!-- Tailored blazer shoulders + crisp gold V-lapel accent -->
-        <path d="M-10.5,2 L-9.5,-8.5 C-7.5,-12.5 -3.5,-13.2 0,-13.2 C3.5,-13.2 7.5,-12.5 9.5,-8.5 L10.5,2 Z" fill="url(#leaderSuit)" stroke={RIM} stroke-width="0.55" stroke-opacity="0.55" />
-        <polygon points="-2.4,-12.5 2.4,-12.5 0,-3.5" fill="#e8cfa0" opacity="0.72" />
-        <polygon points="-0.8,-12 0.8,-12 0.5,-5 0,-3.5 -0.5,-5" fill={GOLD} />
-
-        <!-- Sculpted head & styled televangelist hair silhouette -->
-        <path d="M-4.6,-17.5 C-4.8,-22.2 -3.2,-25.2 0.2,-25.2 C3.8,-25.2 5.2,-22.5 4.8,-18 C4.6,-15.2 2.8,-13.2 0,-13.2 C-2.8,-13.2 -4.5,-15 -4.6,-17.5 Z" fill="#231614" stroke={RIM} stroke-width="0.6" stroke-opacity="0.7" />
-        <!-- Swept coif highlight -->
-        <path d="M-4.2,-21 C-2.5,-24.6 3,-24.8 4.6,-21.4" fill="none" stroke={GOLD_BRIGHT} stroke-width="0.85" opacity="0.75" stroke-linecap="round" />
+      <!-- Illustrated Art Deco Leader sprite swapping live between Idle (mic) & Preaching (arms wide)! -->
+      <g filter="url(#warmRim)" class="leader-sprite-wrap">
+        {#if gesturing || megaHype}
+          <image href={leaderPreachImg} x="-22.5" y="-37.5" width="45" height="38" preserveAspectRatio="xMidYMax meet" />
+        {:else}
+          <image href={leaderIdleImg} x="-14.5" y="-37.5" width="29" height="38" preserveAspectRatio="xMidYMax meet" />
+        {/if}
+        {#if watch}
+          <circle cx={gesturing || megaHype ? 16.5 : 8.5} cy={gesturing || megaHype ? -15 : -8} r="1.8" fill={GOLD_BRIGHT} class="glint" />
+        {/if}
       </g>
 
       <!-- Sweat drop when Heat >= 70 -->
       {#if s.heat >= 70}
-        <path d="M7.5,-20.5 Q9,-18 7.5,-17 Q6,-18 7.5,-20.5 Z" fill="#8ce0ff" class="sweat" />
+        <path d="M8.5,-30 Q10,-27.5 8.5,-26.5 Q7,-27.5 8.5,-30 Z" fill="#8ce0ff" class="sweat" />
       {/if}
 
       <!-- Subtle podium cap lip so leader stands authentically BEHIND the painted lectern -->
-      <rect x="-12" y="-1" width="24" height="3.2" rx="0.9" fill="#3a2314" stroke={GOLD} stroke-width="0.55" opacity="0.92" />
+      <rect x="-13.5" y="-1.5" width="27" height="3.6" rx="1" fill="#3a2314" stroke={GOLD} stroke-width="0.6" opacity="0.94" />
       <!-- Generous tap hitbox -->
-      <rect x="-18" y="-26" width="36" height="30" fill="transparent" />
+      <rect x="-22" y="-38" width="44" height="42" fill="transparent" />
     </g>
 
     <!-- 3. Upper Balcony Crowd Silhouettes (Tier 2–4 as congregation fills up) -->
@@ -829,16 +821,14 @@
       </g>
     {/if}
 
-    <!-- 5. High-Heat Sneaky Press Photographer in the Left Aisle (tap to hold Press Conference!) -->
+    <!-- 5. High-Heat Sneaky Press Photographer in the Left Aisle (tap to host Press Conference!) -->
     {#if news}
-      <g class="hot press-cam" transform="translate(34 126)" onclick={tapPress} role="button" tabindex="0" aria-label="Hold press conference" onkeydown={key(tapPress)}>
-        <ellipse cx="0" cy="14" rx="10" ry="2.4" fill="#000" opacity="0.48" />
-        <path d="M-6,12 L-5,0 C-4,-3 4,-3 5,0 L6,12 Z" fill={SIL} stroke={RIM} stroke-width="0.45" stroke-opacity="0.45" />
-        <ellipse cx="0" cy="-6" rx="3.8" ry="4.2" fill={SIL} stroke={RIM} stroke-width="0.45" stroke-opacity="0.45" />
-        <rect x="3" y="-7.5" width="8.5" height="5.8" rx="1" fill="#18181b" stroke="#9ca3af" stroke-width="0.6" />
-        <circle cx="11.5" cy="-4.6" r="2.2" fill="#e0f2fe" class="cam-flash" />
-        <rect x="-15" y="-21" width="32" height="9.5" rx="4.5" fill={CRIMSON} stroke="#ffb3a7" stroke-width="0.7" />
-        <text x="1" y="-14.3" text-anchor="middle" font-size="5.3" font-weight="800" fill="#fff">PRESS</text>
+      <g class="hot press-cam" transform="translate(36 130)" onclick={tapPress} role="button" tabindex="0" aria-label="Host press conference" onkeydown={key(tapPress)}>
+        <ellipse cx="0" cy="14" rx="13" ry="3" fill="#000" opacity="0.52" />
+        <image href={reporterImg} x="-17" y="-22" width="34" height="38" preserveAspectRatio="xMidYMax meet" />
+        <circle cx="9.5" cy="-10" r="2.6" fill="#e0f2fe" class="cam-flash" />
+        <rect x="-16" y="-31" width="32" height="9.5" rx="4.5" fill={CRIMSON} stroke="#ffb3a7" stroke-width="0.7" />
+        <text x="0" y="-24.3" text-anchor="middle" font-size="5.3" font-weight="800" fill="#fff">PRESS</text>
       </g>
     {/if}
 
@@ -846,25 +836,19 @@
     {#if devil > 0}
       <g
         class="hot devil"
-        transform="translate(326 128) scale({Math.min(1.12, devil * 0.85)})"
+        transform="translate(324 132) scale({Math.min(1.08, devil * 0.85)})"
         onclick={tapDevil}
         role="button"
         tabindex="0"
         aria-label="Rebuke the Adversary"
         onkeydown={key(tapDevil)}
       >
-        <circle cx="0" cy="-6" r="17" fill="#c92a22" opacity="0.22" />
-        <path d="M-6,12 L-5.5,-3 C-4.5,-6 4.5,-6 5.5,-3 L6,12 Z" fill="#140c10" stroke="#ff6a57" stroke-width="0.75" />
-        <polygon points="-1.5,-5 1.5,-5 0,2" fill={CREAM} opacity="0.85" />
-        <line x1="0" y1="-4.5" x2="0" y2="1.5" stroke={CRIMSON} stroke-width="1.2" />
-        <ellipse cx="0" cy="-11" rx="4.3" ry="5" fill="#140c10" stroke="#ff6a57" stroke-width="0.65" />
-        <path d="M-3,-15 C-5.5,-21 -6.5,-21.5 -3.5,-22.5 C-2.5,-19.5 -1.2,-17 -1.2,-15.5 Z" fill="#e03a2d" />
-        <path d="M3,-15 C5.5,-21 6.5,-21.5 3.5,-22.5 C2.5,-19.5 1.2,-17 1.2,-15.5 Z" fill="#e03a2d" />
-        <circle cx="-1.6" cy="-11.5" r="1.05" fill={GOLD_BRIGHT} />
-        <circle cx="1.6" cy="-11.5" r="1.05" fill={GOLD_BRIGHT} />
+        <ellipse cx="0" cy="14" rx="14" ry="3.2" fill="#000" opacity="0.56" />
+        <circle cx="0" cy="-6" r="21" fill="#c92a22" opacity="0.24" />
+        <image href={adversaryImg} x="-19" y="-28" width="38" height="44" preserveAspectRatio="xMidYMax meet" />
         {#if game.cooldownLeft('rebuke') === 0}
-          <rect x="-20" y="-33" width="40" height="10" rx="5" fill="#2b0c10" stroke="#ff7a6b" stroke-width="0.7" />
-          <text x="0" y="-26.2" text-anchor="middle" font-size="5.3" font-weight="800" fill="#ffd2cc">REBUKE</text>
+          <rect x="-20" y="-38" width="40" height="10" rx="5" fill="#2b0c10" stroke="#ff7a6b" stroke-width="0.7" />
+          <text x="0" y="-31.2" text-anchor="middle" font-size="5.3" font-weight="800" fill="#ffd2cc">REBUKE</text>
         {/if}
       </g>
     {/if}
@@ -883,27 +867,22 @@
           onkeydown={key(tapSceneEv)}
         >
           {#if sceneEv.kind === 'donor'}
-            <g transform="translate(0 132) scale({sceneEv.reverse ? -1 : 1} 1)">
-              <circle cx="0" cy="0" r="18" fill={GOLD} opacity="0.18" />
-              <path d="M-6.5,12 L-5.8,-2 C-4,-5 4,-5 5.8,-2 L6.5,12 Z" fill={SIL} stroke={GOLD_BRIGHT} stroke-width="0.85" />
-              <ellipse cx="0" cy="-9" rx="4.2" ry="4.5" fill={SIL} stroke={GOLD_BRIGHT} stroke-width="0.7" />
-              <rect x="6" y="2" width="11" height="8" rx="1.4" fill={GOLD} stroke="#614209" stroke-width="0.8" />
-              <text x="11.5" y="8" text-anchor="middle" font-size="5.8" font-weight="900" fill={INK}>$</text>
+            <g transform="translate(0 134) scale({sceneEv.reverse ? -1 : 1} 1)">
+              <circle cx="0" cy="-4" r="22" fill={GOLD} opacity="0.22" />
+              <image href={vipDonorImg} x="-20" y="-26" width="40" height="42" preserveAspectRatio="xMidYMax meet" />
               <g transform="scale({sceneEv.reverse ? -1 : 1} 1)">
-                <rect x="-15" y="-24" width="30" height="10" rx="5" fill={GOLD} stroke={INK} stroke-width="0.7" />
-                <text x="0" y="-17.2" text-anchor="middle" font-size="6" font-weight="900" fill={INK}>VIP!</text>
+                <rect x="-15" y="-34" width="30" height="10" rx="5" fill={GOLD} stroke={INK} stroke-width="0.7" />
+                <text x="0" y="-27.2" text-anchor="middle" font-size="6" font-weight="900" fill={INK}>VIP!</text>
               </g>
             </g>
           {:else if sceneEv.kind === 'reporter'}
-            <g transform="translate(0 134) scale({sceneEv.reverse ? -1 : 1} 1)">
-              <circle cx="0" cy="0" r="16" fill="#ff5533" opacity="0.2" />
-              <path d="M-6,12 L-5,-2 C-4,-5 4,-5 5,-2 L6,12 Z" fill={SIL} stroke="#ff9482" stroke-width="0.75" />
-              <ellipse cx="0" cy="-9" rx="4" ry="4.3" fill={SIL} stroke="#ff9482" stroke-width="0.65" />
-              <rect x="4" y="-8" width="8" height="5.5" rx="1" fill="#18181b" stroke="#cbd5e1" stroke-width="0.6" />
-              <circle cx="12" cy="-5.2" r="2.2" fill="#fff" class="cam-flash" />
+            <g transform="translate(0 136) scale({sceneEv.reverse ? -1 : 1} 1)">
+              <circle cx="0" cy="-4" r="20" fill="#ff5533" opacity="0.22" />
+              <image href={reporterImg} x="-19" y="-25" width="38" height="40" preserveAspectRatio="xMidYMax meet" />
+              <circle cx="10" cy="-12" r="2.6" fill="#fff" class="cam-flash" />
               <g transform="scale({sceneEv.reverse ? -1 : 1} 1)">
-                <rect x="-24" y="-25" width="48" height="10.5" rx="5" fill={CRIMSON} stroke="#ffb3a7" stroke-width="0.7" />
-                <text x="0" y="-17.8" text-anchor="middle" font-size="5.5" font-weight="800" fill="#fff">TAP! PRESS</text>
+                <rect x="-24" y="-34" width="48" height="10.5" rx="5" fill={CRIMSON} stroke="#ffb3a7" stroke-width="0.7" />
+                <text x="0" y="-26.8" text-anchor="middle" font-size="5.5" font-weight="800" fill="#fff">TAP! PRESS</text>
               </g>
             </g>
           {:else}
@@ -919,7 +898,7 @@
       {/key}
     {/if}
 
-    <!-- 8. Fast Swooping Indoor Fly-Bys (Release Dove, Golden Offering Drone, Broadcast Spider-Cam) -->
+    <!-- 8. Fast Swooping Indoor Fly-Bys (Illustrated Dove, Offering Drone, Broadcast Spider-Cam!) -->
     {#if flyer}
       {#key flyer.id}
         {@const fSprite = flyer.sprite ?? (flyer.elite ? 'drone' : 'dove')}
@@ -937,37 +916,23 @@
           aria-label="Catch flying bonus"
           onkeydown={key(() => tapPlate())}
         >
-          <circle cx="0" cy="0" r="22" fill="transparent" />
-          <circle cx="0" cy="0" r={flyer.elite ? 15.5 : 13.5} fill={auraColor} opacity={fReward === 'cash' ? 0.24 : 0.36} class="flyer-aura" />
-          <circle cx="0" cy="0" r={flyer.elite ? 14 : 12} fill="none" stroke={auraColor} stroke-width={fReward === 'cash' ? 0.9 : 1.35} opacity="0.88" />
+          <circle cx="0" cy="0" r="25" fill="transparent" />
+          <circle cx="0" cy="0" r={flyer.elite ? 19 : 16.5} fill={auraColor} opacity={fReward === 'cash' ? 0.24 : 0.36} class="flyer-aura" />
+          <circle cx="0" cy="0" r={flyer.elite ? 17.5 : 15} fill="none" stroke={auraColor} stroke-width={fReward === 'cash' ? 0.9 : 1.35} opacity="0.88" />
 
           <g transform="scale({flyer.dir ?? (flyer.x1 >= flyer.x0 ? 1 : -1)} 1)">
             {#if fSprite === 'drone'}
-              <line x1="-13" y1="-4.5" x2="13" y2="-4.5" stroke="#2c241c" stroke-width="1.8" stroke-linecap="round" />
-              <ellipse cx="-12.5" cy="-6.2" rx="5.5" ry="1.3" fill={auraColor} opacity="0.9" class="rotor" />
-              <ellipse cx="12.5" cy="-6.2" rx="5.5" ry="1.3" fill={auraColor} opacity="0.9" class="rotor" />
-              <rect x="-7.5" y="-4" width="15" height="6" rx="2.8" fill={CREAM} stroke={INK} stroke-width="0.9" />
-              <circle cx="0" cy="-1" r="2" fill={auraColor} />
-              <line x1="0" y1="2" x2="0" y2="6.5" stroke={GOLD} stroke-width="1" />
-              <rect x="-5.5" y="6" width="11" height="8" rx="2" fill={fReward === 'heat' ? '#177e99' : GOLD} stroke={INK} stroke-width="0.8" />
+              <image href={flyDroneImg} x="-18" y="-16" width="36" height="30" preserveAspectRatio="xMidYMid meet" />
             {:else if fSprite === 'cam'}
-              <line x1="-14" y1="-9" x2="0" y2="-4" stroke="#9ca3af" stroke-width="0.7" opacity="0.75" />
-              <line x1="14" y1="-9" x2="0" y2="-4" stroke="#9ca3af" stroke-width="0.7" opacity="0.75" />
-              <rect x="-8.5" y="-5.5" width="15" height="10" rx="2.2" fill="#23252b" stroke={auraColor} stroke-width="1.1" />
-              <polygon points="6.5,-3 12,-5.5 12,4.5 6.5,2" fill="#18191e" stroke={auraColor} stroke-width="0.8" />
-              <circle cx="11.5" cy="-0.5" r="2.2" fill="#9ee6ff" />
-              <circle cx="-4.5" cy="-2.2" r="1.5" fill="#ff3b30" class="live-dot" />
+              <image href={flyCamImg} x="-18" y="-16" width="36" height="30" preserveAspectRatio="xMidYMid meet" />
             {:else}
-              <path d="M-11,1 C-6,-4 3,-4 9,-1 C12,-1 13,1 10,3 C4,5 -5,5 -11,1 Z" fill="#fffdf7" stroke={INK} stroke-width="0.8" />
-              <path d="M-3,-2 C-8,-14 2,-15 5,-3 Z" fill="#fff6e0" stroke={INK} stroke-width="0.75" class="dove-wing" />
-              <polygon points="10,-1 14,0.2 10,1.5" fill={GOLD} />
-              <circle cx="8" cy="-0.6" r="0.85" fill={INK} />
-              <circle cx="0" cy="7.5" r="4" fill={fReward === 'heat' ? '#38bdf8' : GOLD} stroke={INK} stroke-width="0.75" />
+              <image href={flyDoveImg} x="-18" y="-16" width="36" height="30" preserveAspectRatio="xMidYMid meet" />
             {/if}
           </g>
 
-          <g transform="translate(0 {fSprite === 'drone' ? 10 : 8})">
-            <text x="0" y="2.2" text-anchor="middle" font-size="6.4" font-weight="900" fill={INK}>
+          <g transform="translate(0 15)">
+            <circle cx="0" cy="0" r="6" fill={fReward === 'heat' ? '#177e99' : GOLD} stroke={INK} stroke-width="0.9" />
+            <text x="0" y="2.2" text-anchor="middle" font-size="6.4" font-weight="900" fill={fReward === 'heat' ? '#fff' : INK}>
               {fReward === 'heat' ? '🧊' : fReward === 'souls' ? '✦' : '$'}
             </text>
           </g>
@@ -1041,14 +1006,14 @@
     outline: none;
   }
 
-  /* Animated leader gestures */
-  .leader-arm-l, .leader-arm-r {
+  /* Animated illustrated leader pose lift */
+  .leader-sprite-wrap {
+    transform-origin: 0px 0px;
     transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .leader-arm-l { transform-origin: -7.5px -8.5px; transform: rotate(24deg); }
-  .leader-arm-r { transform-origin: 7.5px -8.5px; transform: rotate(-24deg); }
-  .leader-group.gesturing .leader-arm-l { transform: rotate(-18deg) translateY(-1px); }
-  .leader-group.gesturing .leader-arm-r { transform: rotate(18deg) translateY(-1px); }
+  .leader-group.gesturing .leader-sprite-wrap {
+    transform: translateY(-1.5px) scale(1.04);
+  }
   .leader-halo { animation: haloFloat 2.4s ease-in-out infinite alternate; }
   @keyframes haloFloat {
     from { transform: translateY(0); opacity: 0.78; }
@@ -1123,19 +1088,6 @@
   @keyframes auraPulse {
     from { opacity: 0.2; }
     to { opacity: 0.45; }
-  }
-  .dove-wing {
-    transform-origin: 0 -2px;
-    animation: wingFlap 0.22s ease-in-out infinite alternate;
-  }
-  @keyframes wingFlap {
-    from { transform: scaleY(1); }
-    to { transform: scaleY(-0.65); }
-  }
-  .rotor { animation: rotorSpin 0.1s linear infinite alternate; }
-  @keyframes rotorSpin {
-    from { opacity: 0.45; }
-    to { opacity: 0.95; }
   }
 
   .pop {

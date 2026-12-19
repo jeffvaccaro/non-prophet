@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { cosmetics } from '../game/cosmetics.svelte';
   import { devil, devilDilemmaById, devilUpgradeCost } from '../game/devil.svelte';
   import { archetypeMeta, CONTRACT_YEARS, DEVIL_UPGRADES, EXODUS_STRIKES, type DevilUpgrade, type ExodusStrike } from '../game/devilContent';
@@ -15,6 +15,9 @@
   let shared = $state(false);
   let armed = $state(true);
   let hadModal = false;
+  let fxCanvas = $state<HTMLCanvasElement | null>(null);
+  let strikeFlash = 0;
+  let whisperSurge = 0;
 
   $effect(() => {
     const open = !!s.modal;
@@ -67,9 +70,156 @@
   const st = $derived(devil.stats);
   const t = $derived(s.target);
   const arch = $derived(t ? archetypeMeta(t.archetype) : null);
-  const backdrop = $derived(`${import.meta.env.BASE_URL}art/tier${t?.tier ?? 1}.jpg`);
+  const backdrop = $derived(`${import.meta.env.BASE_URL}art/devil-stage.jpg`);
+  const adversarySprite = `${import.meta.env.BASE_URL}art/adversary.png`;
   const heads = $derived(Math.max(2, Math.min(20, Math.round((1 - st.claimedPct) * 20))));
   const forkStroke = $derived(cosmetics.s.fork === 'gold' ? '#f6d57a' : cosmetics.s.fork === 'chrome' ? '#cfd8e6' : '#ff6a57');
+
+  // 60 FPS Canvas FX for Devil Mode: rising glowing embers, dark backstage smoke, crimson lightning flashes!
+  onMount(() => {
+    const canvas = fxCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const W = 720;
+    const H = 404;
+    canvas.width = W;
+    canvas.height = H;
+
+    interface Ember {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      r: number;
+      life: number;
+      maxLife: number;
+      gold: boolean;
+    }
+    interface Smoke {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      r: number;
+      alpha: number;
+    }
+    const embers: Ember[] = [];
+    const smokes: Smoke[] = Array.from({ length: 14 }, () => ({
+      x: Math.random() * W,
+      y: H * 0.45 + Math.random() * H * 0.65,
+      vx: (Math.random() - 0.5) * 14,
+      vy: -8 - Math.random() * 14,
+      r: 45 + Math.random() * 65,
+      alpha: 0.06 + Math.random() * 0.08,
+    }));
+
+    const spawnEmber = (burst = false) => {
+      embers.push({
+        x: burst ? W * 0.72 + (Math.random() - 0.5) * 180 : Math.random() * W,
+        y: burst ? H * 0.78 + (Math.random() - 0.5) * 40 : H + 8,
+        vx: (Math.random() - 0.5) * (burst ? 95 : 32),
+        vy: -(burst ? 95 + Math.random() * 130 : 38 + Math.random() * 75),
+        r: burst ? 1.8 + Math.random() * 2.8 : 1.2 + Math.random() * 2.1,
+        life: 0,
+        maxLife: 1.4 + Math.random() * 2.2,
+        gold: Math.random() < 0.28,
+      });
+    };
+    for (let i = 0; i < 28; i++) {
+      spawnEmber(false);
+      embers[embers.length - 1].y = Math.random() * H;
+    }
+
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      ctx.clearRect(0, 0, W, H);
+
+      const tempt = devil.s.temptation / 100;
+      const heat = devil.s.heat / 100;
+      const intensity = Math.max(tempt, heat);
+
+      // 1. Drifting dark crimson backstage smoke clouds
+      for (const sm of smokes) {
+        sm.x += sm.vx * dt;
+        sm.y += sm.vy * dt;
+        if (sm.y < -sm.r) {
+          sm.y = H + sm.r * 0.8;
+          sm.x = Math.random() * W;
+        }
+        if (sm.x < -sm.r) sm.x = W + sm.r;
+        if (sm.x > W + sm.r) sm.x = -sm.r;
+        const g = ctx.createRadialGradient(sm.x, sm.y, 4, sm.x, sm.y, sm.r);
+        g.addColorStop(0, `rgba(110, 14, 22, ${sm.alpha * (0.75 + intensity * 0.8)})`);
+        g.addColorStop(1, 'rgba(30, 5, 10, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Adversary crimson spotlight glow on right foreground
+      const auraR = 135 + intensity * 70 + whisperSurge * 65;
+      const ag = ctx.createRadialGradient(W * 0.84, H * 0.72, 10, W * 0.84, H * 0.72, auraR);
+      ag.addColorStop(0, `rgba(255, 78, 56, ${0.22 + intensity * 0.2 + whisperSurge * 0.25})`);
+      ag.addColorStop(0.55, `rgba(180, 24, 24, ${0.09 + intensity * 0.1})`);
+      ag.addColorStop(1, 'rgba(120, 10, 14, 0)');
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = ag;
+      ctx.fillRect(0, 0, W, H);
+
+      // 3. Rising glowing embers (scales up with Temptation & Whisper surges!)
+      const targetCount = 28 + Math.round(intensity * 45);
+      if (embers.length < targetCount && Math.random() < 0.45 + intensity * 0.4) spawnEmber(false);
+      if (whisperSurge > 0.2 && embers.length < 110) spawnEmber(true);
+
+      for (let i = embers.length - 1; i >= 0; i--) {
+        const p = embers[i];
+        p.life += dt;
+        if (p.life >= p.maxLife || p.y < -12) {
+          embers.splice(i, 1);
+          continue;
+        }
+        p.x += (p.vx + Math.sin(now * 0.004 + i) * 18) * dt;
+        p.y += p.vy * dt;
+        const a = Math.sin((p.life / p.maxLife) * Math.PI);
+        ctx.fillStyle = p.gold ? `rgba(255, 218, 118, ${a * 0.9})` : `rgba(255, 92, 62, ${a * 0.92})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. Dramatic crimson-gold lightning flash on Exodus Strikes!
+      if (strikeFlash > 0.01) {
+        ctx.fillStyle = `rgba(255, 118, 86, ${strikeFlash * 0.45})`;
+        ctx.fillRect(0, 0, W, H);
+        // Jagged bolt from top backstage rafters down onto the stage
+        ctx.strokeStyle = `rgba(255, 236, 178, ${strikeFlash * 0.92})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        let lx = W * 0.34;
+        let ly = 0;
+        ctx.moveTo(lx, ly);
+        for (let seg = 1; seg <= 6; seg++) {
+          lx += (seg % 2 === 0 ? -1 : 1) * (18 + Math.random() * 24);
+          ly = (H * 0.72 * seg) / 6;
+          ctx.lineTo(lx, ly);
+        }
+        ctx.stroke();
+        strikeFlash = Math.max(0, strikeFlash - dt * 2.6);
+      }
+      ctx.restore();
+      whisperSurge = Math.max(0, whisperSurge - dt * 2.4);
+
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  });
 
   function spawnFloat(x: number, y: number, text: string) {
     const id = nextFloat++;
@@ -86,6 +236,7 @@
     e.preventDefault();
     const r = devil.whisper();
     if (!r) return;
+    whisperSurge = Math.min(1, whisperSurge + 0.55);
     const btn = e.currentTarget as HTMLElement;
     const box = btn.parentElement!.getBoundingClientRect();
     spawnFloat(e.clientX - box.left + (Math.random() * 44 - 22), e.clientY - box.top - 10, `+${fmt(r.souls)} 🔱`);
@@ -96,12 +247,16 @@
     e.preventDefault();
     const r = devil.whisper();
     if (!r) return;
+    whisperSurge = Math.min(1, whisperSurge + 0.55);
     spawnFloat(140 + (Math.random() * 44 - 22), 20, `+${fmt(r.souls)} 🔱`);
   }
 
   function onStrike(strike: ExodusStrike) {
     const r = devil.fireStrike(strike);
-    if (r) spawnFloat(140, 24, `${strike.icon} +${fmt(r.claimed)} claimed!`);
+    if (r) {
+      strikeFlash = 1;
+      spawnFloat(140, 24, `${strike.icon} +${fmt(r.claimed)} claimed!`);
+    }
   }
 
   function describeUpgrade(u: DevilUpgrade): string {
@@ -204,48 +359,27 @@
       </div>
     </header>
 
-    <!-- Target Church Scene with YOU (the Adversary) at the fence -->
+    <!-- Target Church Scene with YOU (the Adversary) in the crimson backstage wings + 60 FPS Canvas FX -->
     <div class="d-scene" class:hot={s.temptation >= 75 || s.heat >= 75}>
+      <img class="d-bg" src={backdrop} alt="" aria-hidden="true" />
+      <canvas class="d-fx" bind:this={fxCanvas} aria-hidden="true"></canvas>
       <svg viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-label="Target church scene">
-        <image href={backdrop} x="0" y="0" width="360" height="202" preserveAspectRatio="xMidYMid slice" />
-        <!-- Crimson twilight corruption tint scaling with Temptation -->
-        <rect x="0" y="0" width="360" height="202" fill="#3b0c12" opacity={0.18 + (s.temptation / 100) * 0.36} />
-        <rect x="0" y="156" width="360" height="46" fill="#120b0c" opacity="0.58" />
+        <!-- Subtle corruption vignette scaling with Temptation -->
+        <rect x="0" y="0" width="360" height="202" fill="#2c080e" opacity={0.1 + (s.temptation / 100) * 0.28} />
 
-        <!-- Target's shrinking congregation -->
+        <!-- Target's shrinking backlit congregation silhouettes -->
         {#each Array(heads) as _, i (i)}
-          {@const x = 68 + ((i * 23) % 210)}
-          {@const y = 154 + (i % 2) * 7}
-          <g opacity="0.88">
-            <circle cx={x} cy={y - 3} r="2.7" fill="#e9cfae" stroke="#181210" stroke-width="0.7" />
-            <path d="M{x - 3.6},{y + 0.5} L{x + 3.6},{y + 0.5} L{x + 4.4},{y + 9} H{x - 4.4} Z" fill="#4f5f6e" stroke="#181210" stroke-width="0.6" />
+          {@const x = 44 + ((i * 21) % 210)}
+          {@const y = 160 + (i % 2) * 8}
+          <g opacity="0.86">
+            <ellipse cx={x} cy={y - 3.6} rx="3.1" ry="3.4" fill="#180d10" stroke="#ff967a" stroke-width="0.45" stroke-opacity="0.55" />
+            <path d="M{x - 5.2},{y + 8} L{x - 4.4},{y + 0.4} C{x - 2.4},{y - 1.2} {x + 2.4},{y - 1.2} {x + 4.4},{y + 0.4} L{x + 5.2},{y + 8} Z" fill="#1b0e12" stroke="#ff967a" stroke-width="0.45" stroke-opacity="0.5" />
           </g>
         {/each}
 
-        <!-- News van appears when you push Target Heat >= 50 -->
-        {#if s.heat >= 50}
-          <g transform="translate(22 162)">
-            <rect x="2" y="2" width="44" height="14" rx="2" fill="#f1e9dc" stroke="#181210" stroke-width="0.9" />
-            <rect x="2" y="8" width="44" height="3" fill="#c93320" />
-            <text x="16" y="7" font-size="4.4" font-weight="bold" fill="#181210">NEWS 4</text>
-            <circle cx="11" cy="16" r="3.4" fill="#181210" />
-            <circle cx="37" cy="16" r="3.4" fill="#181210" />
-          </g>
-        {/if}
-
-        <!-- YOU: The Adversary in a very good suit, glowing at the right fence -->
-        <g transform="translate(314 166) scale({1.05 + (s.temptation / 100) * 0.25})" class="you-devil">
-          <ellipse cx="0" cy="4" rx="11" ry="3" fill="#000" opacity="0.55" />
-          <circle cx="0" cy="-14" r="16" fill="#e03a2d" opacity="0.22" />
-          <path d="M-2.8,0 v4 M2.8,0 v4" stroke="#120c0e" stroke-width="2.1" stroke-linecap="round" />
-          <path d="M-6.8,-17 C-6,-19.5 6,-19.5 6.8,-17 L7.5,1 H-7.5 Z" fill="#1a1216" stroke="#ff6a57" stroke-width="0.8" />
-          <polygon points="-1.7,-18 1.7,-18 0,-11" fill="#f1e9dc" />
-          <line x1="0" y1="-17.5" x2="0" y2="-11.5" stroke="#c93320" stroke-width="1.2" />
-          <ellipse cx="0" cy="-24" rx="4.8" ry="5.5" fill="#181214" stroke="#ff6a57" stroke-width="0.7" />
-          <path d="M-3.5,-28 C-6,-34 -7,-35 -4,-36 C-3,-33 -1.5,-30 -1.5,-28.5 Z" fill="#e03a2d" />
-          <path d="M3.5,-28 C6,-34 7,-35 4,-36 C3,-33 1.5,-30 1.5,-28.5 Z" fill="#e03a2d" />
-          <circle cx="-1.8" cy="-24.5" r="1.1" fill="#f6d57a" />
-          <circle cx="1.8" cy="-24.5" r="1.1" fill="#f6d57a" />
+        <!-- YOU: The Adversary in a very good suit, commanding the crimson wing -->
+        <g transform="translate(306 160) scale({0.95 + (s.temptation / 100) * 0.14})" class="you-devil">
+          <image href={adversarySprite} x="-44" y="-86" width="88" height="104" preserveAspectRatio="xMidYMax meet" />
         </g>
 
         <!-- Floating AI Pastor counter callout over the target sanctuary -->
@@ -633,16 +767,27 @@
     border-bottom: 1px solid var(--line);
     background: #140b0c;
     overflow: hidden;
+    aspect-ratio: 360 / 202;
+    max-height: 210px;
+    width: 100%;
   }
   .d-scene.hot {
     box-shadow: inset 0 0 42px rgba(224, 58, 45, 0.65);
   }
+  .d-bg,
+  .d-fx,
   .d-scene svg {
-    display: block;
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: auto;
-    max-height: 210px;
-    aspect-ratio: 360 / 202;
+    height: 100%;
+    display: block;
+  }
+  .d-bg {
+    object-fit: cover;
+  }
+  .d-fx {
+    pointer-events: none;
   }
   .d-caption {
     position: absolute;

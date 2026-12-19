@@ -77,6 +77,9 @@
     if (!muted) sound.preview();
   }
 
+  const showAudioPreviews =
+    import.meta.env.DEV || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('dev'));
+
   const s = $derived(game.s);
   const st = $derived(game.stats);
   const forkStroke = $derived(cosmetics.s.fork === 'gold' ? '#f6d57a' : cosmetics.s.fork === 'chrome' ? '#cfd8e6' : '#e0564b');
@@ -165,25 +168,27 @@
                 {/each}
               </div>
             </div>
-            <div class="ap-buy">
-              <span>Preview sermon</span>
-              <div class="ap-pills">
-                <button type="button" onclick={() => previewSermon('hit')}>✨ Hit</button>
-                <button type="button" onclick={() => previewSermon('fine')}>👍 Fine</button>
-                <button type="button" onclick={() => previewSermon('flop')}>🦗 Flop</button>
+            {#if showAudioPreviews}
+              <div class="ap-buy">
+                <span>Preview sermon</span>
+                <div class="ap-pills">
+                  <button type="button" onclick={() => previewSermon('hit')}>✨ Hit</button>
+                  <button type="button" onclick={() => previewSermon('fine')}>👍 Fine</button>
+                  <button type="button" onclick={() => previewSermon('flop')}>🦗 Flop</button>
+                </div>
               </div>
-            </div>
-            <div class="ap-buy">
-              <span>Preview music &amp; endings</span>
-              <div class="ap-pills">
-                <button type="button" onclick={() => sound.tributeStinger(s.buildingTier)}>🤘 Tribute</button>
-                <button type="button" onclick={() => sound.patientZeroStinger(s.buildingTier)}>😇😈 Halo</button>
+              <div class="ap-buy">
+                <span>Preview music &amp; endings</span>
+                <div class="ap-pills">
+                  <button type="button" onclick={() => sound.tributeStinger(s.buildingTier)}>🤘 Tribute</button>
+                  <button type="button" onclick={() => sound.patientZeroStinger(s.buildingTier)}>😇😈 Halo</button>
+                </div>
+                <div class="ap-pills">
+                  <button type="button" onclick={() => sound.celestialEnding()}>✨ Choir</button>
+                  <button type="button" onclick={() => sound.showbizEnding()}>🎺 Finale</button>
+                </div>
               </div>
-              <div class="ap-pills">
-                <button type="button" onclick={() => sound.celestialEnding()}>✨ Choir</button>
-                <button type="button" onclick={() => sound.showbizEnding()}>🎺 Finale</button>
-              </div>
-            </div>
+            {/if}
             <div class="ap-buy">
               <span>Save backup</span>
               <div class="ap-pills">
