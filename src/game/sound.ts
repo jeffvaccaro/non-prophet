@@ -3,7 +3,20 @@ import type { Quality, Tone } from './types';
 const PREFS_KEY = 'non-prophet-audio';
 
 export type BuySoundId = 'short' | 'clink';
-type SampleId = BuySoundId | 'chime';
+type SampleId =
+  | BuySoundId
+  | 'chime'
+  | 'clapSmall'
+  | 'clapOne'
+  | 'clapArena'
+  | 'cough'
+  | 'cricket'
+  | 'trombone'
+  | 'scratch'
+  | 'choirShine'
+  | 'brassTriumph'
+  | 'fanfareHorns'
+  | 'guitarRiff';
 
 export const BUY_SOUNDS: { id: BuySoundId; label: string; file: string }[] = [
   { id: 'short', label: 'Coins', file: 'audio/coins-short.mp3' },
@@ -14,14 +27,42 @@ const SAMPLE_FILES: Record<SampleId, string> = {
   short: 'audio/coins-short.mp3',
   clink: 'audio/coins-clink.mp3',
   chime: 'audio/coin-chime.mp3',
+  clapSmall: 'audio/clap-small.mp3',
+  clapOne: 'audio/clap-one.mp3',
+  clapArena: 'audio/clap-arena.mp3',
+  cough: 'audio/cough.mp3',
+  cricket: 'audio/cricket.mp3',
+  trombone: 'audio/trombone.mp3',
+  scratch: 'audio/scratch.mp3',
+  choirShine: 'audio/choir-shine.mp3',
+  brassTriumph: 'audio/brass-triumph.mp3',
+  fanfareHorns: 'audio/fanfare-horns.mp3',
+  guitarRiff: 'audio/guitar-riff.mp3',
 };
+
+const PRELOAD_SAMPLES: SampleId[] = [
+  'chime',
+  'clapSmall',
+  'clapArena',
+  'clapOne',
+  'cough',
+  'cricket',
+  'trombone',
+  'scratch',
+  'choirShine',
+  'brassTriumph',
+  'fanfareHorns',
+  'guitarRiff',
+];
 
 export interface AudioPrefs {
   muted: boolean;
   volume: number; // 0..1
   clicks: boolean; // default OFF — rapid clicker tapping is quieter without per-click sound
-  organ: boolean; // Sunday sermons, Soul Booms, dark/positive chords
-  bells: boolean; // steeple bells, chimes, inbox, events
+  organ: boolean; // Sunday sermons, Soul Booms, musical stingers
+  crowd: boolean; // Applause, cheering, awkward cough & crickets
+  bells: boolean; // Steeple bells, coins, inbox, pulpit events
+  ambience: boolean; // Optional subtle venue ambience (default OFF)
   buySound: BuySoundId;
 }
 
@@ -30,18 +71,53 @@ const DEFAULT_PREFS: AudioPrefs = {
   volume: 0.7,
   clicks: false,
   organ: true,
+  crowd: true,
   bells: true,
+  ambience: false,
   buySound: 'short',
 };
+
+interface SampleOpts {
+  delay?: number;
+  gain?: number;
+  rate?: number;
+  maxDur?: number;
+  fadeOut?: number;
+  wet?: number;
+  trackAsSting?: boolean;
+}
+
+interface ActiveNode {
+  src: AudioBufferSourceNode;
+  gain: GainNode;
+}
+
+interface AmbienceGraph {
+  bus: GainNode;
+  noiseSrc: AudioBufferSourceNode;
+  noiseFilter: BiquadFilterNode;
+  noiseGain: GainNode;
+  padA: OscillatorNode;
+  padB: OscillatorNode;
+  padGain: GainNode;
+  lfo: OscillatorNode;
+  lfoGain: GainNode;
+}
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private dry: GainNode | null = null;
   private wet: GainNode | null = null;
-  private cashCache = new Map<SampleId, { buf: AudioBuffer; offset: number }>();
-  private cashLoading = new Map<SampleId, Promise<void>>();
-  private activeCash: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private sampleCache = new Map<SampleId, { buf: AudioBuffer; offset: number }>();
+  private sampleLoading = new Map<SampleId, Promise<void>>();
+  private activeCash: ActiveNode | null = null;
+  private activeStings = new Set<ActiveNode>();
+  private activeCheers = new Set<ActiveNode>();
+  private flopVariant = 0;
+  private ambience: AmbienceGraph | null = null;
+  private ambienceTier = 0;
+  private ambienceDevil = false;
   prefs: AudioPrefs = { ...DEFAULT_PREFS };
 
   private lifecycleBound = false;
@@ -52,6 +128,8 @@ class SoundEngine {
       if (raw) {
         Object.assign(this.prefs, JSON.parse(raw));
         if (this.prefs.buySound !== 'short' && this.prefs.buySound !== 'clink') this.prefs.buySound = 'short';
+        if (typeof this.prefs.crowd !== 'boolean') this.prefs.crowd = true;
+        if (typeof this.prefs.ambience !== 'boolean') this.prefs.ambience = false;
       }
     } catch {
       // ignore storage errors
@@ -77,6 +155,9 @@ class SoundEngine {
       if (this.ctx && !this.prefs.muted && this.ctx.state !== 'running') {
         void this.ctx.resume().catch(() => {});
       }
+      if (this.prefs.ambience && !this.prefs.muted && !this.ambience) {
+        this.syncAmbience();
+      }
     };
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('pagehide', onHide);
@@ -98,6 +179,7 @@ class SoundEngine {
     if (this.master && this.ctx) {
       this.master.gain.setTargetAtTime(this.prefs.muted ? 0 : this.prefs.volume, this.ctx.currentTime, 0.02);
     }
+    this.syncAmbience();
   }
 
   private ensureGraph(): AudioContext | null {
@@ -111,7 +193,7 @@ class SoundEngine {
       master.connect(ctx.destination);
 
       const dry = ctx.createGain();
-      dry.gain.value = 0.78;
+      dry.gain.value = 0.8;
       dry.connect(master);
 
       // Procedural stereo sanctuary / cathedral hall reverb impulse response (~1.9s warm tail)
@@ -124,7 +206,6 @@ class SoundEngine {
         for (let i = 0; i < len; i++) {
           const decay = Math.pow(1 - i / len, 2.8);
           const white = Math.random() * 2 - 1;
-          // Simple warm low-pass inside IR so reverb sounds like stone & wood, not hiss
           lp = lp * 0.72 + white * 0.28;
           d[i] = lp * decay * 0.55;
         }
@@ -132,33 +213,282 @@ class SoundEngine {
       convolver.buffer = ir;
 
       const wet = ctx.createGain();
-      wet.gain.value = 0.48;
+      wet.gain.value = 0.45;
       convolver.connect(wet);
       wet.connect(master);
 
       this.ctx = ctx;
       this.master = master;
       this.dry = dry;
-      this.wet = convolver as unknown as GainNode; // route wet sends into convolver input
-      void this.loadCashSample(ctx, this.prefs.buySound);
-      void this.loadCashSample(ctx, 'chime');
+      this.wet = convolver as unknown as GainNode;
+
+      // Preload primary buy sound immediately, then gently warm up sermon/crowd clips in background
+      void this.loadSample(ctx, this.prefs.buySound);
+      for (const id of PRELOAD_SAMPLES) void this.loadSample(ctx, id);
     }
-    // Handles both 'suspended' and iOS Safari/WKWebView 'interrupted' states
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     return this.ctx;
   }
 
-  /**
-   * Additive pipe-organ voice using pure sine drawbar partials (no harsh Atari buzz).
-   * Higher tiers add deeper 16' pedal pipes and brighter cathedral upper ranks.
-   */
+  private loadSample(ctx: AudioContext, id: SampleId): Promise<void> {
+    if (this.sampleCache.has(id)) return Promise.resolve();
+    const existing = this.sampleLoading.get(id);
+    if (existing) return existing;
+    const file = SAMPLE_FILES[id] ?? SAMPLE_FILES.short;
+    const base = typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL ? import.meta.env.BASE_URL : '/';
+    const p = fetch(`${base}${file}`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))))
+      .then((ab) => ctx.decodeAudioData(ab))
+      .then((buf) => {
+        // Trim leading silence so cues trigger tightly on beat.
+        const ch = buf.getChannelData(0);
+        let first = 0;
+        for (let i = 0; i < ch.length; i++) {
+          if (Math.abs(ch[i]) > 0.012) {
+            first = Math.max(0, i - Math.floor(buf.sampleRate * 0.008));
+            break;
+          }
+        }
+        this.sampleCache.set(id, { buf, offset: first / buf.sampleRate });
+      })
+      .catch(() => {
+        this.sampleLoading.delete(id);
+      });
+    this.sampleLoading.set(id, p);
+    return p;
+  }
+
+  /** Play a cached audio clip with optional delay, duration cap, smooth fade-out, and reverb send. */
+  private playSample(id: SampleId, opts: SampleOpts = {}, isCheer = false): boolean {
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.master) return false;
+    const cached = this.sampleCache.get(id);
+    if (!cached) {
+      void this.loadSample(ctx, id);
+      return false;
+    }
+    const t0 = ctx.currentTime + (opts.delay ?? 0);
+    const rate = opts.rate ?? 1;
+    const avail = Math.max(0.08, (cached.buf.duration - cached.offset) / rate);
+    const playDur = opts.maxDur ? Math.min(avail, opts.maxDur) : avail;
+    const fadeOut = Math.min(opts.fadeOut ?? 0.35, playDur * 0.55);
+    const peak = opts.gain ?? 0.5;
+
+    const src = ctx.createBufferSource();
+    src.buffer = cached.buf;
+    src.playbackRate.value = rate;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.035, playDur * 0.15));
+    const fadeStart = Math.max(t0 + 0.04, t0 + playDur - fadeOut);
+    g.gain.setValueAtTime(peak, fadeStart);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + playDur);
+
+    src.connect(g);
+    g.connect(this.master);
+    if (opts.wet && opts.wet > 0 && this.wet) {
+      const ws = ctx.createGain();
+      ws.gain.value = opts.wet;
+      g.connect(ws);
+      ws.connect(this.wet);
+    }
+
+    const entry: ActiveNode = { src, gain: g };
+    if (opts.trackAsSting) this.activeStings.add(entry);
+    if (isCheer) this.activeCheers.add(entry);
+
+    src.onended = () => {
+      this.activeStings.delete(entry);
+      this.activeCheers.delete(entry);
+    };
+
+    src.start(t0, cached.offset, playDur * rate + 0.05);
+    return true;
+  }
+
+  /** Smoothly fade out any playing crowd cheer (e.g., when Adversary hijacks a Hit with a record scratch!). */
+  private cutCheers(atOffset = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + atOffset;
+    for (const item of [...this.activeCheers]) {
+      try {
+        item.gain.gain.cancelScheduledValues(t);
+        item.gain.gain.setValueAtTime(Math.max(0.001, item.gain.gain.value), t);
+        item.gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+        item.src.stop(t + 0.08);
+      } catch {
+        // already stopped
+      }
+      this.activeCheers.delete(item);
+    }
+  }
+
+  /** Gently fade out long sermon applause/stingers when closing a reveal modal early. */
+  stopStings() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const item of [...this.activeStings]) {
+      try {
+        item.gain.gain.cancelScheduledValues(t);
+        item.gain.gain.setTargetAtTime(0.0001, t, 0.06);
+        item.src.stop(t + 0.25);
+      } catch {
+        // already stopped
+      }
+      this.activeStings.delete(item);
+      this.activeCheers.delete(item);
+    }
+  }
+
+  // ---- Optional Venue Ambience (Procedural, seamless, zero extra download) ----
+
+  /** Update venue ambience tone to match current building tier (0..4) and Devil Mode. */
+  setAmbienceContext(tier: number, devil = false) {
+    const t = Math.max(0, Math.min(4, Math.floor(tier)));
+    if (t === this.ambienceTier && devil === this.ambienceDevil && (!!this.ambience === (this.prefs.ambience && !this.prefs.muted))) {
+      return;
+    }
+    this.ambienceTier = t;
+    this.ambienceDevil = devil;
+    this.syncAmbience();
+  }
+
+  private syncAmbience() {
+    const want = this.prefs.ambience && !this.prefs.muted && this.prefs.volume > 0.001;
+    if (!want) {
+      this.stopAmbience();
+      return;
+    }
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.master) return;
+
+    if (!this.ambience) {
+      // Create a 3.5s seamless brown-pink room murmur buffer
+      const dur = 3.5;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + w * 0.029;
+          b1 = 0.985 * b1 + w * 0.032;
+          b2 = 0.950 * b2 + w * 0.048;
+          d[i] = (b0 + b1 + b2) * 0.35;
+        }
+        // Crossfade loop ends smoothly so loop seam is completely inaudible
+        const xf = Math.floor(ctx.sampleRate * 0.25);
+        for (let i = 0; i < xf; i++) {
+          const a = i / xf;
+          d[len - xf + i] = d[len - xf + i] * (1 - a) + d[i] * a;
+        }
+      }
+
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(0.0001, ctx.currentTime);
+      bus.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2);
+      bus.connect(this.master);
+
+      const noiseSrc = ctx.createBufferSource();
+      noiseSrc.buffer = buf;
+      noiseSrc.loop = true;
+
+      const noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = 'bandpass';
+      noiseFilter.Q.value = 0.7;
+
+      const noiseGain = ctx.createGain();
+      noiseSrc.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(bus);
+
+      // Gentle warm sanctuary organ-pad drone (open fifth) with slow breathing LFO
+      const padA = ctx.createOscillator();
+      const padB = ctx.createOscillator();
+      padA.type = 'sine';
+      padB.type = 'triangle';
+
+      const padFilter = ctx.createBiquadFilter();
+      padFilter.type = 'lowpass';
+      padFilter.frequency.value = 420;
+
+      const padGain = ctx.createGain();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.14;
+      lfoGain.gain.value = 0.008;
+      lfo.connect(lfoGain);
+      lfoGain.connect(padGain.gain);
+
+      padA.connect(padFilter);
+      padB.connect(padFilter);
+      padFilter.connect(padGain);
+      padGain.connect(bus);
+      if (this.wet) padGain.connect(this.wet);
+
+      noiseSrc.start();
+      padA.start();
+      padB.start();
+      lfo.start();
+
+      this.ambience = { bus, noiseSrc, noiseFilter, noiseGain, padA, padB, padGain, lfo, lfoGain };
+    }
+
+    const a = this.ambience;
+    const t = ctx.currentTime;
+    if (this.ambienceDevil) {
+      // Low moody twilight hum + dark tritone whisper
+      a.noiseFilter.frequency.setTargetAtTime(280, t, 0.4);
+      a.noiseGain.gain.setTargetAtTime(0.05, t, 0.4);
+      a.padA.frequency.setTargetAtTime(73.42, t, 0.4); // D2
+      a.padB.frequency.setTargetAtTime(103.83, t, 0.4); // Ab2
+      a.padGain.gain.setTargetAtTime(0.022, t, 0.4);
+    } else {
+      // Scales gently from cozy storefront room tone (Tier 0) to warm filled arena murmur (Tier 4)
+      const freqs = [340, 420, 520, 640, 740];
+      const noiseVols = [0.028, 0.036, 0.048, 0.062, 0.075];
+      a.noiseFilter.frequency.setTargetAtTime(freqs[this.ambienceTier], t, 0.5);
+      a.noiseGain.gain.setTargetAtTime(noiseVols[this.ambienceTier], t, 0.5);
+      a.padA.frequency.setTargetAtTime(130.81, t, 0.5); // C3
+      a.padB.frequency.setTargetAtTime(196.0, t, 0.5); // G3
+      a.padGain.gain.setTargetAtTime(0.016 + this.ambienceTier * 0.003, t, 0.5);
+    }
+  }
+
+  private stopAmbience() {
+    if (!this.ambience || !this.ctx) return;
+    const a = this.ambience;
+    this.ambience = null;
+    const t = this.ctx.currentTime;
+    try {
+      a.bus.gain.cancelScheduledValues(t);
+      a.bus.gain.setTargetAtTime(0.0001, t, 0.15);
+      setTimeout(() => {
+        try {
+          a.noiseSrc.stop();
+          a.padA.stop();
+          a.padB.stop();
+          a.lfo.stop();
+          a.bus.disconnect();
+        } catch {
+          // ignore
+        }
+      }, 650);
+    } catch {
+      // ignore
+    }
+  }
+
+  // ---- Synthesized Pipes & Bells (layered with real samples!) ----
+
   private pipeNote(freq: number, startOffset: number, dur: number, vol: number, tier: number, dark = false) {
     const ctx = this.ensureGraph();
     if (!ctx || !this.dry || !this.wet) return;
     const t0 = ctx.currentTime + startOffset;
 
-    // Harmonic drawbars: [multiplier, relative amplitude]
-    // Praise uses bright soaring cathedral mixture pipes; dark uses heavy 16' Gothic bass pedals.
     const ranks: [number, number][] = dark
       ? tier === 0
         ? [[1, 0.85], [2, 0.22]]
@@ -198,7 +528,6 @@ class SoundEngine {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
-      // Tiny detune warmth between pipes
       const f = freq * mult * (1 + (Math.random() - 0.5) * 0.0025);
       osc.frequency.setValueAtTime(f, t0);
       g.gain.value = amp / ranks.length;
@@ -209,9 +538,6 @@ class SoundEngine {
     }
   }
 
-  /**
-   * Authentic bronze church bell / tubular chime using metallic overtone ratios (1, 2, 2.76, 4.07).
-   */
   private churchBell(freq: number, startOffset = 0, dur = 1.6, vol = 0.16, dark = false) {
     const ctx = this.ensureGraph();
     if (!ctx || !this.dry || !this.wet) return;
@@ -219,9 +545,9 @@ class SoundEngine {
 
     const partials: [number, number, number][] = dark
       ? [
-          [0.5, 0.55, 1.0], // deep hum tone
-          [1.0, 0.8, 0.85], // strike fundamental
-          [1.189, 0.35, 0.65], // minor 3rd bell tierce (classic gothic church bell!)
+          [0.5, 0.55, 1.0],
+          [1.0, 0.8, 0.85],
+          [1.189, 0.35, 0.65],
           [2.0, 0.25, 0.45],
           [2.76, 0.12, 0.28],
         ]
@@ -269,44 +595,16 @@ class SoundEngine {
     osc.stop(t0 + 0.04);
   }
 
-  private loadCashSample(ctx: AudioContext, id: SampleId): Promise<void> {
-    if (this.cashCache.has(id)) return Promise.resolve();
-    const existing = this.cashLoading.get(id);
-    if (existing) return existing;
-    const file = SAMPLE_FILES[id] ?? SAMPLE_FILES.short;
-    const base = typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL ? import.meta.env.BASE_URL : '/';
-    const p = fetch(`${base}${file}`)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))))
-      .then((ab) => ctx.decodeAudioData(ab))
-      .then((buf) => {
-        // Trim leading silence so the coin sound triggers immediately on click.
-        const ch = buf.getChannelData(0);
-        let first = 0;
-        for (let i = 0; i < ch.length; i++) {
-          if (Math.abs(ch[i]) > 0.015) {
-            first = Math.max(0, i - Math.floor(buf.sampleRate * 0.008));
-            break;
-          }
-        }
-        this.cashCache.set(id, { buf, offset: first / buf.sampleRate });
-      })
-      .catch(() => {
-        this.cashLoading.delete(id);
-      });
-    this.cashLoading.set(id, p);
-    return p;
-  }
-
   /** Crisp recorded coin / money sound for buying and spending actions. */
   buy(forceId?: BuySoundId) {
     if (!forceId && !this.prefs.bells) return;
     const ctx = this.ensureGraph();
     if (!ctx || !this.master) return;
     const id = forceId ?? this.prefs.buySound;
-    const cached = this.cashCache.get(id);
+    const cached = this.sampleCache.get(id);
     if (!cached) {
-      void this.loadCashSample(ctx, id).then(() => {
-        const hit = this.cashCache.get(id);
+      void this.loadSample(ctx, id).then(() => {
+        const hit = this.sampleCache.get(id);
         if (hit && !this.prefs.muted && (forceId || this.prefs.bells)) this.playCashBuffer(ctx, hit.buf, hit.offset);
       });
       return;
@@ -317,7 +615,6 @@ class SoundEngine {
   private playCashBuffer(ctx: AudioContext, buf: AudioBuffer, offset: number) {
     if (!this.master) return;
     const t0 = ctx.currentTime;
-    // Gently fade out any previous coin tail on rapid consecutive buys.
     if (this.activeCash) {
       try {
         this.activeCash.gain.gain.cancelScheduledValues(t0);
@@ -342,36 +639,21 @@ class SoundEngine {
     src.start(t0, offset);
   }
 
-  /** Melodic coin-chime sample when catching a flying Dove or Elite Drone (scales with payout tier). */
+  /** Melodic coin-chime sample when catching a flying Dove or Elite Drone. */
   plate(tier: 'small' | 'mid' | 'big' | 'huge' | 'jackpot' = 'mid') {
     if (!this.prefs.bells) return;
     const ctx = this.ensureGraph();
     if (!ctx || !this.master) return;
     const rate = tier === 'jackpot' ? 1.14 : tier === 'huge' ? 1.09 : tier === 'big' ? 1.04 : 0.98;
     const vol = tier === 'jackpot' || tier === 'huge' ? 0.56 : 0.44;
-    const play = (buf: AudioBuffer, offset: number) => {
-      if (!this.master) return;
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.playbackRate.value = rate;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(vol, ctx.currentTime);
-      src.connect(g);
-      g.connect(this.master);
-      src.start(ctx.currentTime, offset);
-      if (tier === 'jackpot' || tier === 'huge') {
-        this.churchBell(783.99, 0.14, 1.3, 0.1);
-        this.churchBell(1046.5, 0.28, 1.5, 0.11);
-      }
-    };
-    const cached = this.cashCache.get('chime');
-    if (cached) {
-      play(cached.buf, cached.offset);
-    } else {
-      void this.loadCashSample(ctx, 'chime').then(() => {
-        const hit = this.cashCache.get('chime');
-        if (hit && this.prefs.bells && !this.prefs.muted) play(hit.buf, hit.offset);
+    if (!this.playSample('chime', { gain: vol, rate })) {
+      void this.loadSample(ctx, 'chime').then(() => {
+        if (this.prefs.bells && !this.prefs.muted) this.playSample('chime', { gain: vol, rate });
       });
+    }
+    if (tier === 'jackpot' || tier === 'huge') {
+      this.churchBell(783.99, 0.14, 1.3, 0.1);
+      this.churchBell(1046.5, 0.28, 1.5, 0.11);
     }
   }
 
@@ -383,7 +665,22 @@ class SoundEngine {
     this.churchBell(783.99, 0.18, 1.0, 0.14);
   }
 
-  /** Realistic brief lapel-mic ring + low thump when tapping during Hot Mic. */
+  /** Ascending harmonic chime when Fervor combo tiers up (x1.5, x2, x3). */
+  fervorUp(mult: number) {
+    if (!this.prefs.bells) return;
+    if (mult >= 3) {
+      this.churchBell(783.99, 0, 0.55, 0.095);
+      this.churchBell(1046.5, 0.06, 0.7, 0.105);
+      this.churchBell(1318.5, 0.12, 0.85, 0.095);
+    } else if (mult >= 2) {
+      this.churchBell(659.25, 0, 0.5, 0.08);
+      this.churchBell(987.77, 0.07, 0.65, 0.085);
+    } else {
+      this.churchBell(587.33, 0, 0.45, 0.065);
+    }
+  }
+
+  /** Realistic brief lapel-mic ring when tapping during Hot Mic or breaking Live TV standby. */
   hotmic() {
     if (!this.prefs.bells) return;
     const ctx = this.ensureGraph();
@@ -393,7 +690,7 @@ class SoundEngine {
     const g = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(1680, t0);
-    osc.frequency.linearRampToValueAtTime(1820, t0 + 0.24);
+    osc.frequency.linearRampToValueAtTime(1840, t0 + 0.24);
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.linearRampToValueAtTime(0.055, t0 + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
@@ -402,6 +699,80 @@ class SoundEngine {
     g.connect(this.wet);
     osc.start(t0);
     osc.stop(t0 + 0.28);
+  }
+
+  /** Sharp ringing audio cue announcing a Mic Feedback event (tap once to smack it!). */
+  micFeedbackStart() {
+    if (!this.prefs.bells) return;
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry || !this.wet) return;
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2180, t0);
+    osc.frequency.exponentialRampToValueAtTime(2480, t0 + 0.35);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.048, t0 + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
+    osc.connect(g);
+    g.connect(this.dry);
+    g.connect(this.wet);
+    osc.start(t0);
+    osc.stop(t0 + 0.45);
+  }
+
+  /** Crisp damped mic thump + relief bell when smacking Mic Feedback cleanly! */
+  micSmack() {
+    if (!this.prefs.bells) return;
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry) return;
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(185, t0);
+    osc.frequency.exponentialRampToValueAtTime(48, t0 + 0.08);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.24, t0 + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+    osc.connect(g);
+    g.connect(this.dry);
+    osc.start(t0);
+    osc.stop(t0 + 0.13);
+    this.churchBell(783.99, 0.08, 0.7, 0.09);
+  }
+
+  /** Short crowd burst when a Standing Ovation starts or succeeds! */
+  ovationCheer(tier = 1) {
+    if (this.prefs.crowd) {
+      const clip: SampleId = tier >= 2 ? 'clapArena' : 'clapSmall';
+      this.playSample(clip, { gain: 0.42, maxDur: 2.3, fadeOut: 0.65, wet: 0.18, trackAsSting: true }, true);
+    }
+    if (this.prefs.bells) {
+      this.churchBell(659.25, 0, 0.6, 0.08);
+      this.churchBell(1046.5, 0.1, 0.85, 0.095);
+    }
+  }
+
+  /** Broadcast studio cue: red standby pip -> crisp green ON AIR chime. */
+  onAirCue(live: boolean) {
+    if (!this.prefs.bells) return;
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry) return;
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(live ? 1046.5 : 523.25, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(live ? 0.11 : 0.065, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + (live ? 0.32 : 0.14));
+    osc.connect(g);
+    g.connect(this.dry);
+    osc.start(t0);
+    osc.stop(t0 + (live ? 0.35 : 0.16));
+    if (live) this.churchBell(1318.5, 0.05, 0.65, 0.09);
   }
 
   /** Heavy muted bronze thud when interrupting a Moment of Silence. */
@@ -417,7 +788,6 @@ class SoundEngine {
     this.churchBell(659.25, 0.22, 1.6, 0.11);
   }
 
-  /** Play a bright angelic choir/harp shimmer note (crisp upper brightness, clearly distinct from dark organ). */
   private angelNote(freq: number, startOffset: number, dur: number, vol: number) {
     const ctx = this.ensureGraph();
     if (!ctx || !this.dry || !this.wet) return;
@@ -430,7 +800,6 @@ class SoundEngine {
     bus.connect(this.dry);
     bus.connect(this.wet);
 
-    // Pair of gently detuned bright triangle + sine voices for a soaring choir-brass sheen
     for (const [type, mult, detune, gain] of [
       ['triangle', 1, -4, 0.45],
       ['triangle', 1, 4, 0.45],
@@ -449,32 +818,35 @@ class SoundEngine {
     }
   }
 
-  /** Play a full pipe-organ chord at a given offset. */
   private chord(notes: number[], offset: number, dur: number, vol: number, tier: number, dark: boolean) {
     for (const f of notes) this.pipeNote(f, offset, dur, vol, tier, dark);
   }
 
-  /** Play an upbeat rising radiant praise chord (organ + angelic sheen). */
   private praiseChord(notes: number[], offset: number, dur: number, vol: number, tier: number) {
     notes.forEach((f, i) => {
-      // Tiny upward roll (18ms per voice) makes praise feel buoyant and majestic instead of heavy block chords.
       const stagger = offset + i * 0.018;
       this.pipeNote(f, stagger, dur, vol, tier, false);
       if (i >= notes.length - 2) this.angelNote(f, stagger, dur * 0.95, vol * 0.55);
     });
   }
 
-  /** Uplifting grand high-octave 4-chord cathedral fanfare + sparkling carillon peal for a Soul Boom. */
-  boom() {
+  /** Uplifting grand cathedral fanfare + real cheering crowd burst for a Soul Boom. */
+  boom(tier = 2) {
     if (this.prefs.organ) {
-      // Buoyant, soaring ALL-MAJOR gospel fanfare: C5 -> F5 -> G5 -> GRAND C6!
-      this.praiseChord([261.63, 523.25, 659.25, 783.99], 0.0, 0.55, 0.072, 3);
-      this.praiseChord([349.23, 523.25, 698.46, 880.0], 0.36, 0.55, 0.076, 3);
-      this.praiseChord([392.0, 587.33, 783.99, 987.77], 0.72, 0.58, 0.08, 3);
-      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 1.12, 2.0, 0.09, 4);
+      const played = this.playSample('brassTriumph', { gain: 0.42, maxDur: 3.1, fadeOut: 0.7, wet: 0.22, trackAsSting: true });
+      if (!played) {
+        this.praiseChord([261.63, 523.25, 659.25, 783.99], 0.0, 0.55, 0.072, 3);
+        this.praiseChord([349.23, 523.25, 698.46, 880.0], 0.36, 0.55, 0.076, 3);
+        this.praiseChord([392.0, 587.33, 783.99, 987.77], 0.72, 0.58, 0.08, 3);
+      }
+      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], played ? 0.55 : 1.12, 1.9, 0.078, 4);
+    }
+    if (this.prefs.crowd) {
+      const clip: SampleId = tier >= 2 ? 'clapArena' : 'clapSmall';
+      this.playSample(clip, { delay: 0.2, gain: 0.42, maxDur: 3.0, fadeOut: 0.8, wet: 0.16, trackAsSting: true }, true);
     }
     if (this.prefs.bells) {
-      [783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => this.churchBell(f, 1.12 + i * 0.14, 1.5, 0.095));
+      [783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => this.churchBell(f, 0.95 + i * 0.14, 1.5, 0.09));
     }
   }
 
@@ -487,7 +859,6 @@ class SoundEngine {
   /** Ominous 3-chord gothic cathedral progression + deep bells for scandals & exodus. */
   scandal() {
     if (this.prefs.organ) {
-      // Dark cathedral drama: Dm -> E°7 tension -> heavy Dm
       this.chord([73.42, 146.83, 174.61, 220.0], 0.0, 0.92, 0.09, 2, true);
       this.chord([82.41, 155.56, 207.65, 246.94], 0.82, 0.95, 0.09, 2, true);
       this.chord([73.42, 146.83, 174.61, 220.0, 293.66], 1.68, 1.65, 0.095, 3, true);
@@ -499,49 +870,33 @@ class SoundEngine {
     }
   }
 
-  /** Radiant high-octave 3-chord sunlit hymn progression + bright sanctuary chimes for blessings. */
+  /** Radiant sunlit progression + bright chimes for blessings and milestones. */
   blessing() {
     if (this.prefs.organ) {
-      // Sunlit rising ALL-MAJOR praise cadence: F5 -> G5 -> soaring C6
-      this.praiseChord([349.23, 523.25, 698.46, 880.0], 0.0, 0.56, 0.065, 2);
-      this.praiseChord([392.0, 587.33, 783.99, 987.77], 0.4, 0.58, 0.07, 2);
-      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 0.84, 1.85, 0.08, 3);
+      const played = this.playSample('choirShine', { gain: 0.36, maxDur: 2.8, fadeOut: 0.7, wet: 0.2, trackAsSting: true });
+      this.praiseChord([349.23, 523.25, 698.46, 880.0], 0.0, 0.56, played ? 0.045 : 0.065, 2);
+      this.praiseChord([392.0, 587.33, 783.99, 987.77], 0.4, 0.58, played ? 0.05 : 0.07, 2);
+      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 0.84, 1.75, 0.072, 3);
     }
     if (this.prefs.bells) {
       [783.99, 1046.5, 1318.5].forEach((f, i) => this.churchBell(f, 0.84 + i * 0.16, 1.4, 0.085));
     }
   }
 
-  /** Joyful venue ribbon-cutting fanfare + warm sanctuary applause swell. */
-  ribbonCut() {
-    this.blessing();
-    if (!this.prefs.bells) return;
-    const ctx = this.ensureGraph();
-    if (!ctx || !this.master) return;
-    // Soft bandpass-filtered crowd cheer / applause swell (~1.4s)
-    const dur = 1.45;
-    const len = Math.floor(ctx.sampleRate * dur);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const ch = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < len; i++) {
-      const w = Math.random() * 2 - 1;
-      last = (last + 0.06 * w) / 1.06;
-      const env = Math.sin(Math.min(1, i / (len * 0.22)) * (Math.PI / 2)) * Math.pow(1 - i / len, 1.3);
-      ch[i] = last * env * 2.8;
+  /** Joyful venue ribbon-cutting fanfare + real venue-scaled crowd applause! */
+  ribbonCut(tier = 1) {
+    if (this.prefs.organ) {
+      const played = this.playSample('fanfareHorns', { gain: 0.45, maxDur: 3.1, fadeOut: 0.55, wet: 0.22, trackAsSting: true });
+      if (!played) this.blessing();
+      else this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 0.85, 1.8, 0.072, Math.min(4, tier + 1));
     }
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 1350;
-    bp.Q.value = 0.85;
-    const g = ctx.createGain();
-    g.gain.value = 0.22;
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(this.master);
-    src.start(ctx.currentTime + 0.12);
+    if (this.prefs.crowd) {
+      const clip: SampleId = tier >= 2 ? 'clapArena' : 'clapSmall';
+      this.playSample(clip, { delay: 0.22, gain: 0.46, maxDur: 3.6, fadeOut: 0.9, wet: 0.18, trackAsSting: true }, true);
+    }
+    if (this.prefs.bells) {
+      [783.99, 1046.5, 1318.5].forEach((f, i) => this.churchBell(f, 0.9 + i * 0.14, 1.35, 0.085));
+    }
   }
 
   /** Gentle sanctuary handbell for a new Pastor's Inbox letter. */
@@ -562,59 +917,147 @@ class SoundEngine {
   }
 
   /**
-   * Churchy Sunday Reveal organ (unmistakable contrast between good vs. bad sermons):
-   * - Good sermons (Hit / Fine) -> upbeat, soaring, high-octave ALL-MAJOR fanfare + angelic sheen + sparkling bells!
-   * - Bad sermons (Flop) -> slow, heavy, low-octave D-minor Gothic lament + deep funeral bell toll!
-   * - Stolen Hit -> bright praise starts, then gets hijacked by a sinister tritone toll!
+   * Sermon Reveal audio: combines per-tone musical stingers + real venue-scaled crowd reactions!
+   * - HIT: Distinct musical stinger per tone (Sincere choir, Fire triumphant brass, Prosperity fanfare+coins,
+   *        Hip guitar riff) + venue-scaled cheering crowd (small room clap -> arena roar).
+   * - FINE: Warm 3-chord sanctuary lift + polite applause (or a single awkward clap in the Strip Mall!).
+   * - FLOP: Rotates between comedic & dark reveals — awkward throat-clear + crickets, sad trombone + cough,
+   *        or heavy gothic lament + single lonely clap!
+   * - STOLEN HIT: Starts the celebratory cheer, then a vinyl record scratch cuts the crowd dead into a sinister toll!
    */
-  organ(tier: number, quality: Quality, _tone: Tone = 'sincere', stolen = false) {
-    if (!this.prefs.organ) return;
+  organ(tier: number, quality: Quality, tone: Tone = 'sincere', stolen = false) {
+    if (!this.prefs.organ && !this.prefs.crowd) return;
+    this.stopStings();
     const t = Math.max(0, Math.min(4, Math.floor(tier)));
 
     if (quality === 'flop') {
-      // Bad sermon (Flop): slow, heavy 4-chord descending gothic lament (Dm -> C -> Bb -> dark A) + funeral bells
-      this.chord([73.42, 146.83, 220.0, 293.66, 349.23], 0.0, 0.8, 0.08, t, true);
-      this.chord([65.41, 130.81, 196.0, 261.63, 329.63], 0.7, 0.8, 0.078, t, true);
-      this.chord([58.27, 116.54, 174.61, 233.08, 293.66], 1.4, 0.82, 0.08, t, true);
-      this.chord([55.0, 110.0, 164.81, 220.0, 261.63], 2.12, 1.85, 0.09, t, true);
+      const variant = this.flopVariant++ % 3;
+      if (variant === 0 && this.prefs.crowd) {
+        // Comedy gold: awkward throat-clear + spaced night crickets over a faint hollow organ hum
+        const playedCough = this.playSample('cough', { delay: 0.14, gain: 0.58, wet: 0.28, trackAsSting: true });
+        this.playSample('cricket', { delay: 0.78, gain: 0.34, maxDur: 0.6, fadeOut: 0.15, wet: 0.15, trackAsSting: true });
+        this.playSample('cricket', { delay: 1.48, gain: 0.32, maxDur: 0.6, fadeOut: 0.15, wet: 0.15, trackAsSting: true });
+        this.playSample('cricket', { delay: 2.18, gain: 0.28, maxDur: 0.65, fadeOut: 0.2, wet: 0.15, trackAsSting: true });
+        if (this.prefs.organ) {
+          this.chord([73.42, 146.83, 174.61], 0.0, playedCough ? 1.4 : 2.2, 0.05, t, true);
+        }
+        return;
+      }
+
+      if (variant === 1 && (this.prefs.organ || this.prefs.crowd)) {
+        // Sad trombone fail + lonely throat clear + soft dark bell
+        const playedTrom = this.prefs.organ && this.playSample('trombone', { delay: 0.04, gain: 0.44, maxDur: 2.2, fadeOut: 0.35, wet: 0.22, trackAsSting: true });
+        if (this.prefs.crowd) {
+          this.playSample('cough', { delay: 1.55, gain: 0.5, wet: 0.25, trackAsSting: true });
+        }
+        if (this.prefs.organ && !playedTrom) {
+          this.chord([73.42, 146.83, 174.61, 220.0], 0.0, 1.1, 0.08, t, true);
+          this.chord([55.0, 110.0, 164.81, 220.0], 1.0, 1.6, 0.085, t, true);
+        }
+        if (this.prefs.bells) this.churchBell(110.0, 1.85, 1.9, 0.14, true);
+        return;
+      }
+
+      // Classic heavy gothic minor organ lament + single awkward slow clap
+      if (this.prefs.organ) {
+        this.chord([73.42, 146.83, 220.0, 293.66, 349.23], 0.0, 0.72, 0.075, t, true);
+        this.chord([65.41, 130.81, 196.0, 261.63, 329.63], 0.62, 0.72, 0.072, t, true);
+        this.chord([58.27, 116.54, 174.61, 233.08, 293.66], 1.24, 0.75, 0.075, t, true);
+        this.chord([55.0, 110.0, 164.81, 220.0, 261.63], 1.9, 1.65, 0.085, t, true);
+      }
+      if (this.prefs.crowd) {
+        this.playSample('clapOne', { delay: 1.45, gain: 0.48, maxDur: 1.9, fadeOut: 0.35, wet: 0.26, trackAsSting: true });
+      }
       if (this.prefs.bells) {
-        this.churchBell(146.83, 0.04, 1.6, 0.16, true);
-        this.churchBell(110.0, 2.15, 2.3, 0.2, true);
+        this.churchBell(146.83, 0.04, 1.4, 0.14, true);
+        this.churchBell(110.0, 1.95, 2.0, 0.18, true);
       }
       return;
     }
 
     if (quality === 'hit') {
-      // Grand Good Sermon (HIT!): upbeat rising 4-chord ALL-MAJOR "Hallelujah!" fanfare (C5 -> F5 -> G5 -> GRAND C6!)
-      this.praiseChord([261.63, 523.25, 659.25, 783.99], 0.0, 0.52, 0.068, t);
-      this.praiseChord([349.23, 523.25, 698.46, 880.0], 0.36, 0.52, 0.072, t);
-      this.praiseChord([392.0, 587.33, 783.99, 987.77], 0.72, 0.56, 0.076, t);
-      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 1.12, 2.05, 0.088, Math.min(4, t + 1));
-      if (this.prefs.bells) {
-        this.churchBell(783.99, 1.14, 1.45, 0.095);
-        this.churchBell(1046.5, 1.3, 1.55, 0.095);
-        this.churchBell(1318.5, 1.46, 1.65, 0.095);
-        this.churchBell(1567.98, 1.64, 1.75, 0.085);
+      // Per-tone musical personality!
+      if (this.prefs.organ) {
+        if (tone === 'sincere') {
+          // Warm swelling choir + glowing high-octave sanctuary chord
+          this.playSample('choirShine', { gain: 0.44, maxDur: 3.4, fadeOut: 0.75, wet: 0.24, trackAsSting: true });
+          this.praiseChord([261.63, 523.25, 659.25, 783.99], 0.0, 0.65, 0.055, t);
+          this.praiseChord([349.23, 523.25, 698.46, 880.0], 0.48, 0.65, 0.058, t);
+          this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 0.98, 2.0, 0.072, Math.min(4, t + 1));
+        } else if (tone === 'fear') {
+          // Fire & brimstone: thunderous triumphant brass horns + powerhouse gospel organ hit
+          const played = this.playSample('brassTriumph', { gain: 0.48, maxDur: 3.3, fadeOut: 0.65, wet: 0.22, trackAsSting: true });
+          this.praiseChord([130.81, 261.63, 523.25, 659.25, 783.99], 0.0, 0.6, played ? 0.055 : 0.075, Math.min(4, t + 1));
+          this.praiseChord([130.81, 261.63, 523.25, 659.25, 783.99, 1046.5], 0.85, 2.0, 0.078, Math.min(4, t + 1));
+        } else if (tone === 'grift') {
+          // Prosperity / Love Gift: flashy broadcast horns + golden coin shimmer!
+          const played = this.playSample('fanfareHorns', { gain: 0.48, maxDur: 3.0, fadeOut: 0.55, wet: 0.2, trackAsSting: true });
+          if (this.prefs.bells) this.playSample('chime', { delay: 0.35, gain: 0.42, rate: 1.08, trackAsSting: true });
+          if (!played) {
+            this.praiseChord([261.63, 523.25, 659.25, 783.99], 0.0, 0.5, 0.068, t);
+            this.praiseChord([392.0, 587.33, 783.99, 987.77], 0.42, 0.52, 0.072, t);
+          }
+          this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 0.9, 1.85, 0.072, Math.min(4, t + 1));
+        } else {
+          // Spectacle ('show') or Off-the-Cuff ('wild'): punchy guitar riff + upbeat contemporary organ lift
+          const played = this.playSample('guitarRiff', { gain: 0.52, wet: 0.16, trackAsSting: true });
+          this.praiseChord([261.63, 523.25, 659.25, 783.99], played ? 0.45 : 0.0, 0.55, 0.058, t);
+          this.praiseChord([392.0, 587.33, 783.99, 987.77], played ? 0.85 : 0.4, 0.55, 0.062, t);
+          this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], played ? 1.25 : 0.85, 1.75, 0.07, Math.min(4, t + 1));
+        }
+      }
+
+      // Venue-scaled cheering crowd reaction!
+      if (this.prefs.crowd) {
+        const clip: SampleId = t >= 2 ? 'clapArena' : 'clapSmall';
+        const gain = t === 0 ? 0.36 : t === 1 ? 0.42 : t === 2 ? 0.44 : 0.5;
+        this.playSample(
+          clip,
+          { delay: 0.24, gain, maxDur: stolen ? 1.0 : 3.6, fadeOut: stolen ? 0.12 : 0.95, wet: 0.16, trackAsSting: true },
+          true,
+        );
+      }
+
+      if (this.prefs.bells && !stolen) {
+        this.churchBell(783.99, 1.05, 1.4, 0.085);
+        this.churchBell(1046.5, 1.22, 1.5, 0.085);
+        this.churchBell(1318.5, 1.38, 1.6, 0.08);
       }
     } else {
-      // Good Sermon (Fine): bright, buoyant 3-chord ALL-MAJOR sanctuary progression (C5 -> F5 -> radiant C6)
-      this.praiseChord([261.63, 523.25, 659.25, 783.99], 0.0, 0.52, 0.064, t);
-      this.praiseChord([349.23, 523.25, 698.46, 880.0], 0.4, 0.55, 0.068, t);
-      this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 0.84, 1.75, 0.078, t);
+      // FINE Sermon: warm 3-chord cadence + modest applause (solo clap in Strip Mall, small group above)
+      if (this.prefs.organ) {
+        this.praiseChord([261.63, 523.25, 659.25, 783.99], 0.0, 0.48, 0.058, t);
+        this.praiseChord([349.23, 523.25, 698.46, 880.0], 0.36, 0.5, 0.062, t);
+        this.praiseChord([261.63, 523.25, 659.25, 783.99, 1046.5], 0.76, 1.55, 0.07, t);
+      }
+      if (this.prefs.crowd) {
+        if (t === 0) {
+          this.playSample('clapOne', { delay: 0.32, gain: 0.42, maxDur: 1.9, fadeOut: 0.4, wet: 0.2, trackAsSting: true }, true);
+        } else {
+          this.playSample('clapSmall', { delay: 0.3, gain: 0.3, maxDur: 2.2, fadeOut: 0.7, wet: 0.18, trackAsSting: true }, true);
+        }
+      }
       if (this.prefs.bells) {
-        this.churchBell(1046.5, 0.86, 1.45, 0.08);
-        this.churchBell(1318.5, 1.04, 1.55, 0.075);
+        this.churchBell(1046.5, 0.78, 1.3, 0.075);
       }
     }
 
-    // Adversary steals a hit: sinister low tritone bell crashes in right after the praise!
+    // Adversary steals a Hit: vinyl record scratch kills the cheering dead, followed by sinister tritone toll!
     if (stolen) {
-      this.chord([73.42, 110.0, 155.56, 220.0], 1.85, 1.6, 0.095, t, true);
-      if (this.prefs.bells) this.churchBell(138.59, 1.9, 2.2, 0.2, true);
+      this.cutCheers(0.95);
+      if (this.prefs.crowd || this.prefs.bells) {
+        this.playSample('scratch', { delay: 0.96, gain: 0.56, trackAsSting: true });
+      }
+      if (this.prefs.organ) {
+        this.chord([73.42, 110.0, 155.56, 220.0], 1.28, 1.65, 0.092, t, true);
+      }
+      if (this.prefs.bells) {
+        this.churchBell(138.59, 1.32, 2.2, 0.2, true);
+      }
     }
   }
 
-  /** Urgent bronze warning toll when a loss countdown begins (foreclosure, takeover, empty room). */
+  /** Urgent bronze warning toll when a loss countdown begins. */
   warning() {
     if (!this.prefs.bells) return;
     this.churchBell(196.0, 0, 1.1, 0.15, true);
@@ -622,10 +1065,10 @@ class SoundEngine {
     this.churchBell(146.83, 0.72, 1.6, 0.18, true);
   }
 
-  /** Solemn 4-chord Requiem funeral march + tolling cathedral bells for an early Game Over. */
+  /** Solemn Requiem funeral march + tolling cathedral bells for an early Game Over. */
   gameOver() {
+    this.stopStings();
     if (this.prefs.organ) {
-      // Slow Requiem cadence: Dm -> Bb -> Gm -> A7 -> deep Dm
       this.chord([73.42, 146.83, 174.61, 220.0], 0.0, 1.05, 0.088, 4, true);
       this.chord([58.27, 116.54, 174.61, 233.08], 0.92, 1.05, 0.085, 4, true);
       this.chord([98.0, 146.83, 196.0, 233.08], 1.84, 1.05, 0.085, 4, true);
@@ -639,7 +1082,7 @@ class SoundEngine {
     }
   }
 
-  /** Play a quick preview chord when adjusting volume in the settings popover. */
+  /** Play a quick preview chime when adjusting volume in the settings popover. */
   preview() {
     this.churchBell(523.25, 0, 0.9, 0.11);
   }

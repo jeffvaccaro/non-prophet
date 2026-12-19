@@ -188,7 +188,8 @@
               <svg viewBox="0 0 60 60" class="seal">
                 <circle cx="30" cy="30" r="22" fill="none" stroke="#8a6d1f" stroke-width="2" />
                 <circle cx="30" cy="30" r="16" fill="none" stroke="#8a6d1f" stroke-width="1" />
-                <path d="M30 20 v20 M22 27 h16" stroke="#8a6d1f" stroke-width="2.5" stroke-linecap="round" />
+                <polygon points="30,14 32.4,25.6 41.3,18.7 34.4,27.6 46,30 34.4,32.4 41.3,41.3 32.4,34.4 30,46 27.6,34.4 18.7,41.3 25.6,32.4 14,30 25.6,27.6 18.7,18.7 27.6,25.6" fill="#e3b341" stroke="#8a6d1f" stroke-width="0.7" stroke-linejoin="round" />
+                <circle cx="30" cy="30" r="2.6" fill="#fff3c4" />
               </svg>
             {/if}
             {#if m.stolen}

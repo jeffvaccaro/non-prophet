@@ -579,6 +579,7 @@ class Game {
   hype = $state(0);
   private lastTapPerf = 0;
   private botStreakSecs = 0;
+  private onAirCued = false;
   private wasBooming = false;
   private recentTapTimes: number[] = [];
 
@@ -1080,7 +1081,7 @@ class Game {
     this.checkUnlocks();
     this.checkChapter();
     sound.buy();
-    sound.ribbonCut();
+    sound.ribbonCut(this.s.buildingTier);
     native.success();
     this.post(`🏛️ Ribbon cutting! ${this.s.churchName} moved up to ${next.name}. ${next.blurb}`);
   }
@@ -1190,7 +1191,7 @@ class Game {
     s.pulpitEvent = null;
     this.boomBeatPb = false;
     this.wasBooming = true;
-    sound.boom();
+    sound.boom(s.buildingTier);
     native.boom();
     this.post(text + ` Every preach counts ${BOOM_MULT}× for the next ${this.boomDuration} seconds.`);
   }
@@ -1207,6 +1208,12 @@ class Game {
           `🏆 New Soul Boom PB! ${s.boomTaps} preaches (${(s.boomTaps / this.boomDuration).toFixed(1)}/s) · +${Math.round(s.boomSouls).toLocaleString()} souls.`
         );
       }
+    }
+
+    // Live Broadcast Cue: chime the exact instant the tally light turns green!
+    if (s.pulpitEvent?.kind === 'onair' && !this.onAirCued && s.pulpitEvent.readyAt && s.ageSeconds >= s.pulpitEvent.readyAt) {
+      this.onAirCued = true;
+      sound.onAirCue(true);
     }
 
     // Pulpit Moments (5 varied events: Hot Mic, Silence, Standing Ovation, Mic Feedback, Live Broadcast Cue)
@@ -1229,7 +1236,7 @@ class Game {
         if (hits >= 5) {
           s.pulpitWins++;
           s.oratory = clamp(s.oratory + 1.2 * Math.max(0.2, 1 - s.oratory / 115), 0, 100);
-          sound.blessing();
+          sound.ovationCheer(s.buildingTier);
           this.post(`🔥 Electric standing ovation! ${hits} preaches rode the wave (+Charisma).`);
         }
       } else if (ev.kind === 'feedback' && !ev.broken) {
@@ -1289,11 +1296,11 @@ class Game {
     } else if (kind === 'ovation') {
       const duration = 5.5;
       s.pulpitEvent = { kind, until: s.ageSeconds + duration * spd, duration, text: pick(OVATIONS), broken: false, hits: 0 };
-      sound.swoop(true);
+      sound.ovationCheer(s.buildingTier);
     } else if (kind === 'feedback') {
       const duration = 5.0;
       s.pulpitEvent = { kind, until: s.ageSeconds + duration * spd, duration, text: pick(FEEDBACKS), broken: false };
-      sound.warning();
+      sound.micFeedbackStart();
     } else {
       // Live Broadcast Cue: 2.2s red wait, then 3.5s green ON AIR smash window!
       const waitSec = 2.2;
@@ -1308,7 +1315,8 @@ class Game {
         broken: false,
         hits: 0,
       };
-      sound.inbox();
+      this.onAirCued = false;
+      sound.onAirCue(false);
     }
     // Wide, truly unpredictable spacing (95–240 game-seconds) so moments stay surprising!
     s.nextPulpitEventAt = s.ageSeconds + 95 + Math.random() * 145;
@@ -1529,7 +1537,7 @@ class Game {
         const tip = Math.max(this.stats.gross * 22, 60);
         this.apply({ faith: 8, cash: tip });
         s.oratory = clamp(s.oratory + 1.4 * Math.max(0.2, 1 - s.oratory / 115), 0, 100);
-        sound.plate('big');
+        sound.micSmack();
         native.success();
         this.post(`🎸 Smooth recovery! The room laughed and cheered (+8 faith · +${Math.round(tip).toLocaleString()}).`);
         return { souls: this.stats.soulsPerTap * 12, cash: tip };
@@ -1551,7 +1559,9 @@ class Game {
       }
     }
 
+    const prevHypeMult = this.hypeMult;
     this.hype = clamp(this.hype + 5.2, 0, 100);
+    if (this.hypeMult > prevHypeMult) sound.fervorUp(this.hypeMult);
     if (this.hypeMult > s.peakHypeMult) s.peakHypeMult = this.hypeMult;
 
     s.taps++;
@@ -1877,6 +1887,7 @@ class Game {
   }
 
   closeModal() {
+    if (this.s.modal?.kind === 'reveal') sound.stopStings();
     this.s.modal = null;
   }
 
@@ -2275,7 +2286,7 @@ class Game {
       s.boomTaps = 0;
       s.boomSouls = 0;
       this.wasBooming = true;
-      sound.boom();
+      sound.boom(s.buildingTier);
       native.boom();
       notes.push(`${r.miniBoomSecs}s Mini Soul Boom!`);
     }

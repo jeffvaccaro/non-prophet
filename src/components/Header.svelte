@@ -10,7 +10,9 @@
   let volume = $state(Math.round(sound.prefs.volume * 100));
   let sfxClicks = $state(sound.prefs.clicks);
   let sfxOrgan = $state(sound.prefs.organ);
+  let sfxCrowd = $state(sound.prefs.crowd);
   let sfxBells = $state(sound.prefs.bells);
+  let sfxAmbience = $state(sound.prefs.ambience);
   let buySound = $state<BuySoundId>(sound.prefs.buySound);
   let backupMsg = $state('');
   let importOpen = $state(false);
@@ -56,7 +58,7 @@
   }
 
   function syncAudio() {
-    sound.setPrefs({ muted, volume: volume / 100, clicks: sfxClicks, organ: sfxOrgan, bells: sfxBells, buySound });
+    sound.setPrefs({ muted, volume: volume / 100, clicks: sfxClicks, organ: sfxOrgan, crowd: sfxCrowd, bells: sfxBells, ambience: sfxAmbience, buySound });
   }
   function pickBuySound(id: BuySoundId) {
     buySound = id;
@@ -135,11 +137,19 @@
             </label>
             <label class="ap-chk">
               <input type="checkbox" bind:checked={sfxOrgan} onchange={syncAudio} />
-              <span>Organ &amp; sermons</span>
+              <span>Organ &amp; sermon stingers</span>
+            </label>
+            <label class="ap-chk">
+              <input type="checkbox" bind:checked={sfxCrowd} onchange={syncAudio} />
+              <span>Crowd cheers, coughs &amp; crickets</span>
             </label>
             <label class="ap-chk">
               <input type="checkbox" bind:checked={sfxBells} onchange={syncAudio} />
-              <span>Bells, register &amp; events</span>
+              <span>Bells, coins &amp; pulpit cues</span>
+            </label>
+            <label class="ap-chk">
+              <input type="checkbox" bind:checked={sfxAmbience} onchange={syncAudio} />
+              <span>Venue ambience (subtle room hum)</span>
             </label>
             <label class="ap-chk">
               <input type="checkbox" bind:checked={sfxClicks} onchange={syncAudio} />
