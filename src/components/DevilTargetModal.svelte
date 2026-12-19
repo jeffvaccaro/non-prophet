@@ -3,7 +3,7 @@
   import { devil } from '../game/devil.svelte';
   import { archetypeMeta, FALLBACK_MARKS, targetFromBoardRow, type DevilTarget } from '../game/devilContent';
   import { whole } from '../game/format';
-  import { fetchLeaderboard } from '../game/leaderboard';
+  import { fetchLeaderboard, getRaidCooldownLeft } from '../game/leaderboard';
   import { ui } from '../game/ui.svelte';
 
   let marks = $state<DevilTarget[]>([]);
@@ -73,16 +73,16 @@
       <div class="kicker">🔱 The Other Side · Play as the Adversary</div>
       <h2>Choose Your Mark.</h2>
       <p class="intro">
-        Put on the very good suit and lean on their fence. You have <b>10 years</b> to push their
-        <b>Temptation</b> or <b>Heat</b> to 100% — or siphon as many of their souls as you can before they retire.
+        Put on the very good suit and lean on their fence. You have a <b>2:00 timed heist</b> to push their
+        <b>Temptation</b> or <b>Heat</b> to 100% — or claim <b>25%+</b> of their souls to <b>🔱 Haunt their church on the Leaderboard for 24h!</b>
         <i>(Your main Pastor save stays paused and untouched.)</i>
       </p>
 
       {#if devil.s.target && !devil.s.ended}
         <div class="resume-bar">
           <div>
-            <b>Active Contract:</b> {devil.s.target.name} ({devil.s.target.church})<br />
-            <small>Year {Math.floor(devil.stats.year)} / 10 · {whole(devil.s.soulsClaimed)} souls claimed</small>
+            <b>Active Heist:</b> {devil.s.target.name} ({devil.s.target.church})<br />
+            <small>⏱ {Math.floor(devil.stats.timeLeft / 60)}:{String(Math.floor(devil.stats.timeLeft % 60)).padStart(2, '0')} left · {whole(devil.s.soulsClaimed)} souls claimed</small>
           </div>
           <button class="primary" onclick={resumeCurrent}>Resume</button>
         </div>
@@ -90,7 +90,7 @@
 
       <div class="subhead">
         <span>{remote ? '🌐 Live Leaderboard Marks' : '🏛️ Available Marks'}</span>
-        <small>Click a church to open a 10-year contract</small>
+        <small>Pick a church for a 2-minute Devil Heist</small>
       </div>
 
       {#if loading}
@@ -99,12 +99,14 @@
         <div class="mark-list">
           {#each marks as m, i (m.id)}
             {@const arch = archetypeMeta(m.archetype)}
-            <button class="mark-row" class:top={i === 0} onclick={() => pickMark(m)}>
+            {@const cdLeft = m.fromBoard ? getRaidCooldownLeft(m.id) : 0}
+            <button class="mark-row" class:top={i === 0} disabled={cdLeft > 0} onclick={() => pickMark(m)}>
               <div class="m-left">
                 <div class="m-name">
                   {#if i === 0}<span class="crown">👑 #1</span>{/if}
                   <b>{m.name}</b>
                   <span class="arch {m.archetype}">{arch.icon} {arch.label}</span>
+                  {#if cdLeft > 0}<span class="cd-pill">⏳ {Math.ceil(cdLeft / 60)}m</span>{/if}
                 </div>
                 <div class="m-church">{m.church} · <i>{endingName(m.ending)}</i></div>
                 <div class="m-note">{arch.note}</div>
@@ -236,6 +238,18 @@
   }
   .arch.balanced {
     color: #d6c5ae;
+  }
+  .cd-pill {
+    font-size: 0.64rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(180, 40, 40, 0.22);
+    color: #ffb8ad;
+    border: 1px solid rgba(224, 86, 75, 0.4);
+  }
+  .mark-row:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
   .m-church {
     font-size: 0.76rem;

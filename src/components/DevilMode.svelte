@@ -157,7 +157,7 @@
               {game.speed}×
             </button>
           {/if}
-          <span class="d-clock">Yr {Math.min(CONTRACT_YEARS, Math.floor(st.year))}/{CONTRACT_YEARS} · {fmtTime(st.timeLeft)}</span>
+          <span class="d-clock" class:urgent={st.timeLeft <= 20 && !s.ended}>⏱ {fmtTime(st.timeLeft)}</span>
           <button type="button" class="back-btn" onclick={exitToPastor}>← Pastor</button>
         </span>
       </div>
@@ -400,9 +400,12 @@
     <div class="backdrop" role="dialog" aria-modal="true">
       <div class="modal devil-end" class:won={end.won}>
         <div class="kicker">
-          🔱 Devil Contract Complete · Year {Math.max(1, Math.min(CONTRACT_YEARS, Math.ceil(s.ageSeconds / 60)))}
+          🔱 Devil Heist Complete · {fmtTime(s.ageSeconds)} elapsed
         </div>
         <h2>{end.title}</h2>
+        {#if end.won && t?.fromBoard}
+          <div class="haunt-banner">🔱 Haunted <b>{t.church}</b> on the live Leaderboard for 24h!</div>
+        {/if}
         <div class="end-summary">
           <div><b>{whole(s.soulsClaimed)}</b><small>Souls Claimed ({(st.claimedPct * 100).toFixed(1)}%)</small></div>
           <div><b>{s.strikesFired}</b><small>Exodus Strikes</small></div>
@@ -412,7 +415,7 @@
           Mark: <b>{t?.name}</b> of <b>{t?.church}</b>
           {#if s.winReason === 'temptation'} · Broken at 100% Temptation!
           {:else if s.winReason === 'heat'} · Collapsed at 100% Heat!
-          {:else} · 10-Year Contract Expired{/if}
+          {:else} · 2:00 Heist Timer Expired{/if}
         </p>
         <div class="lines">
           {#each end.lines as line}<p>{line}</p>{/each}
@@ -524,6 +527,31 @@
   .d-clock {
     color: var(--gold);
     font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(227, 179, 65, 0.45);
+    background: rgba(24, 10, 12, 0.72);
+  }
+  .d-clock.urgent {
+    color: #fff;
+    border-color: #ff5247;
+    background: rgba(201, 42, 34, 0.75);
+    animation: urgentPulse 0.6s ease-in-out infinite alternate;
+  }
+  @keyframes urgentPulse {
+    from { box-shadow: 0 0 0 rgba(255, 82, 71, 0.2); }
+    to { box-shadow: 0 0 12px rgba(255, 82, 71, 0.85); }
+  }
+  .haunt-banner {
+    margin: 4px 0 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(201, 42, 34, 0.2);
+    border: 1px solid rgba(255, 106, 87, 0.55);
+    color: #ffd5cd;
+    font-size: 0.78rem;
+    text-align: center;
   }
   .back-btn,
   .spd {

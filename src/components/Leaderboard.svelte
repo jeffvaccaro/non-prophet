@@ -5,6 +5,7 @@
   import {
     buildShareText,
     fetchLeaderboard,
+    getRaidCooldownLeft,
     getRoomCode,
     isRemoteLeaderboardConfigured,
     setRoomCode,
@@ -12,6 +13,9 @@
     type BoardPeriod,
     type BoardRow,
   } from '../game/leaderboard';
+  import { devil } from '../game/devil.svelte';
+  import { targetFromBoardRow } from '../game/devilContent';
+  import { ui } from '../game/ui.svelte';
   import { game } from '../game/state.svelte';
 
   const categories: { id: BoardCategory; label: string; metric: string }[] = [
@@ -98,6 +102,13 @@
       }, 1800);
     }
   }
+
+  function raidRow(r: BoardRow) {
+    const target = targetFromBoardRow(r);
+    ui.devilActive = true;
+    devil.startContract(target);
+    window.scrollTo({ top: 0 });
+  }
 </script>
 
 <section class="board">
@@ -177,12 +188,22 @@
               <div class="w-sub">
                 {r.church} · <i class:loss={end?.loss}>{end?.title ?? r.ending}</i> · Yr {r.years}
               </div>
+              {#if r.haunt}
+                <div class="haunt-tag">
+                  🔱 Haunted by <b>{r.haunt.by}</b>{#if r.haunt.pct > 0} · {r.haunt.pct}% siphoned{/if}
+                </div>
+              {/if}
             </div>
             <div class="val">
               <b>{metricValue(r)}</b>
               {#if r.isYou}
                 <button class="share-mini" onclick={() => shareRow(r)}>
                   {copiedId === r.id ? 'Copied!' : 'Share'}
+                </button>
+              {:else if !r.otherSide && cat !== 'devils'}
+                {@const cd = getRaidCooldownLeft(r.id)}
+                <button class="raid-mini" disabled={cd > 0} onclick={() => raidRow(r)} title={cd > 0 ? `Cooldown: ${Math.ceil(cd / 60)}m` : 'Launch 2:00 Devil Heist against this church!'}>
+                  {cd > 0 ? `⏳ ${Math.ceil(cd / 60)}m` : '🔱 Raid'}
                 </button>
               {/if}
             </div>
@@ -381,6 +402,29 @@
     padding: 2px 6px;
     font-size: 0.66rem;
     border-radius: 5px;
+  }
+  .raid-mini {
+    padding: 2px 7px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    border-radius: 5px;
+    border: 1px solid rgba(224, 86, 75, 0.55);
+    background: rgba(180, 40, 40, 0.22);
+    color: #ffb8ad;
+  }
+  .raid-mini:hover:not(:disabled) {
+    background: rgba(201, 42, 34, 0.42);
+    color: #fff;
+  }
+  .haunt-tag {
+    margin-top: 2px;
+    display: inline-block;
+    font-size: 0.65rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(180, 32, 24, 0.24);
+    border: 1px solid rgba(255, 106, 87, 0.42);
+    color: #ffc2b8;
   }
   .empty {
     padding: 18px 8px;

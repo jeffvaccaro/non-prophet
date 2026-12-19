@@ -293,20 +293,35 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
 
 ## What's left / roadmap
 
-Prioritized next steps:
+### Shipped through v3.2 (Dec 19, 2026)
+- **v2.0 (`V2_ROADMAP.md`) — ✅ ALL 5 PHASES SHIPPED:** Dynamic truthful Gatekeeper Final Audit (`deeds` + `composeReckoningLines()`), universal Spiritual Empire tone pass, 5-chapter story progression, 8h/12h offline mobile loop, and Devil Mode dilemmas/orbs/callouts.
+- **v2.1–v2.4 — ✅ MOBILE, FRIENDS, MONETIZATION & CLOUD APK:**
+  - Universal golden Art Deco 8-pointed sunburst star symbology everywhere (`✦` / `🏛️`, custom sunburst app icon, splash screens, favicon, Sunday seal — zero crosses anywhere).
+  - Private Group Leaderboards (`?room=CODE`), portable `NP1:...` Save Backup Export/Import, unified `billing.ts` (Apple 3.1.1 safe: native builds never fall back to Stripe/Preview), `$3.99` All-Access Bundle + Restore Purchases, full pre-mobile code review hardening, and Capacitor 7 Android/iOS packaging with automated GitHub Actions APK builds (`https://github.com/jeffvaccaro/non-prophet/releases/download/android-latest/Non-Prophet-debug.apk`).
+- **v2.5 — ✅ S24 ULTRA PLAYABILITY & ENGAGEMENT:**
+  - 4-finger strumming touch lock (`touch-action: none` + `preventDefault()`) & wide ergonomic Preach/Whisper bars; fixed false-positive anti-bot traps (`≥28/s` sustained 3s); 5 varied Pulpit Events (Hot Mic, Silence, Standing Ovation, Mic Feedback, Live Broadcast Cue); Fervor combo (`×1.0 → ×3.0`); rotating Board Goals (`src/game/goals.ts`); Sermon Crowd Vibe ("Read the Room").
+- **v2.6 — ✅ REAL AUDIO & CROWD REACTIONS:**
+  - Bundled 11 compressed Mixkit SFX clips (`public/audio/`): venue-scaled Hit applause & arena roar, 15s continuous Fine applause, 3 rotating Flop comedy reveals (throat clear + 2 soft distant crickets, sad trombone + cough + tiny chirp, gothic lament + slow clap), vinyl record scratch for Stolen Hits, per-tone Hit stingers (Sincere choir, Fire brass, Prosperity horns+coins, Spectacle guitar), Fervor/Pulpit cues, and Hit/Fine/Flop preview buttons in `🔊`.
+- **v3.0–v3.1 — ✅ LIVING INTERIOR SANCTUARY + 60 FPS CANVAS FX:**
+  - 5 custom-painted interior stages (`public/art/stage0.jpg`–`stage4.jpg`: Strip Mall → Chapel → Sanctuary → Megachurch Arena → Global Mega-Campus Dome).
+  - 60 FPS HTML5 `<canvas>` soft feathered volumetric spotlights, stage mist, dust motes, Preach radial sunburst bloom, and physics spark-particle pyro fountains.
+  - Growing seating rows (folding chairs → wooden pews → plush arena benches + balcony crowd) with backlit golden rim-lit audience silhouettes & animated gesturing leader.
+  - 3 indoor swooping fly-bys (`dove`, `drone`, `cam`) with 3 color-coded reward types: **Cash** (`$`), **PR Heat-Drop + Cash** (`🧊 −9..−20 Heat`), and **Revival Souls Surge + Cash** (`✦`).
+- **v3.2 — ✅ TIMED 2:00 DEVIL HEIST + LIVE LEADERBOARD HAUNTS:**
+  - Shortened & rebalanced Devil Mode into an electric **2:00 timed arcade heist** (`CONTRACT_SECONDS = 120`, pulsing urgent countdown under `0:20`).
+  - Added Supabase `public.devil_raids` table (RLS enabled, 0 security lints) + 1-hour per-target anti-grief cooldown.
+  - Winning a heist stamps **`🔱 Haunted by [You]`** on the target's live Leaderboard entry for 24h, adds a 1-tap **`🔱 Raid`** button on other players' Leaderboard rows, and shows a playful incoming raid-back alert when a friend haunts your church.
 
-1. **v2.0 Overhaul (`V2_ROADMAP.md`) — ✅ ALL 5 PHASES SHIPPED:**
-   - Phase 1 ✅ Dynamic, truthful Reckoning biography (`deeds` tracking + `composeReckoningLines()`, reads only actual purchases, community programs & dilemma choices).
-   - Phase 2 ✅ Universal "Spiritual Empire" tone pass (replaced all 56 real scripture citations + Christian-only terms with original satirical universal prosperity principles; Gatekeeper / Final Audit).
-   - Phase 3 ✅ Story-driven 5-chapter progressive feature unlocks (keeps 100% of mechanics while giving new players a crisp Ch. 1 → Ch. 5 ramp; legacy saves & NG+ auto-unlocked).
-   - Phase 4 ✅ Mobile idle offline loop (8h cap / 12h at 80% with Prism Halo awarding Cash + Members + Souls + waiting Inbox letters) & mid-game career crossroads (Years 15–48).
-   - Phase 5 ✅ Beefed up Devil Mode (9 Sinister Dilemmas + live AI Pastor callouts + interceptable swooping Golden Prayer Orbs).
-2. **Live Stripe checkout (optional)** — add Stripe Payment Link URLs to
-   `COSMETICS` in `src/game/cosmetics.svelte.ts` whenever ready to move out of
-   Free Preview mode.
-3. **Mobile packaging (Capacitor).** Wrap for iOS/Android, tune safe-area /
-   haptic feedback on taps & Boom PBs, add local push notifications for offline
-   collection / inbox letters, and audit touch targets on real phones.
+### Prioritized Next Steps (Post-Cooldown Art Pass & Launch Polish)
+1. **Illustrated Transparent Sprite Pack (once image-gen quota resets ~4h from Dec 19 10:35 AM MST):**
+   - Paint matching transparent PNG cutouts in the exact graphic-novel style of `stage0–4.jpg`:
+     - **Leader Sprites (3 poses):** Charismatic idle, arms-thrown-wide preaching (swaps live on taps), and wide-eyed Hot Mic panic.
+     - **Progressive Illustrated Crowd & Seat Layers:** 3–4 painted row layers (folding chairs → wooden pews → packed cheering arena rows) revealing progressively as seats & congregation grow.
+     - **Painted Floating Objects & Swoopers:** Replace flat SVG fly-bys with shaded illustrated cutouts for Release Dove, Golden Offering Drone, Broadcast Spider-Cam, VIP Donor, Ambush Reporter, and Prayer Orbs + Canvas sparkle trails.
+2. **Devil Mode Visual Overhaul:**
+   - Paint a dedicated **Crimson Backstage / Corrupted Rival Sanctuary** backdrop + 60 FPS Canvas rising embers, drifting crimson smoke, thunder flashes on Scandals, and an illustrated sharp-suited Adversary sprite.
+3. **Live Monetization & Store Release (Optional):**
+   - Add Stripe Payment Link URLs (`VITE_STRIPE_LINKS`) for Web checkout and wire native StoreKit 2 / Google Play Billing in `src/game/billing.ts` before Apple App Store / Google Play submission.
 
 Smaller polish follow-ups:
 - Save-version is 4; `load()` merges over `fresh()`, so adding fields stays safe.

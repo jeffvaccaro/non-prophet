@@ -22,11 +22,56 @@ export interface BoardRow {
   roomCode?: string;
   at: number;
   isYou?: boolean;
+  /** Latest active 24h Devil Heist haunting this leaderboard entry! */
+  haunt?: { by: string; pct: number; souls: number; at: number };
+}
+
+export interface DevilRaid {
+  id: string;
+  raiderDeviceId: string;
+  raiderName: string;
+  targetEntryId?: number;
+  targetDeviceId?: string;
+  targetName: string;
+  targetChurch: string;
+  roomCode?: string;
+  soulsClaimed: number;
+  claimedPct: number;
+  outcome: 'devil_takeover' | 'devil_quarter' | 'devil_rebuked';
+  durationSecs: number;
+  at: number;
 }
 
 const DEVICE_KEY = 'non-prophet-device';
 const HALL_KEY = 'non-prophet-hall';
 const ROOM_KEY = 'non-prophet-room';
+const RAID_CD_KEY = 'non-prophet-raid-cds';
+const SEEN_RAIDS_KEY = 'non-prophet-seen-raids';
+const RAID_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour per live leaderboard mark (anti-grief)
+
+export function getRaidCooldownLeft(targetId: string): number {
+  try {
+    const map = JSON.parse(localStorage.getItem(RAID_CD_KEY) ?? '{}') as Record<string, number>;
+    const exp = map[targetId] ?? 0;
+    return Math.max(0, Math.ceil((exp - Date.now()) / 1000));
+  } catch {
+    return 0;
+  }
+}
+
+export function recordRaidCooldown(targetId: string) {
+  try {
+    const map = JSON.parse(localStorage.getItem(RAID_CD_KEY) ?? '{}') as Record<string, number>;
+    const nowMs = Date.now();
+    for (const k of Object.keys(map)) {
+      if (map[k] < nowMs) delete map[k];
+    }
+    map[targetId] = nowMs + RAID_COOLDOWN_MS;
+    localStorage.setItem(RAID_CD_KEY, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
+}
 
 export function normalizeRoomCode(raw: string): string {
   return raw.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
@@ -334,6 +379,17 @@ export async function fetchLeaderboard(
           at: new Date(String(d.created_at ?? Date.now())).getTime(),
           isYou: String(d.device_id ?? '') === dev,
         }));
+        // Attach latest active 24h Haunt badges to non-devil entries in one lightweight query
+        if (cat !== 'devils' && rows.length) {
+          const ids = rows.map((r) => Number(r.id)).filter((n) => Number.isFinite(n) && n > 0);
+          if (ids.length) {
+            const haunts = await fetchActiveHaunts(ids);
+            for (const row of rows) {
+              const h = haunts.get(row.id);
+              if (h) row.haunt = h;
+            }
+          }
+        }
         return { rows, remote: true };
       }
     } catch {
@@ -395,6 +451,128 @@ export async function submitScore(entry: Omit<BoardRow, 'id' | 'isYou'>): Promis
     } catch {
       // ignore offline
     }
+  }
+}
+
+async function fetchActiveHaunts(
+  entryIds: number[]
+): Promise<Map<string, { by: string; pct: number; souls: number; at: number }>> {
+  const out = new Map<string, { by: string; pct: number; souls: number; at: number }>();
+  if (!SUPABASE_URL || !SUPABASE_ANON || !entryIds.length) return out;
+  try {
+    const since = new Date(Date.now() - DAY).toISOString();
+    const q = `target_entry_id=in.(${entryIds.join(',')})&outcome=neq.devil_rebuked&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=60`;
+    const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/devil_raids?select=target_entry_id,raider_name,claimed_pct,souls_claimed,created_at&${q}`, {
+      headers: supabaseHeaders(),
+    });
+    if (!res.ok) return out;
+    const data = (await res.json()) as Record<string, unknown>[];
+    for (const d of data) {
+      const key = String(d.target_entry_id ?? '');
+      if (!key || out.has(key)) continue;
+      out.set(key, {
+        by: String(d.raider_name ?? 'The Adversary'),
+        pct: Number(d.claimed_pct ?? 0),
+        souls: Number(d.souls_claimed ?? 0),
+        at: new Date(String(d.created_at ?? Date.now())).getTime(),
+      });
+    }
+  } catch {
+    // non-fatal
+  }
+  return out;
+}
+
+export async function submitDevilRaid(raid: {
+  raiderName: string;
+  targetEntryId?: number;
+  targetDeviceId?: string;
+  targetName: string;
+  targetChurch: string;
+  soulsClaimed: number;
+  claimedPct: number;
+  outcome: 'devil_takeover' | 'devil_quarter' | 'devil_rebuked';
+  durationSecs: number;
+}): Promise<void> {
+  if (!SUPABASE_URL || !SUPABASE_ANON) return;
+  try {
+    const room = getRoomCode();
+    await fetch(`${SUPABASE_URL}/rest/v1/devil_raids`, {
+      method: 'POST',
+      headers: supabaseHeaders({
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      }),
+      body: JSON.stringify({
+        raider_device_id: getDeviceId(),
+        raider_name: raid.raiderName.slice(0, 48) || 'The Adversary',
+        target_entry_id: raid.targetEntryId && Number.isFinite(raid.targetEntryId) ? raid.targetEntryId : null,
+        target_device_id: raid.targetDeviceId ? raid.targetDeviceId.slice(0, 64) : null,
+        target_name: raid.targetName.slice(0, 48),
+        target_church: raid.targetChurch.slice(0, 48),
+        room_code: room || null,
+        souls_claimed: Math.max(0, Math.round(raid.soulsClaimed)),
+        claimed_pct: Math.max(0, Math.min(100, Math.round(raid.claimedPct))),
+        outcome: raid.outcome,
+        duration_secs: Math.max(1, Math.min(600, Math.round(raid.durationSecs))),
+      }),
+    });
+  } catch {
+    // ignore offline
+  }
+}
+
+/** Check once on app load whether any friend haunted one of your leaderboard churches in the last 24h. */
+export async function fetchUnseenIncomingRaids(): Promise<DevilRaid[]> {
+  if (!SUPABASE_URL || !SUPABASE_ANON) return [];
+  const dev = getDeviceId();
+  if (!dev || dev === 'np_anon') return [];
+  try {
+    const since = new Date(Date.now() - DAY).toISOString();
+    const q = `target_device_id=eq.${encodeURIComponent(dev)}&raider_device_id=neq.${encodeURIComponent(dev)}&outcome=neq.devil_rebuked&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=5`;
+    const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/devil_raids?select=*&${q}`, {
+      headers: supabaseHeaders(),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as Record<string, unknown>[];
+    let seen: string[] = [];
+    try {
+      seen = JSON.parse(localStorage.getItem(SEEN_RAIDS_KEY) ?? '[]') as string[];
+    } catch {
+      seen = [];
+    }
+    const seenSet = new Set(seen);
+    const fresh: DevilRaid[] = [];
+    for (const d of data) {
+      const id = String(d.id ?? '');
+      if (!id || seenSet.has(id)) continue;
+      seenSet.add(id);
+      fresh.push({
+        id,
+        raiderDeviceId: String(d.raider_device_id ?? ''),
+        raiderName: String(d.raider_name ?? 'A rival'),
+        targetEntryId: d.target_entry_id ? Number(d.target_entry_id) : undefined,
+        targetDeviceId: d.target_device_id ? String(d.target_device_id) : undefined,
+        targetName: String(d.target_name ?? ''),
+        targetChurch: String(d.target_church ?? ''),
+        roomCode: d.room_code ? String(d.room_code) : undefined,
+        soulsClaimed: Number(d.souls_claimed ?? 0),
+        claimedPct: Number(d.claimed_pct ?? 0),
+        outcome: String(d.outcome ?? 'devil_quarter') as DevilRaid['outcome'],
+        durationSecs: Number(d.duration_secs ?? 120),
+        at: new Date(String(d.created_at ?? Date.now())).getTime(),
+      });
+    }
+    if (fresh.length) {
+      try {
+        localStorage.setItem(SEEN_RAIDS_KEY, JSON.stringify([...seenSet].slice(-50)));
+      } catch {
+        // ignore
+      }
+    }
+    return fresh;
+  } catch {
+    return [];
   }
 }
 

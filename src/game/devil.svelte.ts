@@ -15,7 +15,7 @@ import {
   type PrayerOrb,
 } from './devilContent';
 import { cosmetics } from './cosmetics.svelte';
-import { submitScore } from './leaderboard';
+import { recordRaidCooldown, submitDevilRaid, submitScore } from './leaderboard';
 import { sound } from './sound';
 import { native } from './native';
 import { game } from './state.svelte';
@@ -141,8 +141,8 @@ export function computeDevilStats(s: DevilState): DevilStats {
   const mods = archetypeMods(s.target);
   const chilled = s.ageSeconds < s.chillUntil;
   const st: DevilStats = {
-    influencePerSec: 0.5,
-    whisperPower: 1.5,
+    influencePerSec: 2.5,
+    whisperPower: 3.2,
     autoWhispers: 0,
     temptPerSec: 0,
     heatPerSec: 0,
@@ -178,7 +178,7 @@ export function computeDevilStats(s: DevilState): DevilStats {
   st.heatPerSec = Math.max(-0.16, st.heatPerSec * mods.heatVuln - faithShield * 0.75);
 
   const baseSouls = s.target?.souls ?? 100_000;
-  const temptSiphon = (s.temptation / 100) * 0.0008 * vulnerability;
+  const temptSiphon = (s.temptation / 100) * 0.0024 * vulnerability;
   st.soulSiphonPerSec = baseSouls * (siphonPct * vulnerability + temptSiphon);
   return st;
 }
@@ -191,6 +191,7 @@ class DevilGame {
   private lastTick = 0;
   private whisperAccum = 0;
   private sinceSave = 0;
+  private warnedUrgent = false;
 
   private lifecycleBound = false;
 
@@ -254,12 +255,13 @@ class DevilGame {
       faith: startFaith,
       heat: startHeat,
       temptation: startTempt,
-      nextCounterAt: target.archetype === 'saint' ? 20 : 28,
-      nextDilemmaAt: 72 + Math.random() * 24,
-      nextOrbAt: 28 + Math.random() * 14,
+      nextCounterAt: target.archetype === 'saint' ? 16 : 21,
+      nextDilemmaAt: 34 + Math.random() * 14,
+      nextOrbAt: 15 + Math.random() * 8,
     });
     this.whisperAccum = 0;
-    this.log(`🔱 Contract opened on ${target.name} of ${target.church}. Break them before Year ${CONTRACT_YEARS} — or claim as many souls as you can.`, 'devil');
+    this.warnedUrgent = false;
+    this.log(`🔱 2:00 Heist opened on ${target.name} of ${target.church}! Hit 100% Temptation or Heat — or siphon 25%+ souls before time runs out to HAUNT them on the Leaderboard!`, 'devil');
     sound.scandal();
     this.save();
     this.ensureLoop();
@@ -322,12 +324,19 @@ class DevilGame {
       }
     }
 
+    // Urgent 15-second heist countdown chime!
+    if (!this.warnedUrgent && CONTRACT_SECONDS - s.ageSeconds <= 15) {
+      this.warnedUrgent = true;
+      sound.warning();
+      this.log('⏱️ 15 SECONDS LEFT! Fire everything you have!', 'devil');
+    }
+
     // Check immediate victory conditions!
     if (s.temptation >= 100) return this.finish('devil_takeover', 'temptation');
     if (s.heat >= 100) return this.finish('devil_takeover', 'heat');
     if (s.ageSeconds >= CONTRACT_SECONDS) {
       const pct = s.target.souls > 0 ? s.soulsClaimed / s.target.souls : 0;
-      return this.finish(pct >= 0.3 ? 'devil_quarter' : 'devil_rebuked', 'time');
+      return this.finish(pct >= 0.25 ? 'devil_quarter' : 'devil_rebuked', 'time');
     }
 
     // Expire pastor speech callout
@@ -377,11 +386,11 @@ class DevilGame {
 
     const vuln = 1.45 - (s.faith / 100) * 0.95;
     const mods = archetypeMods(s.target);
-    s.temptation = clamp(s.temptation + 0.032 * k * vuln * mods.temptVuln, 0, 100);
-    s.faith = clamp(s.faith - 0.28 * k, 0, 100);
+    s.temptation = clamp(s.temptation + 0.14 * k * vuln * mods.temptVuln, 0, 100);
+    s.faith = clamp(s.faith - 0.42 * k, 0, 100);
 
     const base = s.target?.souls ?? 100_000;
-    const souls = Math.min(s.targetSoulsLeft, Math.max(20, base * 0.00065 * vuln * k));
+    const souls = Math.min(s.targetSoulsLeft, Math.max(40, base * 0.0018 * vuln * k));
     s.soulsClaimed += souls;
     s.targetSoulsLeft = Math.max(0, s.targetSoulsLeft - souls);
     return { influence: inf, souls };
@@ -486,7 +495,7 @@ class DevilGame {
       until: s.ageSeconds + duration * game.speed,
       heal,
     };
-    s.nextOrbAt = s.ageSeconds + 32 + Math.random() * 22;
+    s.nextOrbAt = s.ageSeconds + 18 + Math.random() * 11;
     sound.swoop(false);
   }
 
@@ -518,7 +527,7 @@ class DevilGame {
     }
     const picked = pool[Math.floor(Math.random() * pool.length)];
     s.usedDilemmas.push(picked.id);
-    s.nextDilemmaAt = s.ageSeconds + 115 + Math.random() * 45;
+    s.nextDilemmaAt = s.ageSeconds + 42 + Math.random() * 18;
     s.prayerOrb = null;
     s.modal = { kind: 'dilemma', id: picked.id };
     sound.inbox();
@@ -633,9 +642,26 @@ class DevilGame {
     else sound.gameOver();
 
     if (s.target) {
-      // Submit Devil Contract result to live Supabase leaderboard (`other_side: true`).
+      const raiderName = (game.displayName || 'The Adversary').slice(0, 48);
+      const claimedPct = s.target.souls > 0 ? Math.min(100, Math.round((s.soulsClaimed / s.target.souls) * 100)) : 0;
+
+      // Record live leaderboard raid (haunts the target's row for 24h if you won!)
+      void submitDevilRaid({
+        raiderName,
+        targetEntryId: s.target.targetEntryId,
+        targetDeviceId: s.target.targetDeviceId,
+        targetName: s.target.name,
+        targetChurch: s.target.church,
+        soulsClaimed: Math.round(s.soulsClaimed),
+        claimedPct,
+        outcome,
+        durationSecs: Math.max(1, Math.round(s.ageSeconds)),
+      });
+      if (s.target.fromBoard) recordRaidCooldown(s.target.id);
+
+      // Also submit to the Devils category on the leaderboard (`other_side: true`).
       void submitScore({
-        name: `${game.displayName || 'The Adversary'} (vs ${s.target.name})`.slice(0, 48),
+        name: `${raiderName} (vs ${s.target.name})`.slice(0, 48),
         church: s.target.church.slice(0, 48),
         ending: outcome === 'devil_rebuked' ? 'abandoned' : 'overlord',
         souls: 0,

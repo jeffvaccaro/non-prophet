@@ -2466,6 +2466,11 @@ class Game {
     this.save();
   }
 
+  /** Surface a playful friend-raid notification from the live Leaderboard into Mail & Toasts. */
+  notifyIncomingRaid(text: string) {
+    this.post(text, 'news', 'The Adversary');
+  }
+
   /** Personal account plus what the toys would fetch. */
   get netWorth(): number {
     let assets = 0;

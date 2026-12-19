@@ -17,6 +17,7 @@
   import { ui } from './game/ui.svelte';
   import { cosmetics } from './game/cosmetics.svelte';
   import { devil } from './game/devil.svelte';
+  import { fetchUnseenIncomingRaids } from './game/leaderboard';
   import { DILEMMAS, EVENTS, ITEMS, SERMONS } from './game/content';
   import { money } from './game/format';
 
@@ -51,6 +52,14 @@
     if (resumingDevil) ui.devilActive = true;
     game.start();
     if (resumingDevil) devil.resume();
+    // Playful friend raid-back alert if someone haunted one of your leaderboard churches in the last 24h!
+    void fetchUnseenIncomingRaids().then((raids) => {
+      for (const r of raids.slice(0, 2)) {
+        game.notifyIncomingRaid(
+          `🔱 ${r.raiderName} raided ${r.targetChurch} on the Leaderboard (${r.claimedPct}% claimed)! Open Board to raid them back!`
+        );
+      }
+    });
     if (import.meta.env.DEV) {
       (window as unknown as Record<string, unknown>).np = { game, devil, content: { ITEMS, SERMONS, DILEMMAS, EVENTS } };
     }

@@ -1,14 +1,18 @@
 import type { BoardRow } from './leaderboard';
 import type { EndingId } from './types';
 
-export const CONTRACT_YEARS = 10;
-export const CONTRACT_SECONDS = CONTRACT_YEARS * 60;
+export const CONTRACT_YEARS = 2;
+export const CONTRACT_SECONDS = 120; // Punchy 2-minute timed Devil Heist!
 
 export type DevilArchetype = 'saint' | 'televangelist' | 'balanced';
 export type DevilOutcome = 'devil_takeover' | 'devil_quarter' | 'devil_rebuked';
 
 export interface DevilTarget {
   id: string;
+  /** Numeric Supabase leaderboard row ID (when targeting a live player). */
+  targetEntryId?: number;
+  /** Target player's device ID (so they receive a playful raid alert!). */
+  targetDeviceId?: string;
   name: string;
   church: string;
   ending: EndingId;
@@ -122,8 +126,11 @@ export function targetFromBoardRow(row: BoardRow): DevilTarget {
           : souls >= 25_000
             ? 1
             : 0;
+  const numericId = Number(row.id);
   return {
     id: row.id,
+    targetEntryId: Number.isFinite(numericId) && numericId > 0 ? numericId : undefined,
+    targetDeviceId: row.deviceId,
     name: row.name,
     church: row.church,
     ending: row.ending,
@@ -194,9 +201,9 @@ export const DEVIL_UPGRADES: DevilUpgrade[] = [
     icon: '⌚',
     blurb: 'Leave it open to page 14 on the pastor\'s desk.',
     truth: 'The gold-bezel model is circled in red ink. Slowly feeds Greed & Heat.',
-    baseCost: 15,
+    baseCost: 12,
     growth: 1.24,
-    effects: { influencePerSec: 1.4, whisperPower: 0.45, heatPerSec: 0.015, temptPerSec: 0.012 },
+    effects: { influencePerSec: 3.2, whisperPower: 0.9, heatPerSec: 0.09, temptPerSec: 0.08 },
   },
   {
     id: 'dale',
@@ -204,9 +211,9 @@ export const DEVIL_UPGRADES: DevilUpgrade[] = [
     icon: '📉',
     blurb: 'Introduce the treasurer to a "guaranteed cosmic return."',
     truth: 'Dale has a slide deck and a cousin in Belize. Drains Faith & builds Influence.',
-    baseCost: 60,
+    baseCost: 42,
     growth: 1.26,
-    effects: { influencePerSec: 4.5, temptPerSec: 0.025, faithDrain: 0.14 },
+    effects: { influencePerSec: 9.5, temptPerSec: 0.16, faithDrain: 0.32 },
   },
   {
     id: 'reporter',
@@ -214,9 +221,9 @@ export const DEVIL_UPGRADES: DevilUpgrade[] = [
     icon: '🎥',
     blurb: 'Tip off Channel 4 about the parking-lot paving invoice.',
     truth: 'She brings a zoom lens and a notepad. Steady Heat pressure.',
-    baseCost: 180,
+    baseCost: 120,
     growth: 1.28,
-    effects: { influencePerSec: 10, heatPerSec: 0.05, faithDrain: 0.22 },
+    effects: { influencePerSec: 22, heatPerSec: 0.28, faithDrain: 0.45 },
   },
   {
     id: 'rival',
@@ -224,9 +231,9 @@ export const DEVIL_UPGRADES: DevilUpgrade[] = [
     icon: '🎪',
     blurb: 'Free espresso, padded seats, and a 38-minute service.',
     truth: 'Siphons their back three rows straight into your ledger every second.',
-    baseCost: 450,
+    baseCost: 280,
     growth: 1.3,
-    effects: { influencePerSec: 22, siphonPctPerSec: 0.0012, faithDrain: 0.26 },
+    effects: { influencePerSec: 46, siphonPctPerSec: 0.0042, faithDrain: 0.55 },
   },
   {
     id: 'envelope',
@@ -234,9 +241,9 @@ export const DEVIL_UPGRADES: DevilUpgrade[] = [
     icon: '✉️',
     blurb: 'Unmarked cash envelopes slipped under the office door.',
     truth: 'Whispers automatically for you while you plan the next scandal.',
-    baseCost: 1_100,
+    baseCost: 620,
     growth: 1.35,
-    effects: { autoWhispers: 1.5, temptPerSec: 0.045 },
+    effects: { autoWhispers: 2.4, temptPerSec: 0.24 },
   },
   {
     id: 'broker',
@@ -244,9 +251,9 @@ export const DEVIL_UPGRADES: DevilUpgrade[] = [
     icon: '✈️',
     blurb: 'Offer a "zero-down ministry lease" on a gently used Gulfstream.',
     truth: 'Nothing spikes Heat and Temptation quite like a hangar invoice.',
-    baseCost: 2_600,
+    baseCost: 1_350,
     growth: 1.38,
-    effects: { influencePerSec: 60, heatPerSec: 0.09, temptPerSec: 0.075 },
+    effects: { influencePerSec: 115, heatPerSec: 0.48, temptPerSec: 0.42 },
   },
   {
     id: 'assessor',
@@ -254,9 +261,9 @@ export const DEVIL_UPGRADES: DevilUpgrade[] = [
     icon: '🚁',
     blurb: 'Mail the county a satellite photo of the "parsonage" lazy river.',
     truth: 'Helicopter flyovers do wonders for Sunday morning anxiety.',
-    baseCost: 6_000,
+    baseCost: 2_900,
     growth: 1.4,
-    effects: { influencePerSec: 125, heatPerSec: 0.14, faithDrain: 0.48 },
+    effects: { influencePerSec: 240, heatPerSec: 0.72, faithDrain: 0.9 },
   },
   {
     id: 'docuseries',
@@ -264,9 +271,9 @@ export const DEVIL_UPGRADES: DevilUpgrade[] = [
     icon: '🎬',
     blurb: 'Pitch a "respectful six-part behind-the-scenes portrait."',
     truth: 'Episode four is already titled "Where Did the Roof Fund Go?"',
-    baseCost: 14_000,
+    baseCost: 6_200,
     growth: 1.45,
-    effects: { influencePerSec: 260, heatPerSec: 0.2, temptPerSec: 0.16, siphonPctPerSec: 0.0022 },
+    effects: { influencePerSec: 480, heatPerSec: 1.05, temptPerSec: 0.85, siphonPctPerSec: 0.008 },
   },
 ];
 
@@ -276,13 +283,13 @@ export const EXODUS_STRIKES: ExodusStrike[] = [
     name: 'Highway Casino',
     icon: '🎰',
     desc: 'Open a glowing buffet-and-slots hall right off their exit.',
-    baseCost: 40,
-    costSecs: 8,
-    cooldown: 35,
-    tempt: 6,
+    baseCost: 30,
+    costSecs: 5,
+    cooldown: 16,
+    tempt: 11,
     heat: 0,
-    faith: -12,
-    claimPct: 0.07,
+    faith: -16,
+    claimPct: 0.09,
     line: 'Half the men\'s breakfast skipped straight to the penny slots.',
   },
   {
@@ -290,13 +297,13 @@ export const EXODUS_STRIKES: ExodusStrike[] = [
     name: 'Sunday "Yoga"',
     icon: '🧘',
     desc: 'Launch a sunlit 10 AM "mindfulness & mimosas gathering" two blocks away.',
-    baseCost: 95,
-    costSecs: 13,
-    cooldown: 42,
-    tempt: 8,
+    baseCost: 70,
+    costSecs: 7,
+    cooldown: 19,
+    tempt: 12,
     heat: 0,
-    faith: -26,
-    claimPct: 0.045,
+    faith: -28,
+    claimPct: 0.06,
     line: 'The 25-to-40 demographic discovered eucalyptus towels. Faith plummets.',
   },
   {
@@ -304,13 +311,13 @@ export const EXODUS_STRIKES: ExodusStrike[] = [
     name: 'Podcast Ep. 12',
     icon: '🎙️',
     desc: 'Drop the leaked-spreadsheet episode of a true-crime ministry podcast.',
-    baseCost: 210,
-    costSecs: 18,
-    cooldown: 55,
-    tempt: 5,
-    heat: 16,
-    faith: -10,
-    claimPct: 0.07,
+    baseCost: 150,
+    costSecs: 10,
+    cooldown: 22,
+    tempt: 8,
+    heat: 24,
+    faith: -14,
+    claimPct: 0.09,
     line: 'Trending #3 nationwide by noon. News vans are circling the block.',
   },
   {
@@ -318,13 +325,13 @@ export const EXODUS_STRIKES: ExodusStrike[] = [
     name: 'Poach the Joshes',
     icon: '🎸',
     desc: 'Lure all four worship-band Joshes across the street with a bigger fog machine.',
-    baseCost: 450,
-    costSecs: 24,
-    cooldown: 75,
-    tempt: 15,
-    heat: 8,
-    faith: -16,
-    claimPct: 0.11,
+    baseCost: 300,
+    costSecs: 13,
+    cooldown: 26,
+    tempt: 22,
+    heat: 14,
+    faith: -20,
+    claimPct: 0.14,
     line: 'Four guys named Josh walked across the median with their acoustic guitars.',
   },
 ];
