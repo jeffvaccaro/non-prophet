@@ -65,6 +65,13 @@
     syncAudio();
     if (!muted) sound.buy(id);
   }
+  const previewTones = ['sincere', 'fear', 'grift', 'show'] as const;
+  let previewToneIdx = 0;
+  function previewSermon(q: 'hit' | 'flop') {
+    if (muted) return;
+    const tone = previewTones[previewToneIdx++ % previewTones.length];
+    sound.organ(game.s.buildingTier, q, tone, false);
+  }
   function toggleMute() {
     muted = !muted;
     syncAudio();
@@ -161,6 +168,13 @@
                 {#each BUY_SOUNDS as opt}
                   <button type="button" class:on={buySound === opt.id} onclick={() => pickBuySound(opt.id)}>{opt.label}</button>
                 {/each}
+              </div>
+            </div>
+            <div class="ap-buy">
+              <span>Preview sermon</span>
+              <div class="ap-pills">
+                <button type="button" onclick={() => previewSermon('hit')}>✨ Hit</button>
+                <button type="button" onclick={() => previewSermon('flop')}>🦗 Flop</button>
               </div>
             </div>
             <div class="ap-buy">

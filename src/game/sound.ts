@@ -843,7 +843,7 @@ class SoundEngine {
     }
     if (this.prefs.crowd) {
       const clip: SampleId = tier >= 2 ? 'clapArena' : 'clapSmall';
-      this.playSample(clip, { delay: 0.2, gain: 0.42, maxDur: 3.0, fadeOut: 0.8, wet: 0.16, trackAsSting: true }, true);
+      this.playSample(clip, { delay: 0.2, gain: 0.5, maxDur: 5.0, fadeOut: 1.3, wet: 0.16, trackAsSting: true }, true);
     }
     if (this.prefs.bells) {
       [783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => this.churchBell(f, 0.95 + i * 0.14, 1.5, 0.09));
@@ -892,7 +892,7 @@ class SoundEngine {
     }
     if (this.prefs.crowd) {
       const clip: SampleId = tier >= 2 ? 'clapArena' : 'clapSmall';
-      this.playSample(clip, { delay: 0.22, gain: 0.46, maxDur: 3.6, fadeOut: 0.9, wet: 0.18, trackAsSting: true }, true);
+      this.playSample(clip, { delay: 0.22, gain: 0.54, maxDur: 5.8, fadeOut: 1.4, wet: 0.18, trackAsSting: true }, true);
     }
     if (this.prefs.bells) {
       [783.99, 1046.5, 1318.5].forEach((f, i) => this.churchBell(f, 0.9 + i * 0.14, 1.35, 0.085));
@@ -934,10 +934,12 @@ class SoundEngine {
       const variant = this.flopVariant++ % 3;
       if (variant === 0 && this.prefs.crowd) {
         // Comedy gold: awkward throat-clear + spaced night crickets over a faint hollow organ hum
-        const playedCough = this.playSample('cough', { delay: 0.14, gain: 0.58, wet: 0.28, trackAsSting: true });
-        this.playSample('cricket', { delay: 0.78, gain: 0.34, maxDur: 0.6, fadeOut: 0.15, wet: 0.15, trackAsSting: true });
-        this.playSample('cricket', { delay: 1.48, gain: 0.32, maxDur: 0.6, fadeOut: 0.15, wet: 0.15, trackAsSting: true });
-        this.playSample('cricket', { delay: 2.18, gain: 0.28, maxDur: 0.65, fadeOut: 0.2, wet: 0.15, trackAsSting: true });
+        const playedCough = this.playSample('cough', { delay: 0.14, gain: 0.62, wet: 0.28, trackAsSting: true });
+        this.playSample('cricket', { delay: 0.72, gain: 0.36, maxDur: 0.65, fadeOut: 0.16, wet: 0.16, trackAsSting: true });
+        this.playSample('cricket', { delay: 1.48, gain: 0.34, maxDur: 0.65, fadeOut: 0.16, wet: 0.16, trackAsSting: true });
+        this.playSample('cricket', { delay: 2.24, gain: 0.32, maxDur: 0.65, fadeOut: 0.16, wet: 0.16, trackAsSting: true });
+        this.playSample('cricket', { delay: 3.05, gain: 0.28, maxDur: 0.65, fadeOut: 0.18, wet: 0.16, trackAsSting: true });
+        this.playSample('cricket', { delay: 3.9, gain: 0.24, maxDur: 0.7, fadeOut: 0.22, wet: 0.16, trackAsSting: true });
         if (this.prefs.organ) {
           this.chord([73.42, 146.83, 174.61], 0.0, playedCough ? 1.4 : 2.2, 0.05, t, true);
         }
@@ -948,7 +950,9 @@ class SoundEngine {
         // Sad trombone fail + lonely throat clear + soft dark bell
         const playedTrom = this.prefs.organ && this.playSample('trombone', { delay: 0.04, gain: 0.44, maxDur: 2.2, fadeOut: 0.35, wet: 0.22, trackAsSting: true });
         if (this.prefs.crowd) {
-          this.playSample('cough', { delay: 1.55, gain: 0.5, wet: 0.25, trackAsSting: true });
+          this.playSample('cough', { delay: 1.55, gain: 0.54, wet: 0.25, trackAsSting: true });
+          this.playSample('cricket', { delay: 2.45, gain: 0.3, maxDur: 0.65, fadeOut: 0.18, wet: 0.16, trackAsSting: true });
+          this.playSample('cricket', { delay: 3.3, gain: 0.26, maxDur: 0.7, fadeOut: 0.22, wet: 0.16, trackAsSting: true });
         }
         if (this.prefs.organ && !playedTrom) {
           this.chord([73.42, 146.83, 174.61, 220.0], 0.0, 1.1, 0.08, t, true);
@@ -966,7 +970,8 @@ class SoundEngine {
         this.chord([55.0, 110.0, 164.81, 220.0, 261.63], 1.9, 1.65, 0.085, t, true);
       }
       if (this.prefs.crowd) {
-        this.playSample('clapOne', { delay: 1.45, gain: 0.48, maxDur: 1.9, fadeOut: 0.35, wet: 0.26, trackAsSting: true });
+        this.playSample('clapOne', { delay: 1.45, gain: 0.52, maxDur: 2.4, fadeOut: 0.4, wet: 0.26, trackAsSting: true });
+        this.playSample('cough', { delay: 3.25, gain: 0.48, wet: 0.28, trackAsSting: true });
       }
       if (this.prefs.bells) {
         this.churchBell(146.83, 0.04, 1.4, 0.14, true);
@@ -1010,10 +1015,11 @@ class SoundEngine {
       // Venue-scaled cheering crowd reaction!
       if (this.prefs.crowd) {
         const clip: SampleId = t >= 2 ? 'clapArena' : 'clapSmall';
-        const gain = t === 0 ? 0.36 : t === 1 ? 0.42 : t === 2 ? 0.44 : 0.5;
+        const gain = t === 0 ? 0.48 : t === 1 ? 0.52 : t === 2 ? 0.56 : 0.62;
+        const maxDur = stolen ? 1.0 : t >= 2 ? 6.8 : 5.2;
         this.playSample(
           clip,
-          { delay: 0.24, gain, maxDur: stolen ? 1.0 : 3.6, fadeOut: stolen ? 0.12 : 0.95, wet: 0.16, trackAsSting: true },
+          { delay: 0.22, gain, maxDur, fadeOut: stolen ? 0.12 : 1.45, wet: 0.16, trackAsSting: true },
           true,
         );
       }
@@ -1032,9 +1038,11 @@ class SoundEngine {
       }
       if (this.prefs.crowd) {
         if (t === 0) {
-          this.playSample('clapOne', { delay: 0.32, gain: 0.42, maxDur: 1.9, fadeOut: 0.4, wet: 0.2, trackAsSting: true }, true);
+          this.playSample('clapOne', { delay: 0.28, gain: 0.48, maxDur: 2.4, fadeOut: 0.4, wet: 0.2, trackAsSting: true }, true);
+          this.playSample('clapSmall', { delay: 0.65, gain: 0.3, maxDur: 3.8, fadeOut: 1.1, wet: 0.18, trackAsSting: true }, true);
         } else {
-          this.playSample('clapSmall', { delay: 0.3, gain: 0.3, maxDur: 2.2, fadeOut: 0.7, wet: 0.18, trackAsSting: true }, true);
+          const clip: SampleId = t >= 3 ? 'clapArena' : 'clapSmall';
+          this.playSample(clip, { delay: 0.26, gain: 0.44, maxDur: 4.5, fadeOut: 1.2, wet: 0.18, trackAsSting: true }, true);
         }
       }
       if (this.prefs.bells) {
