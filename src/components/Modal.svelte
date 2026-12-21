@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { dilemmaById, game, GRACE_BONUS, MAX_FORCED_STRIKES, occasionById, sermonById, type BoardSlotKind } from '../game/state.svelte';
+  import { untrack } from 'svelte';
+  import { dilemmaById, game, GRACE_BONUS, MAX_FORCED_STRIKES, occasionById, sermonById, type BoardSlotKind, type BonusPrizeId } from '../game/state.svelte';
   import { sound } from '../game/sound';
   import { COMEBACKS, PERKS, STAGE_NAMES, TITLES } from '../game/content';
   import { buildShareText } from '../game/leaderboard';
@@ -115,15 +116,30 @@
     miracle: { icon: '🌟', label: 'MIRACLE' },
   };
 
+  const bonusSlotMeta: Record<BonusPrizeId, { icon: string; label: string }> = {
+    double_pot: { icon: '💰', label: '2× POT' },
+    mega_boom: { icon: '⚡', label: '16s BOOM' },
+    charisma_boost: { icon: '👑', label: '+3% CHAR' },
+    redeem_wave: { icon: '🕊️', label: 'REDEEM' },
+    crowd_surge: { icon: '🏟️', label: '+CROWD' },
+  };
+
+  // Key spin effect ONLY on spinSeq so updating redeemed souls / bonus banners NEVER triggers a duplicate spin!
+  const revealSpinSeq = $derived(m?.kind === 'reveal' ? m.spinSeq : 0);
+
   $effect(() => {
-    if (!m || m.kind !== 'reveal') {
+    if (!revealSpinSeq) {
       rolling = false;
       return;
     }
-    const seq = m.spinSeq;
-    const target = m.landedIdx;
-    const count = m.slots.length || 5;
-    void seq;
+    const curModal = untrack(() => game.s.modal);
+    if (!curModal || curModal.kind !== 'reveal') {
+      rolling = false;
+      return;
+    }
+    const isBonus = curModal.miracleBonusPhase === 'spinning';
+    const target = isBonus ? (curModal.bonusLandedIdx ?? 0) : curModal.landedIdx;
+    const count = (isBonus ? curModal.bonusSlots?.length : curModal.slots.length) || 5;
     rolling = true;
 
     // 11-hop decelerating game-show tick cadence (~1.05s total), guaranteed to land on target!
@@ -153,6 +169,14 @@
     return () => {
       for (const tm of timers) clearTimeout(tm);
     };
+  });
+
+  // When a Miracle lands, hold a crisp 1.1s celebratory beat and then launch the risk-free Golden Bonus Wheel!
+  const bonusReady = $derived(m?.kind === 'reveal' && !rolling && m.miracleBonusPhase === 'ready');
+  $effect(() => {
+    if (!bonusReady) return;
+    const tm = setTimeout(() => game.startMiracleBonusSpin(), 1100);
+    return () => clearTimeout(tm);
   });
 
   function nextEncoreMult(curCount: number): string {
@@ -243,6 +267,7 @@
         </div>
 
       {:else if m.kind === 'reveal'}
+        {@const showingBonusBoard = (m.miracleBonusPhase === 'spinning' || m.miracleBonusPhase === 'won') && !!m.bonusSlots?.length}
         <div
           class="reveal {m.whammyBusted ? 'flop whammy-hit' : m.quality}"
           class:stolen={m.stolen}
@@ -252,10 +277,14 @@
           <div class="rev-head">
             <div class="rev-meta">
               <div class="kicker">
-                {#if rolling}
+                {#if rolling && m.miracleBonusPhase === 'spinning'}
+                  <span class="k-gold">★</span> FREE MIRACLE BONUS SPIN — ZERO WHAMMIES!
+                {:else if rolling}
                   <span class="k-live">●</span> NO WHAMMIES… NO WHAMMIES…
                 {:else if m.whammyBusted}
                   🔱 WHAMMY!!
+                {:else if m.miracleBonusPhase === 'won'}
+                  🌟 MIRACLE BONUS WON!
                 {:else if m.miracle}
                   🌟 MIRACLE LANDING!
                 {:else if m.easterEgg === 'tribute' && m.quality === 'hit'}
@@ -327,24 +356,40 @@
             </div>
           </div>
 
-          <!-- Art Deco Studio Marquee Frame around the 5-Tile "Press Your Luck" Board -->
-          <div class="pyl-frame" class:spinning={rolling} class:busted={!rolling && m.whammyBusted}>
+          <!-- Art Deco Studio Marquee Frame around the 5-Tile Board (switches to Zero-Whammy Golden Bonus Board on Miracle!) -->
+          <div class="pyl-frame" class:spinning={rolling} class:bonus-mode={showingBonusBoard} class:busted={!rolling && m.whammyBusted}>
             <div class="pyl-bulbs" aria-hidden="true">
               {#each Array(12) as _, bi}<span class:alt={bi % 2 === (activeSlot % 2)}></span>{/each}
             </div>
-            <div class="pyl-board" aria-label="Sermon roll board">
-              {#each m.slots as slot, idx}
-                {@const sm = slotMeta[slot]}
-                <div
-                  class="pyl-tile {slot}"
-                  class:lit={activeSlot === idx}
-                  class:landed={!rolling && m.landedIdx === idx}
-                >
-                  <span class="pyl-ico">{sm.icon}</span>
-                  <span class="pyl-lbl">{sm.label}</span>
-                </div>
-              {/each}
-            </div>
+            {#if showingBonusBoard && m.bonusSlots}
+              <div class="pyl-board" aria-label="Miracle bonus prize board">
+                {#each m.bonusSlots as prize, idx}
+                  {@const bm = bonusSlotMeta[prize]}
+                  <div
+                    class="pyl-tile bonus-tile"
+                    class:lit={activeSlot === idx}
+                    class:landed={!rolling && m.bonusLandedIdx === idx}
+                  >
+                    <span class="pyl-ico">{bm.icon}</span>
+                    <span class="pyl-lbl">{bm.label}</span>
+                  </div>
+                {/each}
+              </div>
+            {:else}
+              <div class="pyl-board" aria-label="Sermon roll board">
+                {#each m.slots as slot, idx}
+                  {@const sm = slotMeta[slot]}
+                  <div
+                    class="pyl-tile {slot}"
+                    class:lit={activeSlot === idx}
+                    class:landed={!rolling && m.landedIdx === idx}
+                  >
+                    <span class="pyl-ico">{sm.icon}</span>
+                    <span class="pyl-lbl">{sm.label}</span>
+                  </div>
+                {/each}
+              </div>
+            {/if}
           </div>
 
           <p class="rev-quote">{m.text}</p>
@@ -361,29 +406,43 @@
                   {/if}
                 </div>
               {/if}
+              {#if m.miracleBonusPhase === 'ready'}
+                <div class="bonus-launch">
+                  <span>🌟 <b>FREE MIRACLE BONUS SPIN!</b> Zero Whammies — launching prize wheel…</span>
+                  <button type="button" class="bonus-now" onclick={() => game.startMiracleBonusSpin()}>Spin Now! 🌟</button>
+                </div>
+              {:else if m.miracleBonusPhase === 'won' && m.miracleBonusText}
+                <div class="bonus-won">
+                  🌟 <b>MIRACLE BONUS PRIZE:</b> {m.miracleBonusText}
+                </div>
+              {/if}
               <p class="sub">{m.sub}</p>
-              {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
+              {#if m.miracleBonusPhase !== 'ready' && !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
                 <div class="pot-strip">
                   <span>Safe pot: <b>{money(m.bankedCash)}</b> · <b>+{whole(m.bankedSouls)}</b> souls</span>
                   <small>Next Encore risks pot for <b>{nextEncoreMult(m.encoreCount)}</b>!</small>
                   {#if game.s.soulsLost >= 1}
-                    <small class="redeem-hint">🕊️ Land a <b>MIRACLE</b> on Encore to win back Lost Souls!</small>
+                    <small class="redeem-hint">🕊️ Land a <b>MIRACLE</b> on Encore to win back Lost Souls + a Free Bonus Spin!</small>
                   {/if}
                 </div>
               {/if}
-              <div class="actions pyl-actions">
-                {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
-                  <button type="button" class="encore-btn" onclick={() => game.pressYourLuckEncore()}>
-                    🎲 Encore! ({nextEncoreMult(m.encoreCount)})
+              {#if m.miracleBonusPhase !== 'ready'}
+                <div class="actions pyl-actions">
+                  {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
+                    <button type="button" class="encore-btn" onclick={() => game.pressYourLuckEncore()}>
+                      🎲 Encore! ({nextEncoreMult(m.encoreCount)})
+                    </button>
+                  {/if}
+                  <button class="primary" onclick={() => game.closeModal()}>
+                    {m.whammyBusted ? 'Walk it off' : m.quality === 'flop' ? 'Cut to commercial' : m.encoreCount > 0 ? `Cash out (${m.encoreMult}×)!` : m.quality === 'hit' ? 'Take a bow' : 'Carry on'}
                   </button>
-                {/if}
-                <button class="primary" onclick={() => game.closeModal()}>
-                  {m.whammyBusted ? 'Walk it off' : m.quality === 'flop' ? 'Cut to commercial' : m.encoreCount > 0 ? `Cash out (${m.encoreMult}×)!` : m.quality === 'hit' ? 'Take a bow' : 'Carry on'}
-                </button>
-              </div>
+                </div>
+              {/if}
             </div>
           {:else}
-            <div class="rev-rolling">Passing the plate… hold your breath…</div>
+            <div class="rev-rolling">
+              {m.miracleBonusPhase === 'spinning' ? '🌟 Spinning the risk-free Miracle Bonus Wheel…' : 'Passing the plate… hold your breath…'}
+            </div>
           {/if}
         </div>
 
@@ -455,7 +514,7 @@
             </div>
           </div>
           <div class="pc-keep">
-            <b>Kept forever:</b> Charisma, Souls Saved, Spiritual Gifts, Endings, Blessings, &amp; <b>50% off</b> venues you've reached.
+            <b>Kept forever:</b> Charisma, Souls Saved, Spiritual Gifts, Endings, Blessings, &amp; <b>25% off</b> venues you've reached.
           </div>
           {#if nextGift}
             <div class="pc-gift">
@@ -1143,6 +1202,61 @@
     color: #ff5247;
     animation: kBlink 0.45s ease-in-out infinite alternate;
   }
+  .k-gold {
+    color: #ffe894;
+    animation: kBlink 0.35s ease-in-out infinite alternate;
+  }
+  .pyl-frame.bonus-mode {
+    border-color: #ffe285;
+    background: linear-gradient(180deg, #35250e, #1a1106);
+    box-shadow:
+      inset 0 2px 12px rgba(255, 224, 128, 0.16),
+      0 0 28px rgba(246, 206, 98, 0.45);
+  }
+  .pyl-tile.bonus-tile {
+    border-color: rgba(255, 224, 128, 0.45);
+    background: linear-gradient(180deg, rgba(84, 62, 20, 0.78), rgba(32, 22, 9, 0.94));
+    opacity: 0.65;
+  }
+  .pyl-tile.bonus-tile .pyl-lbl {
+    color: #fae6a2;
+  }
+  .bonus-launch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border-radius: 9px;
+    background: linear-gradient(90deg, rgba(246, 206, 98, 0.24), rgba(111, 214, 132, 0.16));
+    border: 1.5px solid #ffe082;
+    font-size: 0.78rem;
+    color: #fff6cf;
+    box-shadow: 0 0 18px rgba(246, 206, 98, 0.28);
+  }
+  .bonus-now {
+    flex: none;
+    padding: 5px 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    border-radius: 7px;
+    background: linear-gradient(180deg, #ffe285, #d69c24);
+    color: #1c1205;
+    border: 0;
+  }
+  .bonus-won {
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border-radius: 9px;
+    background: linear-gradient(90deg, rgba(246, 206, 98, 0.2), rgba(111, 214, 132, 0.18));
+    border: 1.5px solid rgba(255, 226, 133, 0.75);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: #fff7d6;
+    animation: fadeQuick 0.25s ease-out;
+  }
+  .bonus-won b { color: #ffe488; }
   @keyframes kBlink { from { opacity: 0.35; } to { opacity: 1; } }
   .rev-badge {
     width: 60px;

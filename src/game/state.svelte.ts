@@ -82,6 +82,8 @@ export const TAKEOVER_SECONDS = 30;
 export const EMPTY_ROOM_SECONDS = 30;
 
 export type BoardSlotKind = 'flop' | 'fine' | 'hit' | 'whammy' | 'miracle';
+export type BonusPrizeId = 'double_pot' | 'mega_boom' | 'charisma_boost' | 'redeem_wave' | 'crowd_surge';
+export const MIRACLE_BONUS_SLOTS: BonusPrizeId[] = ['double_pot', 'mega_boom', 'charisma_boost', 'redeem_wave', 'crowd_surge'];
 
 export type Modal =
   | { kind: 'welcome' }
@@ -110,6 +112,10 @@ export type Modal =
       lostBefore?: number;
       lostAfter?: number;
       pendingReclaim?: { pct: number; minRescue: number; label: string };
+      miracleBonusPhase?: 'none' | 'ready' | 'spinning' | 'won';
+      bonusSlots?: BonusPrizeId[];
+      bonusLandedIdx?: number;
+      miracleBonusText?: string;
       easterEgg?: 'tribute' | 'patientzero';
     }
   | { kind: 'dilemma'; id: string }
@@ -2030,22 +2036,104 @@ class Game {
       bankedMembers,
       reclaimedSouls: 0,
       pendingReclaim,
+      miracleBonusPhase: 'none',
       easterEgg,
     };
   }
 
-  /** Called by Modal.svelte the exact instant the 1.1s "No Whammies!" board lands on its tile! */
+  /** Called by Modal.svelte the exact instant the 1.1s board lands on its tile! */
   commitRevealSound() {
     const m = this.s.modal;
     if (!m || m.kind !== 'reveal') return;
-    // Apply any deferred Miracle Lost-Soul Redemption right as the board lands so Header & Receipt match 1:1!
+    const s = this.s;
+
+    // 1) Risk-free Miracle Bonus Wheel just landed! Award the bonus prize (no Whammies possible!).
+    if (m.miracleBonusPhase === 'spinning') {
+      const slots = m.bonusSlots ?? MIRACLE_BONUS_SLOTS;
+      const prize = slots[m.bonusLandedIdx ?? 0] ?? 'double_pot';
+      let bonusText = '';
+      let nextCash = m.bankedCash;
+      let nextSouls = m.bankedSouls;
+      let nextMembers = m.bankedMembers;
+      let nextReclaimed = m.reclaimedSouls ?? 0;
+      let nextLostBefore = m.lostBefore;
+      let nextLostAfter = m.lostAfter;
+
+      if (prize === 'double_pot') {
+        const addCash = Math.max(m.bankedCash, this.stats.gross * 25, 400);
+        const addSouls = Math.max(m.bankedSouls, this.stats.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * 18);
+        s.cash += addCash;
+        s.lifetimeCash += addCash;
+        s.souls += addSouls;
+        nextCash += addCash;
+        nextSouls += addSouls;
+        bonusText = `💰 2× MIRACLE POT! +$${Math.round(addCash).toLocaleString()} · +${Math.round(addSouls).toLocaleString()} souls!`;
+      } else if (prize === 'mega_boom') {
+        this.triggerMiniBoom(16);
+        s.boomText = '🌟 MIRACLE BONUS! 16s Revival Soul Boom!';
+        bonusText = '⚡ 16s MEGA REVIVAL BOOM! Every preach hits 5× Souls when you return to the pulpit!';
+      } else if (prize === 'charisma_boost') {
+        s.oratory = clamp(s.oratory + 3, 0, 100);
+        this.apply({ faith: 10 });
+        bonusText = '👑 ANOINTED PRESENCE! +3% permanent Charisma & +10 Faith!';
+      } else if (prize === 'redeem_wave') {
+        if (s.soulsLost >= 1) {
+          const before = Math.round(s.soulsLost);
+          const rescued = this.reclaimLostSouls(0.35, 50);
+          const after = Math.round(s.soulsLost);
+          nextReclaimed += rescued;
+          if (nextLostBefore === undefined) nextLostBefore = before;
+          nextLostAfter = after;
+          bonusText = `🕊️ REDEMPTION WAVE! Won back +${rescued.toLocaleString()} more Lost Souls (${before.toLocaleString()} → ${after.toLocaleString()})!`;
+        } else {
+          const extraSouls = Math.max(250, this.stats.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * 24);
+          s.souls += extraSouls;
+          nextSouls += extraSouls;
+          this.apply({ faith: 20, heat: -15 });
+          bonusText = `🕊️ PURE REVIVAL! +${Math.round(extraSouls).toLocaleString()} souls · +20 Faith · −15 Heat!`;
+        }
+      } else {
+        const roomLeft = Math.max(0, Math.floor(this.stats.capacity - s.congregation));
+        const want = Math.max(15, Math.round(s.congregation * 0.08));
+        const added = Math.min(roomLeft, want);
+        if (added > 0) {
+          s.congregation += added;
+          s.peakCongregation = Math.max(s.peakCongregation, s.congregation);
+          nextMembers += added;
+        }
+        this.apply({ heat: -10, faith: 8 });
+        bonusText =
+          added > 0
+            ? `🏟️ PACKED HOUSE! +${added.toLocaleString()} new members · −10 Heat · +8 Faith!`
+            : `🏟️ STANDING ROOM ONLY! −10 Heat · +8 Faith! (Upgrade Venue for even more seats!)`;
+      }
+
+      sound.newPb();
+      native.boom();
+      this.post(`🌟 Miracle Bonus Spin: ${bonusText}`, 'note', 'the pulpit', false);
+      s.modal = {
+        ...m,
+        miracleBonusPhase: 'won',
+        miracleBonusText: bonusText,
+        bankedCash: nextCash,
+        bankedSouls: nextSouls,
+        bankedMembers: nextMembers,
+        reclaimedSouls: nextReclaimed,
+        lostBefore: nextLostBefore,
+        lostAfter: nextLostAfter,
+      };
+      return;
+    }
+
+    // 2) Main Sunday / Encore spin just landed — apply any deferred Lost-Soul Redemption 1:1 with the UI!
+    let updated = m;
     if (m.pendingReclaim && !m.whammyBusted) {
       const { pct, minRescue, label } = m.pendingReclaim;
-      const before = Math.round(this.s.soulsLost);
+      const before = Math.round(s.soulsLost);
       const rescued = this.reclaimLostSouls(pct, minRescue);
-      const after = Math.round(this.s.soulsLost);
-      this.s.modal = {
-        ...m,
+      const after = Math.round(s.soulsLost);
+      updated = {
+        ...updated,
         pendingReclaim: undefined,
         reclaimedSouls: rescued,
         lostBefore: before,
@@ -2057,23 +2145,47 @@ class Game {
         );
       }
     }
-    const tier = this.s.buildingTier;
-    if (m.whammyBusted) {
+
+    // Queue an automatic, risk-free Miracle Bonus Spin whenever a Miracle lands!
+    if (updated.miracle && !updated.whammyBusted && (!updated.miracleBonusPhase || updated.miracleBonusPhase === 'none')) {
+      updated = { ...updated, miracleBonusPhase: 'ready' };
+    }
+    if (updated !== m) s.modal = updated;
+
+    const tier = s.buildingTier;
+    if (updated.whammyBusted) {
       sound.whammy();
       native.warning();
-    } else if (m.easterEgg === 'tribute' && m.quality === 'hit') {
+    } else if (updated.easterEgg === 'tribute' && updated.quality === 'hit') {
       sound.tributeHit(tier);
       native.boom();
-    } else if (m.easterEgg === 'patientzero' && m.quality !== 'flop') {
+    } else if (updated.easterEgg === 'patientzero' && updated.quality !== 'flop') {
       sound.patientZeroStinger(tier);
       native.success();
-    } else if (m.miracle || m.encoreCount >= 2) {
+    } else if (updated.miracle || updated.encoreCount >= 2) {
       sound.miracle(tier);
       native.boom();
     } else {
-      sound.organ(tier, m.quality, m.tone, m.stolen);
-      if (m.quality === 'hit' && !m.stolen) native.success();
+      sound.organ(tier, updated.quality, updated.tone, updated.stolen);
+      if (updated.quality === 'hit' && !updated.stolen) native.success();
     }
+  }
+
+  /** Launches the risk-free, zero-Whammy Golden Miracle Bonus Wheel! */
+  startMiracleBonusSpin() {
+    const m = this.s.modal;
+    if (!m || m.kind !== 'reveal' || m.miracleBonusPhase !== 'ready') return;
+    const slots = [...MIRACLE_BONUS_SLOTS];
+    // Slightly boost Redemption Wave odds when the player actually has Lost Souls to rescue.
+    const pool = this.s.soulsLost >= 20 ? [0, 1, 2, 3, 3, 4] : [0, 1, 2, 3, 4];
+    const bonusLandedIdx = pick(pool);
+    this.s.modal = {
+      ...m,
+      miracleBonusPhase: 'spinning',
+      bonusSlots: slots,
+      bonusLandedIdx,
+      spinSeq: m.spinSeq + 1,
+    };
   }
 
   /** Press Your Luck — Go for an Encore! Double-or-nothing spin with rising Whammy tiles (up to 3×). */
@@ -2116,6 +2228,10 @@ class Game {
         lostBefore: undefined,
         lostAfter: undefined,
         pendingReclaim: undefined,
+        miracleBonusPhase: 'none',
+        bonusSlots: undefined,
+        bonusLandedIdx: undefined,
+        miracleBonusText: undefined,
         sub: `WHAMMY! The man in the very good suit hijacked Encore #${nextEncore} with a gold-plated leaf blower. Sermon bonus lost · +7 heat · −8 faith.`,
       };
       return;
@@ -2172,6 +2288,10 @@ class Game {
       lostBefore: undefined,
       lostAfter: undefined,
       pendingReclaim,
+      miracleBonusPhase: 'none',
+      bonusSlots: undefined,
+      bonusLandedIdx: undefined,
+      miracleBonusText: undefined,
       sub: `NO WHAMMIES!! Encore #${nextEncore} (${cfg.mult}×) landed! +$${Math.round(addCash).toLocaleString()} · +${Math.round(addSouls).toLocaleString()} souls · +${addMembers} members${isMiracle ? ' · 🌟 SOUL BOOM!' : ''}`,
     };
   }
