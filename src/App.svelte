@@ -20,6 +20,7 @@
   import { fetchUnseenIncomingRaids } from './game/leaderboard';
   import { DILEMMAS, EVENTS, ITEMS, SERMONS } from './game/content';
   import { TRACK_META } from './game/goals';
+  import { VERSION_LABEL } from './game/version';
   import { money, whole } from './game/format';
 
   const notes: Record<Category, string> = {
@@ -124,7 +125,7 @@
       <Pulpit />
     </div>
     <footer class="footer desk-footer">
-      <span>{game.displayName || 'Pastor'} · {game.s.pastNames.length + 1} church{game.s.pastNames.length ? 'es' : ''}</span>
+      <span>{game.displayName || 'Pastor'} · {game.s.pastNames.length + 1} church{game.s.pastNames.length ? 'es' : ''} · <small class="ver-tag">{VERSION_LABEL}</small></span>
       <span>
         {#if game.pastorTabUnlocked}
           <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>
@@ -287,7 +288,7 @@
     </main>
 
     <footer class="footer mob-footer">
-      <span>{game.displayName || 'Pastor'} · {game.s.pastNames.length + 1} church{game.s.pastNames.length ? 'es' : ''}</span>
+      <span>{game.displayName || 'Pastor'} · {game.s.pastNames.length + 1} church{game.s.pastNames.length ? 'es' : ''} · <small class="ver-tag">{VERSION_LABEL}</small></span>
       <span>
         {#if game.pastorTabUnlocked}
           <button disabled={!game.canRepent} onclick={() => game.requestForgiveness()}>Ask forgiveness</button>

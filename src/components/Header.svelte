@@ -5,6 +5,7 @@
   import { fmt, money, pct, whole } from '../game/format';
   import { copyText } from '../game/share';
   import { getNotifEnabled, isNative, setNotifEnabled } from '../game/native';
+  import { VERSION_LABEL } from '../game/version';
 
   let audioOpen = $state(false);
   let muted = $state(sound.prefs.muted);
@@ -212,6 +213,7 @@
               {/if}
               {#if backupMsg}<div class="ap-msg">{backupMsg}</div>{/if}
             </div>
+            <div class="ap-ver">Non-Prophet {VERSION_LABEL}</div>
           </div>
         {/if}
       </span>
@@ -459,6 +461,15 @@
   .ap-msg {
     font-size: 0.68rem;
     color: var(--gold);
+  }
+  .ap-ver {
+    padding-top: 5px;
+    border-top: 1px solid var(--line);
+    font-size: 0.66rem;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.04em;
+    opacity: 0.85;
   }
   .souls-row {
     display: flex;

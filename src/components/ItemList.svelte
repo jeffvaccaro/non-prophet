@@ -20,7 +20,7 @@
     const st = game.stats;
     const rate = i.effects.autoTaps * n * milestoneMult(n);
     const souls = rate * st.soulsPerTap * (1 + Math.sqrt(game.s.congregation) * 0.25) * 0.25 * 0.4;
-    const cash = rate * (st.gross * 0.5 + 1) * 0.25;
+    const cash = rate * (st.gross * 0.14 + 0.75) * 0.25;
     return `▶ preaching ${rate < 10 ? rate.toFixed(1) : Math.round(rate)}×/s → +${fmt(souls, 1)} souls/s · +${money(cash)}/s`;
   }
 
@@ -111,7 +111,7 @@
             {#if nextBldg.minOratory}
               <span class="req" class:ok={oratOk}>{oratOk ? '✓' : '○'} {Math.floor(game.s.oratory)}/{nextBldg.minOratory}% Charisma</span>
             {/if}
-            <span class="req" class:ok={cashOk}>{cashOk ? '✓' : '○'} {money(nextCost)}{#if discounted} (50% rebrand){/if}</span>
+            <span class="req" class:ok={cashOk}>{cashOk ? '✓' : '○'} {money(nextCost)}{#if discounted} (25% rebrand){/if}</span>
           </div>
         </div>
         <button class="buy venue-btn" disabled={!canMoveUp} onclick={() => game.upgradeBuilding()}>

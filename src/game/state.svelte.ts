@@ -273,10 +273,14 @@ export interface State {
   pulpitWins: number;
   inboxAnswered: number;
   peakHypeMult: number;
+  hype3Hits: number;
+  hype4Hits: number;
+  hype5Hits: number;
   encoreWins: number;
   tributeHits: number;
   goalIdx: number;
   goalTracks: [number, number, number];
+  goalBaselines: [number | null, number | null, number | null];
   goalsClaimed: number;
   mail: Mail[];
   /** Monotonic counters for the unread badge. */
@@ -431,10 +435,14 @@ function fresh(ngPlus = false, showLedger = false): State {
     pulpitWins: 0,
     inboxAnswered: 0,
     peakHypeMult: 1,
+    hype3Hits: 0,
+    hype4Hits: 0,
+    hype5Hits: 0,
     encoreWins: 0,
     tributeHits: 0,
     goalIdx: 0,
     goalTracks: [0, 0, 0],
+    goalBaselines: [null, null, null],
     goalsClaimed: 0,
     mail: [],
     mailTotal: 0,
@@ -822,11 +830,15 @@ class Game {
       merged.pulpitWins = Math.max(0, numOr(merged.pulpitWins, 0));
       merged.inboxAnswered = Math.max(0, numOr(merged.inboxAnswered, 0));
       merged.peakHypeMult = Math.max(1, numOr(merged.peakHypeMult, 1));
+      merged.hype3Hits = Math.max(0, Math.floor(numOr(merged.hype3Hits, 0)));
+      merged.hype4Hits = Math.max(0, Math.floor(numOr(merged.hype4Hits, 0)));
+      merged.hype5Hits = Math.max(0, Math.floor(numOr(merged.hype5Hits, 0)));
       merged.encoreWins = Math.max(0, numOr(merged.encoreWins, 0));
       merged.tributeHits = Math.max(0, numOr(merged.tributeHits, 0));
       merged.telethon = null;
       merged.nextTelethonAt = Math.max(merged.ageSeconds + 180, numOr(merged.nextTelethonAt, 660));
       merged.goalIdx = Math.max(0, Math.floor(numOr(merged.goalIdx, 0)));
+      const hadBaselines = Array.isArray(data.goalBaselines) && data.goalBaselines.length === 3;
       if (!Array.isArray(merged.goalTracks) || merged.goalTracks.length !== 3) {
         const legacy = Math.floor(merged.goalIdx / 3);
         merged.goalTracks = [legacy, legacy, legacy];
@@ -836,6 +848,16 @@ class Game {
           Math.max(0, Math.floor(numOr(merged.goalTracks[1], 0))),
           Math.max(0, Math.floor(numOr(merged.goalTracks[2], 0))),
         ];
+      }
+      if (hadBaselines) {
+        const b = data.goalBaselines as (number | null)[];
+        merged.goalBaselines = [
+          typeof b[0] === 'number' && Number.isFinite(b[0]) ? b[0] : null,
+          typeof b[1] === 'number' && Number.isFinite(b[1]) ? b[1] : null,
+          typeof b[2] === 'number' && Number.isFinite(b[2]) ? b[2] : null,
+        ];
+      } else {
+        merged.goalBaselines = [null, null, null];
       }
       merged.goalsClaimed = Math.max(merged.goalIdx, Math.floor(numOr(merged.goalsClaimed, 0)));
       merged.lastSaved = numOr(merged.lastSaved, Date.now());
@@ -851,23 +873,14 @@ class Game {
       if (data.buildingTier === undefined) {
         const itemCap = computeStats({ ...this.s, buildingTier: 0 }).rawCapacity;
         this.s.buildingTier = Math.min(BUILDING_TIERS.length - 1, Math.floor(Math.log10(Math.max(itemCap, 12) / 12) * 1.6));
+        // Repair legacy v1 saves accidentally bumped past their congregation during initial buildingTier migration.
+        while (this.s.buildingTier > 0) {
+          const req = BUILDING_TIERS[this.s.buildingTier];
+          if (!req || this.s.peakCongregation < req.minCongregation) this.s.buildingTier--;
+          else break;
+        }
       } else {
         this.s.buildingTier = clamp(Math.floor(numOr(this.s.buildingTier, 0)), 0, BUILDING_TIERS.length - 1);
-      }
-      // Repair saves accidentally bumped to Tier 4 (+6,000 base cap) by the initial buildingTier migration.
-      while (this.s.buildingTier > 0) {
-        const req = BUILDING_TIERS[this.s.buildingTier];
-        if (!req) {
-          this.s.buildingTier--;
-          continue;
-        }
-        const missingCong = this.s.peakCongregation < req.minCongregation;
-        const missingOwned =
-          req.minOwned !== undefined &&
-          (this.s.owned[req.minOwned[0]] ?? 0) < req.minOwned[1] &&
-          (this.s.owned.pews ?? 0) === 0;
-        if (missingCong || missingOwned) this.s.buildingTier--;
-        else break;
       }
       if (!this.s.deeds || typeof this.s.deeds !== 'object') {
         this.s.deeds = { toys: [], community: [], choices: [], apologies: this.s.pastNames.length, maxTier: this.s.buildingTier, maxCut: Math.round(this.s.cut * 100) };
@@ -888,6 +901,7 @@ class Game {
       } else {
         this.s.chapter = Math.max(1, Math.min(5, Math.max(numOr(data.chapter, 1), computeChapter(this.s))));
       }
+      if ((this.s.chapter ?? 1) >= 5) this.ensureGoalBaselines();
       this.resetRuntimeFlags();
       const away = (Date.now() - this.s.lastSaved) / 1000;
       if (Number.isFinite(away) && away > 30) this.offline(away);
@@ -1216,7 +1230,7 @@ class Game {
 
   buildingCost(tier: BuildingTier): number {
     const prevBest = this.s.deeds?.maxTier ?? 0;
-    return tier.tier <= prevBest ? Math.round(tier.cost * 0.5) : tier.cost;
+    return tier.tier <= prevBest ? Math.round(tier.cost * 0.75) : tier.cost;
   }
 
   canUpgradeBuilding(): boolean {
@@ -1271,6 +1285,7 @@ class Game {
       sound.blessing();
       native.success();
       if (target >= 2) void native.requestNotificationsOnce();
+      if (target >= 5) this.ensureGoalBaselines();
     }
   }
 
@@ -1444,7 +1459,7 @@ class Game {
       s.telethon = null;
       const pctDone = Math.round((tel.taps / Math.max(1, tel.goal)) * 100);
       if (tel.taps > 0) {
-        const partial = Math.max(st.gross * 45 * (tel.taps / Math.max(1, tel.goal)), 200);
+        const partial = Math.max(st.gross * 25 * (tel.taps / Math.max(1, tel.goal)), 200);
         this.apply({ cash: partial });
         this.post(`📺 Telethon wrapped at ${pctDone}% of goal (${tel.taps}/${tel.goal} pledges) · +$${Math.round(partial).toLocaleString()} collected.`);
       }
@@ -1798,7 +1813,7 @@ class Game {
         const goalHit = s.telethon.goal;
         s.telethon = null;
         s.pulpitWins++;
-        const payout = Math.max(this.stats.gross * 220, 5000);
+        const payout = Math.max(this.stats.gross * 95, 3500);
         this.apply({ cash: payout, heat: -18, faith: 10 });
         s.oratory = clamp(s.oratory + 2 * Math.max(0.2, 1 - s.oratory / 115), 0, 100);
         this.triggerMiniBoom(12);
@@ -1811,6 +1826,9 @@ class Game {
       }
     }
     if (this.hypeMult > prevHypeMult) sound.fervorUp(this.hypeMult);
+    if (prevHypeMult < 3 && this.hypeMult >= 3) s.hype3Hits = (s.hype3Hits ?? 0) + 1;
+    if (prevHypeMult < 4 && this.hypeMult >= 4) s.hype4Hits = (s.hype4Hits ?? 0) + 1;
+    if (prevHypeMult < 5 && this.hypeMult >= 5) s.hype5Hits = (s.hype5Hits ?? 0) + 1;
     if (this.hypeMult > s.peakHypeMult) s.peakHypeMult = this.hypeMult;
 
     s.taps++;
@@ -1844,7 +1862,11 @@ class Game {
     if (st.booming) k *= manual ? BOOM_MULT : 2;
     const souls = st.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * k * (manual ? 1 : 0.4);
     s.souls += souls;
-    const cash = (st.gross * 0.5 + 1) * k;
+    // Keep Soul Booms & Fervor huge for Souls, while preventing 25x tap cash-printing from trivializing Venue Tiers.
+    const cashMult = manual
+      ? (has(s, 'tongue') ? 1.5 : 1) * Math.sqrt(extraMult) * (st.booming ? 2.0 : 1)
+      : 0.25 * (st.booming ? 1.5 : 1);
+    const cash = (st.gross * 0.14 + 0.75) * cashMult;
     s.cash += cash;
     s.lifetimeCash += cash;
     s.faith = clamp(s.faith + (manual ? 1.5 : 0.08), 0, 100);
@@ -2105,7 +2127,7 @@ class Game {
     const isMiracle = landedKind === 'miracle' || nextEncore >= 3;
     const ratioGain = (cfg.mult - m.encoreMult) / Math.max(1, m.encoreMult);
 
-    const addCash = Math.max(this.stats.gross * 28 * nextEncore, m.bankedCash * ratioGain);
+    const addCash = Math.max(this.stats.gross * 16 * nextEncore, m.bankedCash * ratioGain);
     const addSouls = Math.max(this.stats.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * 14 * nextEncore, m.bankedSouls * ratioGain);
     const addMembers = Math.max(nextEncore * 3, Math.round(m.bankedMembers * ratioGain));
 
@@ -2638,32 +2660,32 @@ class Game {
     let tier: 'small' | 'mid' | 'big' | 'huge' | 'jackpot';
     if (elite) {
       if (r < 0.45) {
-        mult = 2.0 + Math.random() * 1.1; // ~90–140s gross
+        mult = 1.8 + Math.random() * 0.9;
         tier = 'big';
       } else if (r < 0.8) {
-        mult = 4.4 + Math.random() * 2.2; // ~200–300s gross
+        mult = 3.2 + Math.random() * 1.5;
         tier = 'huge';
       } else {
-        mult = 9.0 + Math.random() * 4.5; // ~400–600s gross MEGA JACKPOT
+        mult = 5.5 + Math.random() * 2.5;
         tier = 'jackpot';
       }
     } else {
       if (r < 0.4) {
-        mult = 0.25 + Math.random() * 0.2; // ~11–20s gross (small)
+        mult = 0.25 + Math.random() * 0.2;
         tier = 'small';
       } else if (r < 0.75) {
-        mult = 0.75 + Math.random() * 0.45; // ~34–54s gross (solid)
+        mult = 0.7 + Math.random() * 0.4;
         tier = 'mid';
       } else if (r < 0.93) {
-        mult = 1.8 + Math.random() * 0.9; // ~80–120s gross (big)
+        mult = 1.5 + Math.random() * 0.7;
         tier = 'big';
       } else {
-        mult = 4.0 + Math.random() * 2.0; // ~180–270s gross (HUGE!)
+        mult = 3.0 + Math.random() * 1.4;
         tier = 'huge';
       }
     }
 
-    const cashBase = Math.max(this.stats.gross, 1) * 45 * mult * (cosmetics.has('theme-velvet') ? 1.15 : 1);
+    const cashBase = Math.max(this.stats.gross, 1) * 22 * mult * (cosmetics.has('theme-velvet') ? 1.15 : 1);
     const cash = reward === 'cash' ? cashBase : cashBase * 0.55;
     const baseSouls = this.stats.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25);
     const souls =
@@ -2697,7 +2719,7 @@ class Game {
     s.sceneEvent = null;
     if (kind === 'donor') {
       const roll = Math.random();
-      const secs = roll < 0.4 ? 25 + Math.random() * 20 : roll < 0.82 ? 60 + Math.random() * 50 : 160 + Math.random() * 120;
+      const secs = roll < 0.4 ? 15 + Math.random() * 15 : roll < 0.82 ? 35 + Math.random() * 30 : 90 + Math.random() * 60;
       const whale = roll >= 0.82;
       const cash = Math.max(this.stats.gross, 1) * secs * (cosmetics.has('theme-velvet') ? 1.15 : 1);
       const added = 3 + Math.round(s.congregation * 0.01);
@@ -2743,22 +2765,23 @@ class Game {
     const s = this.s;
     const staffIds = ['associate', 'youthpastor', 'rerun', 'guest', 'megacrew'];
     const staffCount = staffIds.reduce((a, id) => a + (s.owned[id] ?? 0), 0);
+    const ministryCount = ITEMS.reduce((a, it) => a + (it.category === 'ministry' ? (s.owned[it.id] ?? 0) : 0), 0);
     return {
       taps: s.taps,
       platesCaught: s.platesCaught,
-      peakHypeMult: s.peakHypeMult,
+      hype3Hits: s.hype3Hits ?? 0,
+      hype4Hits: s.hype4Hits ?? 0,
+      hype5Hits: s.hype5Hits ?? 0,
       sermonHits: s.sermonHits,
       encoreWins: s.encoreWins ?? 0,
       pulpitWins: s.pulpitWins,
       inboxAnswered: s.inboxAnswered,
-      rebukes: 0,
-      chairsOwned: s.owned.chairs ?? 0,
-      pewsOwned: s.owned.pews ?? 0,
       lightsOwned: s.owned.lights ?? 0,
+      soundOwned: s.owned.sound ?? 0,
       pyroOwned: s.owned.pyro ?? 0,
       hasBroadcast: (s.owned.podcast ?? 0) > 0 || (s.owned.tv ?? 0) > 0 || (s.owned.network ?? 0) > 0,
       staffCount,
-      communityTypes: s.deeds?.community?.length ?? 0,
+      ministryCount,
       buildingTier: s.buildingTier,
       oratory: s.oratory,
       congregation: s.congregation,
@@ -2768,13 +2791,47 @@ class Game {
     };
   }
 
-  /** All 3 simultaneous Board Goal tracks (0 = Pulpit & Action, 1 = Empire & Stage, 2 = Wildcards & Soul). */
+  /** Activate a fresh goal on track `trackIdx`: snapshots baseline for delta goals, or fast-forwards past already-met milestones so goals NEVER stack! */
+  private initGoalTrack(trackIdx: number) {
+    const s = this.s;
+    if (!Array.isArray(s.goalTracks) || s.goalTracks.length !== 3) s.goalTracks = [0, 0, 0];
+    if (!Array.isArray(s.goalBaselines) || s.goalBaselines.length !== 3) s.goalBaselines = [null, null, null];
+    const snap = this.goalSnapshot();
+    let step = s.goalTracks[trackIdx] ?? 0;
+    let goal = getTrackGoal(trackIdx, step);
+    if (goal.mode === 'milestone') {
+      let guard = 0;
+      while (goal.metric(snap) >= goal.target && guard < 32) {
+        step++;
+        goal = getTrackGoal(trackIdx, step);
+        guard++;
+      }
+      s.goalTracks[trackIdx] = step;
+      s.goalBaselines[trackIdx] = 0;
+    } else {
+      s.goalBaselines[trackIdx] = goal.metric(snap);
+    }
+  }
+
+  private ensureGoalBaselines() {
+    const s = this.s;
+    if (!Array.isArray(s.goalBaselines) || s.goalBaselines.length !== 3) s.goalBaselines = [null, null, null];
+    for (let i = 0; i < 3; i++) {
+      if (s.goalBaselines[i] === null || s.goalBaselines[i] === undefined) {
+        this.initGoalTrack(i);
+      }
+    }
+  }
+
+  /** All 3 simultaneous Board Goal tracks (0 = Pulpit & Action, 1 = Empire & Venues, 2 = Wildcards & Ministry). */
   get activeGoals(): { trackIdx: number; goal: BoardGoal; current: number; pct: number; ready: boolean }[] {
     const snap = this.goalSnapshot();
     const tracks = this.s.goalTracks ?? [0, 0, 0];
+    const baselines = this.s.goalBaselines ?? [null, null, null];
     return [0, 1, 2].map((trackIdx) => {
       const goal = getTrackGoal(trackIdx, tracks[trackIdx] ?? 0);
-      const current = goal.progress(snap);
+      const raw = goal.metric(snap);
+      const current = goal.mode === 'delta' ? Math.max(0, raw - (baselines[trackIdx] ?? raw)) : raw;
       const pct = Math.max(0, Math.min(100, (current / Math.max(goal.target, 1)) * 100));
       return { trackIdx, goal, current, pct, ready: current >= goal.target };
     });
@@ -2829,18 +2886,21 @@ class Game {
     // Every 5 Goals Claimed triggers a huge celebratory Board Milestone Bonus!
     const milestone = s.goalsClaimed % 5 === 0;
     if (milestone) {
-      const bonusCash = Math.max(2500, Math.max(st.gross, 1) * 140);
-      this.apply({ cash: bonusCash, heat: -12, faith: 12 });
-      s.oratory = clamp(s.oratory + 3, 0, 100);
-      this.triggerMiniBoom(15);
+      const bonusCash = Math.max(2500, Math.max(st.gross, 1) * 65);
+      this.apply({ cash: bonusCash, heat: -10, faith: 10 });
+      s.oratory = clamp(s.oratory + 2, 0, 100);
+      this.triggerMiniBoom(12);
       sound.miracle(s.buildingTier);
       native.boom();
-      this.post(`👑 5-GOAL BOARD BONUS! (#${s.goalsClaimed} claimed) +$${Math.round(bonusCash).toLocaleString()} · −12 Heat · +3% Charisma · 15s Soul Boom!`, 'note', undefined, true, 'pulpit', true);
+      this.post(`👑 5-GOAL BOARD BONUS! (#${s.goalsClaimed} claimed) +$${Math.round(bonusCash).toLocaleString()} · −10 Heat · +2% Charisma · 12s Soul Boom!`, 'note', undefined, true, 'pulpit', true);
     } else {
       sound.buy();
       sound.blessing();
       native.success();
     }
+
+    // Activate next goal on this track AFTER applying rewards so bonus cash/members/charisma never instantly pre-complete the next goal!
+    this.initGoalTrack(info.trackIdx);
 
     if (r.miniBoomSecs) {
       this.triggerMiniBoom(r.miniBoomSecs);
@@ -3125,6 +3185,7 @@ class Game {
     }
     this.s.modal = null;
     this.resetRuntimeFlags();
+    this.ensureGoalBaselines();
     if (otherSide && this.s.rival) {
       this.post(`🔱 You crossed the highway. ${this.s.churchName} opens its doors right across from ${this.s.rival.name} (${this.s.rival.pastor}). Poach their flock!`);
     } else {
