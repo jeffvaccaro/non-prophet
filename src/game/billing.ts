@@ -5,6 +5,10 @@ export type BillingMode = 'native' | 'stripe' | 'preview';
 
 export const BUNDLE_SKU = 'np_bundle_all';
 export const BUNDLE_PRICE = '$3.99';
+export const ALL_SKUS: string[] = [
+  BUNDLE_SKU,
+  ...COSMETICS.map((c) => c.sku).filter((s): s is string => Boolean(s)),
+];
 
 export interface NativeBillingAdapter {
   purchase(sku: string): Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;
@@ -12,10 +16,30 @@ export interface NativeBillingAdapter {
 }
 
 let nativeAdapter: NativeBillingAdapter | null = null;
+let nativeLocalizedPrices: Record<string, string> = {};
 
-/** Registered by the Capacitor native bridge (Step 2b) for StoreKit / Google Play / RevenueCat. */
+/** Registered by the Capacitor RevenueCat bridge for Apple StoreKit 2 / Google Play Billing. */
 export function registerNativeBillingAdapter(adapter: NativeBillingAdapter) {
   nativeAdapter = adapter;
+}
+
+/** Populate localized currency strings returned by App Store / Google Play (e.g. "$0.99", "€0,99"). */
+export function setNativeLocalizedPrices(prices: Record<string, string>) {
+  nativeLocalizedPrices = { ...nativeLocalizedPrices, ...prices };
+}
+
+export function getLocalizedPrice(sku: string, fallback: string): string {
+  return nativeLocalizedPrices[sku] || fallback;
+}
+
+/** True when running on native mobile AND a RevenueCat key for this platform was compiled in. */
+export function isNativeStoreConfigured(): boolean {
+  if (!isNativePlatform()) return false;
+  const cap = (window as unknown as { Capacitor?: { getPlatform?: () => string } }).Capacitor;
+  const platform = cap?.getPlatform?.();
+  if (platform === 'ios') return Boolean((import.meta.env.VITE_REVENUECAT_IOS_KEY as string | undefined)?.trim());
+  if (platform === 'android') return Boolean((import.meta.env.VITE_REVENUECAT_ANDROID_KEY as string | undefined)?.trim());
+  return false;
 }
 
 /** Parse optional VITE_STRIPE_LINKS JSON env var: {"np_bundle_all":"https://buy.stripe.com/..."} */
@@ -55,7 +79,7 @@ export function getBillingMode(): BillingMode {
 }
 
 export function hasCheckoutForSku(sku: string): boolean {
-  if (getBillingMode() === 'native') return true;
+  if (getBillingMode() === 'native') return isNativeStoreConfigured();
   return Boolean(STRIPE_LINKS[sku]);
 }
 

@@ -1,7 +1,7 @@
 {
   "name": "non-prophet",
   "private": true,
-  "version": "3.9.6",
+  "version": "3.10.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -29,6 +29,7 @@
     "@capacitor/core": "^7.4.0",
     "@capacitor/haptics": "^7.0.0",
     "@capacitor/local-notifications": "^7.0.0",
-    "@capacitor/status-bar": "^7.0.0"
+    "@capacitor/status-bar": "^7.0.0",
+    "@revenuecat/purchases-capacitor": "^11.3.3"
   }
 }

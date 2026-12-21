@@ -39,7 +39,8 @@ import {
 import { sound } from './sound';
 import { native } from './native';
 import { cosmetics } from './cosmetics.svelte';
-import { handleBillingReturnUrl } from './billing';
+import { handleBillingReturnUrl, isNativePlatform, isNativeStoreConfigured } from './billing';
+import { initNativeBilling } from './revenuecat';
 import { getRoomCode, setRoomCode, submitBoomRecord, submitScore } from './leaderboard';
 import { ui, type FocusTarget } from './ui.svelte';
 import { getTrackGoal, type BoardGoal, type GoalSnapshot } from './goals';
@@ -689,6 +690,7 @@ class Game {
       if (code) setTimeout(() => this.post(`👥 Joined Private Group Leaderboard: ${code}. Open Pastor → Board to see your group!`, 'note', undefined, true, 'board'), 500);
     }
     this.load();
+    void initNativeBilling(this.displayName);
     const billingToast = handleBillingReturnUrl(this.displayName);
     if (billingToast) setTimeout(() => this.post(billingToast), 450);
     this.lastTick = performance.now();
@@ -1175,8 +1177,8 @@ class Game {
       s.rival.faith = clamp(s.rival.faith + (74 - s.rival.faith) * 0.005 * dt, 15, 95);
     }
 
-    // Satirical Year-10 "Collection Plate" one-time preview prompt.
-    if (st.year >= 10 && !cosmetics.s.plateShown && !s.modal) {
+    // Satirical Year-10 "Collection Plate" one-time preview prompt (only when store billing or web preview is active).
+    if (st.year >= 10 && !cosmetics.s.plateShown && !s.modal && (!isNativePlatform() || isNativeStoreConfigured())) {
       s.modal = { kind: 'plate_pitch' };
       return;
     }

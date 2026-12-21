@@ -5,12 +5,15 @@
     BUNDLE_PRICE,
     BUNDLE_SKU,
     getBillingMode,
+    getLocalizedPrice,
     hasCheckoutForSku,
+    isNativeStoreConfigured,
     purchaseSku,
     restorePurchases,
   } from '../game/billing';
 
   const mode = getBillingMode();
+  const nativeStoreLive = mode !== 'native' || isNativeStoreConfigured();
   let busySku = $state<string | null>(null);
   let restoring = $state(false);
   let statusMsg = $state('');
@@ -69,26 +72,32 @@
   {/if}
 
   <!-- All-Access Mega-Steward Bundle -->
-  <div class="bundle-card" class:owned={cosmetics.ownsAllPaid}>
-    <div class="bundle-info">
-      <div class="bundle-kicker">🏆 Best Value · Save 70%</div>
-      <div class="bundle-title">All-Access Mega-Steward Bundle</div>
-      <div class="bundle-desc">
-        Unlocks <b>every Halo, Pitchfork, Theme, 1×/2× Speed toggle, 12h/80% Offline cap, Devil Mode instant unlock</b>, and your official Stewardship Certificate — forever.
+  {#if nativeStoreLive}
+    <div class="bundle-card" class:owned={cosmetics.ownsAllPaid}>
+      <div class="bundle-info">
+        <div class="bundle-kicker">🏆 Best Value · Save 70%</div>
+        <div class="bundle-title">All-Access Mega-Steward Bundle</div>
+        <div class="bundle-desc">
+          Unlocks <b>every Halo, Pitchfork, Theme, 1×/2× Speed toggle, 12h/80% Offline cap, Devil Mode instant unlock</b>, and your official Stewardship Certificate — forever.
+        </div>
       </div>
+      {#if cosmetics.ownsAllPaid}
+        <button class="b-btn" disabled>✓ Owned</button>
+      {:else}
+        <button class="b-btn bundle-btn" disabled={busySku !== null} onclick={() => onBuy(BUNDLE_SKU)}>
+          {#if busySku === BUNDLE_SKU}
+            Working…
+          {:else}
+            {getLocalizedPrice(BUNDLE_SKU, BUNDLE_PRICE)}<br /><small>{hasCheckoutForSku(BUNDLE_SKU) ? 'All-Access' : 'Free try'}</small>
+          {/if}
+        </button>
+      {/if}
     </div>
-    {#if cosmetics.ownsAllPaid}
-      <button class="b-btn" disabled>✓ Owned</button>
-    {:else}
-      <button class="b-btn bundle-btn" disabled={busySku !== null} onclick={() => onBuy(BUNDLE_SKU)}>
-        {#if busySku === BUNDLE_SKU}
-          Working…
-        {:else}
-          {BUNDLE_PRICE}<br /><small>{hasCheckoutForSku(BUNDLE_SKU) ? 'All-Access' : 'Free try'}</small>
-        {/if}
-      </button>
-    {/if}
-  </div>
+  {:else}
+    <div class="b-status">
+      ✨ Free Edition — all core styles are unlocked! Optional supporter perks will open once App Store / Google Play billing is enabled.
+    </div>
+  {/if}
 
   {#if cosmetics.s.thankYouNote}
     <div class="certificate">
@@ -125,26 +134,30 @@
                 {eq ? 'Equipped' : 'Equip'}
               </button>
             {/if}
-          {:else}
+          {:else if nativeStoreLive}
             <button class="b-btn buy" disabled={busySku !== null} onclick={() => onBuy(sku)}>
               {#if busySku === sku}
                 …
               {:else}
-                {item.priceLabel}<br /><small>{hasCheckoutForSku(sku) ? 'Unlock' : 'Free try'}</small>
+                {getLocalizedPrice(sku, item.priceLabel)}<br /><small>{hasCheckoutForSku(sku) ? 'Unlock' : 'Free try'}</small>
               {/if}
             </button>
+          {:else}
+            <button class="b-btn" disabled>Soon</button>
           {/if}
         </div>
       {/each}
     </div>
   {/each}
 
-  <div class="b-foot">
-    <button type="button" class="restore-btn" disabled={restoring} onclick={onRestore}>
-      {restoring ? 'Checking…' : '🔄 Restore Purchases'}
-    </button>
-    <small>Non-consumable perks carry across all lives on your account.</small>
-  </div>
+  {#if nativeStoreLive}
+    <div class="b-foot">
+      <button type="button" class="restore-btn" disabled={restoring} onclick={onRestore}>
+        {restoring ? 'Checking…' : '🔄 Restore Purchases'}
+      </button>
+      <small>Non-consumable perks carry across all lives on your account.</small>
+    </div>
+  {/if}
 </section>
 
 <style>

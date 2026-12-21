@@ -1,95 +1,120 @@
-# Non-Prophet — Google Play Store Launch Guide
+# Non-Prophet — Google Play & Apple App Store Launch Guide
 
-Everything in this repo is pre-configured for **Google Play Console** submission (`applicationId: com.jeffvaccaro.nonprophet`, Capacitor 7 Android wrapper, hosted Privacy Policy, and release `.aab` signing hooks).
+Everything in this repo is pre-configured for **both** **Google Play Console** (Android `.aab`) and **Apple App Store Connect** (iOS `.ipa` via TestFlight) — including cloud-based CI builds so you **do not need Android Studio or a Mac** to publish!
+
+- **Bundle ID / Application ID:** `com.jeffvaccaro.nonprophet`
+- **Privacy Policy URL (live):** https://jeffvaccaro.github.io/non-prophet/privacy.html
+- **Support URL (live, required by Apple):** https://jeffvaccaro.github.io/non-prophet/support.html
+- **Play Feature Graphic (`1024×500`):** `public/art/play-feature-graphic.jpg`
+- **iOS App Store Icon (`1024×1024` opaque RGB):** `ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png`
 
 ---
 
-## 1. One-Time Prerequisites
-1. **Google Play Console Developer Account** (\$25 one-time registration at https://play.google.com/console).
-2. **Android Studio** (or JDK 17+ with `keytool` and Android SDK CLI) installed locally if building the signed `.aab` on your machine — **OR** add the keystore secrets to GitHub Actions to build signed `.aab` bundles in the cloud.
+## 1. LLC & Developer Accounts (One-Time Setup)
+1. **Reinstate LLC to Active / Good Standing** on your state's Secretary of State portal.
+2. **Confirm EIN** (old tax return / IRS CP 575, or call IRS Business line `1-800-829-4933` for a free Letter 147C).
+3. **Request Free D-U-N-S Number** (after LLC is Active): https://developer.apple.com/enroll/duns-lookup/ (free, ~5–14 business days).
+4. **Google Play Console Organization Account (\$25 one-time):** https://play.google.com/console — *skips the 12-tester / 14-day wait!*
+5. **Apple Developer Program Organization Account (\$99/year):** https://developer.apple.com/programs/
 
 ---
 
-## 2. Generate Your Upload Keystore (Do Once, Back Up Safely!)
-Run this in PowerShell (outside the repo, e.g. `C:\Users\jeffv\non-prophet-upload-key.jks`):
+## 2. Optional Paid In-App Purchases (RevenueCat — Both Stores at Once)
+The app works in **dual mode** automatically:
+- **Without RevenueCat keys set:** Ships cleanly as a **100% Free Edition** (no broken Buy buttons, no Stripe links on mobile — passes Apple & Google review immediately!).
+- **With RevenueCat keys set:** Automatically enables live native Google Play Billing + Apple StoreKit 2, localized store currency prices, and **🔄 Restore Purchases**!
 
+### Exact 9 Non-Consumable Product SKUs (Create Identically in Play Console, App Store Connect, & RevenueCat)
+| Product SKU | Type | Suggested Price | Unlocks |
+| :--- | :--- | :--- | :--- |
+| `np_bundle_all` | Non-Consumable | \$3.99 | All-Access Mega-Steward Bundle (everything below) |
+| `np_halo_neon` | Non-Consumable | \$0.99 | Megachurch Neon Halo (+20% slower swoopers) |
+| `np_halo_crown` | Non-Consumable | \$1.99 | Televangelist Sunburst Crown (+5s Soul Booms) |
+| `np_halo_prism` | Non-Consumable | \$1.99 | Stained-Glass Prism Halo (80% / 12h offline cap) |
+| `np_fork_gold` | Non-Consumable | \$1.99 | 24K Gold Pitchfork (instant Devil Mode + −20% raid cooldowns) |
+| `np_fork_chrome` | Non-Consumable | \$0.99 | Executive Obsidian Fork (−25% Rebuke & Press cooldowns) |
+| `np_theme_stained` | Non-Consumable | \$1.99 | Midnight Stained Glass (−15% faith decay, +15% charisma gain) |
+| `np_theme_velvet` | Non-Consumable | \$1.99 | Red Velvet Auditorium (+15% swooper & VIP payouts) |
+| `np_keepsake_thankyou` | Non-Consumable | \$2.99 | Supporter Thank-You Note (1×/2× game speed + certificate) |
+
+Once created in RevenueCat (https://app.revenuecat.com), add your public SDK keys under **GitHub Repo → Settings → Secrets and variables → Actions → Variables**:
+- `VITE_REVENUECAT_ANDROID_KEY` (`goog_...`)
+- `VITE_REVENUECAT_IOS_KEY` (`appl_...`)
+
+---
+
+## 3. Google Play Store — Cloud Signed Release (`.aab`)
+
+### A. Generate Your Upload Keystore Once (Back Up Safely!)
+Run in PowerShell (outside the repo, e.g. `C:\Users\jeffv\non-prophet-upload-key.jks`):
 ```powershell
 keytool -genkey -v `
   -keystore C:\Users\jeffv\non-prophet-upload-key.jks `
   -keyalg RSA -keysize 2048 -validity 10000 `
   -alias nonprophet-upload
 ```
-
-> **IMPORTANT:** Keep the `.jks` file and passwords in a password manager (e.g. 1Password/Bitwarden). Never commit them to Git — `.gitignore` already blocks `*.jks`, `*.keystore`, and `android/keystore.properties`.
-
-Create `android/keystore.properties` (gitignored):
-```properties
-storeFile=C:/Users/jeffv/non-prophet-upload-key.jks
-storePassword=YOUR_STORE_PASSWORD
-keyAlias=nonprophet-upload
-keyPassword=YOUR_KEY_PASSWORD
-```
-
----
-
-## 3. Build the Signed Android App Bundle (`.aab`)
-Google Play requires `.aab` (not `.apk`) for all new apps:
-
+Convert it to Base64 for GitHub Secrets:
 ```powershell
-npm run check
-npm run cap:sync
-cd android
-.\gradlew bundleRelease
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\Users\jeffv\non-prophet-upload-key.jks")) | Set-Clipboard
 ```
 
-Your signed bundle will be at:
-`android\app\build\outputs\bundle\release\app-release.aab`
+### B. Add 4 GitHub Repository Secrets
+Under **GitHub Repo → Settings → Secrets and variables → Actions → Secrets**:
+- `ANDROID_KEYSTORE_B64` (Base64 string copied above)
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS` (`nonprophet-upload`)
+- `ANDROID_KEY_PASSWORD`
 
-*(Before each Play Store upload, bump `versionCode` by +1 and update `versionName` in `android/app/build.gradle`.)*
+### C. Build & Download Signed `.aab` in the Cloud
+1. Go to **GitHub → Actions → `Build Signed Android Release (.aab)` → Run workflow**.
+2. Download the `Non-Prophet-GooglePlay-AAB` artifact (`app-release.aab`).
+3. Upload `app-release.aab` in **Google Play Console → Release → Production**!
 
 ---
 
-## 4. Store Listing Assets & Copy (Ready to Paste)
+## 4. Apple App Store — Cloud Build & TestFlight Upload (Zero Mac Needed!)
+
+### A. Test Compilation Right Now (No Apple Account Required!)
+Go to **GitHub → Actions → `Build & Upload iOS (App Store / TestFlight)` → Run workflow** with `upload_testflight` **unchecked** to verify the Xcode iOS build compiles cleanly on `macos-15`.
+
+### B. Add 7 GitHub Repository Secrets (Once Apple Developer Account Is Active)
+1. In **Apple Developer Portal → Certificates, Identifiers & Profiles**:
+   - Register App ID: `com.jeffvaccaro.nonprophet` (enable **In-App Purchase** capability if selling Blessings).
+   - Create an **Apple Distribution** certificate (export as `.p12`, Base64-encode it).
+   - Create an **App Store Connect** Provisioning Profile for `com.jeffvaccaro.nonprophet` (download `.mobileprovision`, Base64-encode it).
+2. In **App Store Connect → Users and Access → Integrations → App Store Connect API**:
+   - Create a key with **App Manager** role → download the `.p8` file, note the **Key ID** and **Issuer ID**.
+3. Add these 7 secrets in **GitHub Repo → Settings → Secrets → Actions**:
+   - `APPLE_TEAM_ID` (10-character Team ID from Apple Developer membership page)
+   - `IOS_CERT_P12_B64` (Base64 of your `.p12` distribution certificate)
+   - `IOS_CERT_PASSWORD` (password you set when exporting the `.p12`)
+   - `IOS_PROVISION_PROFILE_B64` (Base64 of your `.mobileprovision` file)
+   - `ASC_KEY_ID` (App Store Connect API Key ID)
+   - `ASC_ISSUER_ID` (App Store Connect API Issuer ID)
+   - `ASC_PRIVATE_KEY` (full text contents of `AuthKey_XXXX.p8`)
+
+### C. Push Straight to Apple TestFlight
+Go to **GitHub → Actions → `Build & Upload iOS (App Store / TestFlight)` → Run workflow** with **`upload_testflight: true`**. Your signed build lands directly in **App Store Connect → TestFlight** ready for review!
+
+---
+
+## 5. Store Listing Copy & Declarations (Ready to Paste for Both Stores)
 - **App Name:** `Non-Prophet`
-- **Short Description (≤ 80 chars):**
+- **Subtitle (Apple, ≤ 30 chars):** `Satirical Empire Idle Clicker`
+- **Short Description (Google, ≤ 80 chars):**
   `Build a satirical spiritual empire from a strip mall to a global mega-campus.`
 - **Full Description:**
   > Start with twelve folding chairs in a strip-mall storefront and preach your way to a global mega-campus in **Non-Prophet** — a sharp, satirical idle/clicker game about the business of big-stage charisma.
   >
-  > - **Build & Grow:** Upgrade from folding chairs to wooden pews, concert lighting, stage pyro, TV networks, and a full staff of auto-preachers.
-  > - **Press Your Luck Weekly Messages:** Read the crowd, dodge Whammies, push for double-or-nothing Encores, and land Miracles to win back lost souls.
-  > - **3-Track Board Goals & Live Moments:** Chase 48+ goals, survive Hot Mics and Standing Ovations, snipe swooping drones and doves, and build ×5 Fervor combos.
+  > - **Build & Grow:** Upgrade from folding chairs to wooden pews, concert lighting, stage pyro, TV networks, a live stage band, and a full staff of auto-preachers.
+  > - **Press Your Luck Weekly Messages:** Read the crowd, dodge Whammies, push for double-or-nothing Encores, and unlock the zero-Whammy Golden Miracle Bonus Wheel to win back lost souls.
+  > - **3-Track Board Goals & Live Moments:** Chase fresh, non-stacking goals, survive Hot Mics and Standing Ovations, snipe swooping drones and doves, and build ×5 Fervor combos.
   > - **The Gatekeeper's Final Audit:** Unlock 17+ endings based on what you *actually* did — community programs funded, scandals dodged, and choices made.
   > - **Play The Adversary (2:00 Devil Heist) & Live Leaderboards:** Compete globally or in Private Friend Groups on Souls Saved, Real Deals, and live ⚡ Boom Clicks.
-- **Category:** `Games → Simulation` (or `Casual`)
-- **App Icon (512×512 PNG):** `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png` (or source icon in repo)
-- **Feature Graphic (1024×500):** `public/art/play-feature-graphic.jpg`
-- **Screenshots:** Take 4–6 vertical screenshots on your Galaxy S24 Ultra (Sanctuary Stage with pyro/lights, Press Your Luck Sermon board, 3-Track Goals Drawer, Devil Mode 2:00 Heist, Live Leaderboard, Gatekeeper Ending).
-- **Privacy Policy URL:** `https://jeffvaccaro.github.io/non-prophet/privacy.html`
-
----
-
-## 5. Google Play Console Declarations
-- **Data Safety:**
-  - *Does your app collect or share user data?* **Yes** (optional cloud leaderboard submissions).
-  - *Data types:* **App info & performance / Device or other IDs** (anonymous random `np_...` device ID, used for App Functionality — leaderboard ownership & anti-spam cooldowns; encrypted in transit via HTTPS; not shared with advertisers).
-  - *Data deletion:* Users can clear local data via in-game Reset or request leaderboard row deletion via the contact link in `privacy.html`.
-- **Ads:** **No, my app does not contain ads.**
-- **Content Rating (IARC):** Teen / 12+ (mild satirical humor, simulated risk/chance sermons with no real-money gambling, optional in-app purchases).
-- **Sound Previews:** Automatically hidden in production builds (`import.meta.env.DEV` gated in `Header.svelte`), so players experience all sermon reactions and Easter egg music as a genuine surprise.
-
----
-
-## 6. In-App Purchases (Google Play Billing)
-- Currently `src/game/billing.ts` safely disables Stripe/Preview fallbacks on native mobile builds so the app passes store review cleanly even before IAP SKUs are activated.
-- When ready to turn on live paid Blessings Store IAPs on Google Play:
-  1. Create **One-time products** in Play Console matching the SKU IDs in `src/game/billing.ts` (including the `bundle_all_access` \$3.99 pack).
-  2. Install `@revenuecat/purchases-capacitor` (recommended — handles both Google Play Billing v7 and iOS StoreKit 2 + Restore Purchases cleanly) or a Capacitor Google Play Billing plugin, and plug its `purchaseProduct()` / `restorePurchases()` into `src/game/billing.ts`.
-
----
-
-## 7. Closed Testing → Production
-Personal Google Play Console accounts require a **Closed Testing** track with at least **12 opted-in testers for 14 consecutive days** before unlocking Production release:
-1. Upload `app-release.aab` to **Testing → Closed testing**.
-2. Add 12+ friends/family Gmail addresses and share the opt-in link.
-3. After 14 days of active opt-in, apply for Production access and launch!
+- **Category:** `Games → Simulation` (Secondary: `Casual`)
+- **Age Rating:** `12+ / Teen` (mild satirical humor, simulated chance wheel with no real-money gambling)
+- **Ads:** **No ads**
+- **Privacy / Data Safety (Both Stores):**
+  - *Collected (Not Linked to Identity, No Tracking):* Anonymous random `np_...` Device ID (for optional cloud leaderboards & anonymous RevenueCat purchase restoration) + user-entered fictional game display name.
+  - *Encrypted in transit:* Yes (HTTPS).
+  - *Export Compliance (Apple):* Already pre-declared in `Info.plist` (`ITSAppUsesNonExemptEncryption = false`).

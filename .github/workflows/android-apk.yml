@@ -40,6 +40,7 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_LEADERBOARD_API: ${{ vars.VITE_LEADERBOARD_API }}
+          VITE_REVENUECAT_ANDROID_KEY: ${{ vars.VITE_REVENUECAT_ANDROID_KEY }}
           VITE_STRIPE_LINKS: ${{ vars.VITE_STRIPE_LINKS }}
 
       - name: Sync Capacitor Android
