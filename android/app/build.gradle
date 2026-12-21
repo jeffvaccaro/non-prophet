@@ -40,7 +40,8 @@ android {
     }
     buildTypes {
         release {
-            if (keystorePropertiesFile.exists()) {
+            def envStore = System.getenv("ANDROID_KEYSTORE_PATH")
+            if ((envStore && file(envStore).exists()) || keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }
             minifyEnabled false
