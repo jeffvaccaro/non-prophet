@@ -17,29 +17,26 @@ export interface NativeBillingAdapter {
 
 let nativeAdapter: NativeBillingAdapter | null = null;
 let nativeLocalizedPrices: Record<string, string> = {};
+let nativeCatalogReady = false;
 
-/** Registered by the Capacitor RevenueCat bridge for Apple StoreKit 2 / Google Play Billing. */
+/** Registered by the direct Capacitor native IAP bridge for Apple StoreKit 2 / Google Play Billing. */
 export function registerNativeBillingAdapter(adapter: NativeBillingAdapter) {
   nativeAdapter = adapter;
 }
 
-/** Populate localized currency strings returned by App Store / Google Play (e.g. "$0.99", "€0,99"). */
+/** Populate localized currency strings returned directly by App Store / Google Play (e.g. "$0.99", "€0,99"). */
 export function setNativeLocalizedPrices(prices: Record<string, string>) {
   nativeLocalizedPrices = { ...nativeLocalizedPrices, ...prices };
+  if (Object.keys(nativeLocalizedPrices).length > 0) nativeCatalogReady = true;
 }
 
 export function getLocalizedPrice(sku: string, fallback: string): string {
   return nativeLocalizedPrices[sku] || fallback;
 }
 
-/** True when running on native mobile AND a RevenueCat key for this platform was compiled in. */
+/** True on native mobile once Google Play / Apple StoreKit returns at least one active product SKU. */
 export function isNativeStoreConfigured(): boolean {
-  if (!isNativePlatform()) return false;
-  const cap = (window as unknown as { Capacitor?: { getPlatform?: () => string } }).Capacitor;
-  const platform = cap?.getPlatform?.();
-  if (platform === 'ios') return Boolean((import.meta.env.VITE_REVENUECAT_IOS_KEY as string | undefined)?.trim());
-  if (platform === 'android') return Boolean((import.meta.env.VITE_REVENUECAT_ANDROID_KEY as string | undefined)?.trim());
-  return false;
+  return isNativePlatform() && nativeCatalogReady;
 }
 
 /** Parse optional VITE_STRIPE_LINKS JSON env var: {"np_bundle_all":"https://buy.stripe.com/..."} */

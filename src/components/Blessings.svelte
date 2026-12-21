@@ -5,15 +5,15 @@
     BUNDLE_PRICE,
     BUNDLE_SKU,
     getBillingMode,
-    getLocalizedPrice,
     hasCheckoutForSku,
-    isNativeStoreConfigured,
     purchaseSku,
     restorePurchases,
   } from '../game/billing';
+  import { nativeStore } from '../game/nativeBilling.svelte';
 
   const mode = getBillingMode();
-  const nativeStoreLive = mode !== 'native' || isNativeStoreConfigured();
+  const nativeStoreLive = $derived(mode !== 'native' || nativeStore.ready);
+  const priceFor = (sku: string, fallback: string) => nativeStore.prices[sku] || fallback;
   let busySku = $state<string | null>(null);
   let restoring = $state(false);
   let statusMsg = $state('');
@@ -88,7 +88,7 @@
           {#if busySku === BUNDLE_SKU}
             Working…
           {:else}
-            {getLocalizedPrice(BUNDLE_SKU, BUNDLE_PRICE)}<br /><small>{hasCheckoutForSku(BUNDLE_SKU) ? 'All-Access' : 'Free try'}</small>
+            {priceFor(BUNDLE_SKU, BUNDLE_PRICE)}<br /><small>{hasCheckoutForSku(BUNDLE_SKU) ? 'All-Access' : 'Free try'}</small>
           {/if}
         </button>
       {/if}
@@ -139,7 +139,7 @@
               {#if busySku === sku}
                 …
               {:else}
-                {getLocalizedPrice(sku, item.priceLabel)}<br /><small>{hasCheckoutForSku(sku) ? 'Unlock' : 'Free try'}</small>
+                {priceFor(sku, item.priceLabel)}<br /><small>{hasCheckoutForSku(sku) ? 'Unlock' : 'Free try'}</small>
               {/if}
             </button>
           {:else}

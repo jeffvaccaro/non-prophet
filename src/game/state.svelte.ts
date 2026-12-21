@@ -40,7 +40,7 @@ import { sound } from './sound';
 import { native } from './native';
 import { cosmetics } from './cosmetics.svelte';
 import { handleBillingReturnUrl, isNativePlatform, isNativeStoreConfigured } from './billing';
-import { initNativeBilling } from './revenuecat';
+import { initNativeBilling } from './nativeBilling.svelte';
 import { getRoomCode, setRoomCode, submitBoomRecord, submitScore } from './leaderboard';
 import { ui, type FocusTarget } from './ui.svelte';
 import { getTrackGoal, type BoardGoal, type GoalSnapshot } from './goals';

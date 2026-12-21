@@ -19,12 +19,12 @@ Everything in this repo is pre-configured for **both** **Google Play Console** (
 
 ---
 
-## 2. Optional Paid In-App Purchases (RevenueCat — Both Stores at Once)
-The app works in **dual mode** automatically:
-- **Without RevenueCat keys set:** Ships cleanly as a **100% Free Edition** (no broken Buy buttons, no Stripe links on mobile — passes Apple & Google review immediately!).
-- **With RevenueCat keys set:** Automatically enables live native Google Play Billing + Apple StoreKit 2, localized store currency prices, and **🔄 Restore Purchases**!
+## 2. Direct Native In-App Purchases (Google Play Billing + Apple StoreKit 2 — ZERO Third-Party Service!)
+The app talks **directly** to Google Play Billing (Android) and Apple StoreKit 2 (iOS) via `@capgo/native-purchases` — **no RevenueCat account, no API keys, and \$0 middleman fees!**
+- **Before your 9 products are active in Play Console / App Store Connect:** The app automatically runs cleanly as a **Free Edition** (zero dead buttons, zero Stripe links).
+- **The instant you activate the 9 products in Google Play Console / App Store Connect:** The app automatically detects them on launch, shows live localized store currency prices, enables one-tap native checkout, and activates **🔄 Restore Purchases** — **zero rebuild required!**
 
-### Exact 9 Non-Consumable Product SKUs (Create Identically in Play Console, App Store Connect, & RevenueCat)
+### Exact 9 Non-Consumable Product SKUs (Create Identically in Play Console & App Store Connect)
 | Product SKU | Type | Suggested Price | Unlocks |
 | :--- | :--- | :--- | :--- |
 | `np_bundle_all` | Non-Consumable | \$3.99 | All-Access Mega-Steward Bundle (everything below) |
@@ -36,10 +36,6 @@ The app works in **dual mode** automatically:
 | `np_theme_stained` | Non-Consumable | \$1.99 | Midnight Stained Glass (−15% faith decay, +15% charisma gain) |
 | `np_theme_velvet` | Non-Consumable | \$1.99 | Red Velvet Auditorium (+15% swooper & VIP payouts) |
 | `np_keepsake_thankyou` | Non-Consumable | \$2.99 | Supporter Thank-You Note (1×/2× game speed + certificate) |
-
-Once created in RevenueCat (https://app.revenuecat.com), add your public SDK keys under **GitHub Repo → Settings → Secrets and variables → Actions → Variables**:
-- `VITE_REVENUECAT_ANDROID_KEY` (`goog_...`)
-- `VITE_REVENUECAT_IOS_KEY` (`appl_...`)
 
 ---
 
