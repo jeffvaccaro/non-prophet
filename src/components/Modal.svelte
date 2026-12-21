@@ -171,14 +171,6 @@
     };
   });
 
-  // When a Miracle lands, hold a crisp 1.1s celebratory beat and then launch the risk-free Golden Bonus Wheel!
-  const bonusReady = $derived(m?.kind === 'reveal' && !rolling && m.miracleBonusPhase === 'ready');
-  $effect(() => {
-    if (!bonusReady) return;
-    const tm = setTimeout(() => game.startMiracleBonusSpin(), 1100);
-    return () => clearTimeout(tm);
-  });
-
   function nextEncoreMult(curCount: number): string {
     return curCount === 0 ? '2×' : curCount === 1 ? '3.5×' : '6×';
   }
@@ -406,27 +398,34 @@
                   {/if}
                 </div>
               {/if}
-              {#if m.miracleBonusPhase === 'ready'}
-                <div class="bonus-launch">
-                  <span>🌟 <b>FREE MIRACLE BONUS SPIN!</b> Zero Whammies — launching prize wheel…</span>
-                  <button type="button" class="bonus-now" onclick={() => game.startMiracleBonusSpin()}>Spin Now! 🌟</button>
-                </div>
-              {:else if m.miracleBonusPhase === 'won' && m.miracleBonusText}
+              {#if m.miracleBonusPhase === 'won' && m.miracleBonusText}
                 <div class="bonus-won">
                   🌟 <b>MIRACLE BONUS PRIZE:</b> {m.miracleBonusText}
                 </div>
               {/if}
               <p class="sub">{m.sub}</p>
-              {#if m.miracleBonusPhase !== 'ready' && !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
-                <div class="pot-strip">
-                  <span>Safe pot: <b>{money(m.bankedCash)}</b> · <b>+{whole(m.bankedSouls)}</b> souls</span>
-                  <small>Next Encore risks pot for <b>{nextEncoreMult(m.encoreCount)}</b>!</small>
-                  {#if game.s.soulsLost >= 1}
-                    <small class="redeem-hint">🕊️ Land a <b>MIRACLE</b> on Encore to win back Lost Souls + a Free Bonus Spin!</small>
-                  {/if}
+              {#if m.miracleBonusPhase === 'ready'}
+                <div class="bonus-launch">
+                  <div class="bl-copy">
+                    <b>🌟 FREE MIRACLE BONUS WHEEL UNLOCKED!</b>
+                    <span>Zero Whammies — guaranteed prize: 2× Pot, 16s Boom, +3% Charisma, Redemption Wave, or +Crowd!</span>
+                  </div>
                 </div>
-              {/if}
-              {#if m.miracleBonusPhase !== 'ready'}
+                <div class="actions pyl-actions">
+                  <button type="button" class="bonus-spin-btn" onclick={() => game.startMiracleBonusSpin()}>
+                    🌟 Spin Free Bonus Wheel!
+                  </button>
+                </div>
+              {:else}
+                {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
+                  <div class="pot-strip">
+                    <span>Safe pot: <b>{money(m.bankedCash)}</b> · <b>+{whole(m.bankedSouls)}</b> souls</span>
+                    <small>Next Encore risks pot for <b>{nextEncoreMult(m.encoreCount)}</b>!</small>
+                    {#if game.s.soulsLost >= 1}
+                      <small class="redeem-hint">🕊️ Land a <b>MIRACLE</b> on Encore to win back Lost Souls + a Free Bonus Spin!</small>
+                    {/if}
+                  </div>
+                {/if}
                 <div class="actions pyl-actions">
                   {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
                     <button type="button" class="encore-btn" onclick={() => game.pressYourLuckEncore()}>
@@ -1222,28 +1221,34 @@
     color: #fae6a2;
   }
   .bonus-launch {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 10px;
+    padding: 9px 11px;
     margin-bottom: 10px;
     border-radius: 9px;
-    background: linear-gradient(90deg, rgba(246, 206, 98, 0.24), rgba(111, 214, 132, 0.16));
+    background: linear-gradient(90deg, rgba(246, 206, 98, 0.22), rgba(111, 214, 132, 0.15));
     border: 1.5px solid #ffe082;
     font-size: 0.78rem;
     color: #fff6cf;
-    box-shadow: 0 0 18px rgba(246, 206, 98, 0.28);
+    box-shadow: 0 0 18px rgba(246, 206, 98, 0.24);
   }
-  .bonus-now {
-    flex: none;
-    padding: 5px 10px;
-    font-size: 0.74rem;
-    font-weight: 700;
-    border-radius: 7px;
-    background: linear-gradient(180deg, #ffe285, #d69c24);
+  .bl-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    line-height: 1.35;
+  }
+  .bl-copy b { color: #ffe488; }
+  .bl-copy span { color: #f6ead2; font-size: 0.74rem; }
+  .bonus-spin-btn {
+    width: 100%;
+    padding: 11px 16px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #ffe58f, #d69c24);
     color: #1c1205;
-    border: 0;
+    border: 1px solid #fff0b8;
+    box-shadow: 0 0 22px rgba(246, 206, 98, 0.45);
   }
   .bonus-won {
     padding: 8px 10px;
