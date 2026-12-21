@@ -1346,14 +1346,16 @@ class Game {
   private checkBoom(dt: number) {
     const s = this.s;
     if (this.stats.booming) return;
-    for (const m of SOUL_MILESTONES) {
-      if (s.souls >= m && !s.boomsHit.includes(m)) {
-        s.boomsHit.push(m);
-        return this.startBoom(`${m.toLocaleString()} SOULS! ` + pick(BOOMS));
-      }
+    // Enforce a real breather (~75s) after any Soul Boom ends so booms never fire back-to-back!
+    if (s.boomUntil > 0 && s.ageSeconds - s.boomUntil < 75 * this.speed) return;
+    const newlyCrossed = SOUL_MILESTONES.filter((m) => s.souls >= m && !s.boomsHit.includes(m));
+    if (newlyCrossed.length > 0) {
+      for (const m of newlyCrossed) s.boomsHit.push(m);
+      const highest = newlyCrossed[newlyCrossed.length - 1];
+      return this.startBoom(`${highest.toLocaleString()} SOULS! ` + pick(BOOMS));
     }
-    // An electric room is where revivals start.
-    const boomChance = BOOM_CHANCE_PER_YEAR * (s.buzz >= 3 ? 3 : s.buzz >= 2 ? 1.6 : 1);
+    // An electric room is where revivals start (never back-to-back).
+    const boomChance = BOOM_CHANCE_PER_YEAR * (s.buzz >= 3 ? 2 : s.buzz >= 2 ? 1.4 : 1);
     if (s.ageSeconds > SECONDS_PER_YEAR && Math.random() < (boomChance / SECONDS_PER_YEAR) * dt) {
       this.startBoom(pick(BOOMS));
     }
@@ -1986,8 +1988,6 @@ class Game {
       const pzTag = 'became Patient Zero with a devil on your shoulder right under your halo';
       if (!s.deeds.choices.includes(pzTag)) s.deeds.choices.push(pzTag);
       this.post('😈 Four rival pastors across town copied your exact pitch word-for-word by Tuesday. Congrats — you\'re Patient Zero.', 'gossip', 'the grapevine');
-    } else if (miracle) {
-      this.triggerMiniBoom(10);
     }
 
     // Sundays are practice. Flops teach the most, if you survive them.
@@ -2255,7 +2255,7 @@ class Game {
     s.faith = clamp(s.faith + 5, 0, 100);
     let pendingReclaim: { pct: number; minRescue: number; label: string } | undefined;
     if (isMiracle) {
-      this.triggerMiniBoom(nextEncore >= 3 ? 16 : 10);
+      if (nextEncore >= 3) this.triggerMiniBoom(16);
       if (s.soulsLost >= 1) {
         const pct = nextEncore >= 3 ? (s.soulsLost <= 1000 ? 1.0 : 0.75) : nextEncore === 2 ? 0.45 : 0.25;
         pendingReclaim = {
@@ -2292,7 +2292,7 @@ class Game {
       bonusSlots: undefined,
       bonusLandedIdx: undefined,
       miracleBonusText: undefined,
-      sub: `NO WHAMMIES!! Encore #${nextEncore} (${cfg.mult}×) landed! +$${Math.round(addCash).toLocaleString()} · +${Math.round(addSouls).toLocaleString()} souls · +${addMembers} members${isMiracle ? ' · 🌟 SOUL BOOM!' : ''}`,
+      sub: `NO WHAMMIES!! Encore #${nextEncore} (${cfg.mult}×) landed! +$${Math.round(addCash).toLocaleString()} · +${Math.round(addSouls).toLocaleString()} souls · +${addMembers} members${isMiracle ? ' · 🌟 MIRACLE BONUS WHEEL!' : ''}`,
     };
   }
 
@@ -2310,15 +2310,19 @@ class Game {
   private triggerMiniBoom(secs: number) {
     const s = this.s;
     const dur = secs * this.speed;
-    if (s.boomUntil < s.ageSeconds + dur) {
-      s.boomUntil = s.ageSeconds + dur;
-      s.boomTaps = 0;
-      s.boomSouls = 0;
-      this.boomBeatPb = false;
-      this.boomPrevRecord = s.bestBoomTaps;
-      this.wasBooming = true;
-      this.boomActiveDuration = secs;
+    if (this.stats.booming) {
+      // Already in a Soul Boom — gently extend remaining time (cap 22s) instead of restarting a back-to-back boom!
+      const maxUntil = s.ageSeconds + 22 * this.speed;
+      s.boomUntil = Math.min(maxUntil, Math.max(s.boomUntil + 4 * this.speed, s.ageSeconds + dur));
+      return;
     }
+    s.boomUntil = s.ageSeconds + dur;
+    s.boomTaps = 0;
+    s.boomSouls = 0;
+    this.boomBeatPb = false;
+    this.boomPrevRecord = s.bestBoomTaps;
+    this.wasBooming = true;
+    this.boomActiveDuration = secs;
   }
 
   setCut(cut: number) {
