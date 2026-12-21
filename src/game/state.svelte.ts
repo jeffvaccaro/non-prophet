@@ -2637,6 +2637,7 @@ class Game {
   rebuke(): string | null {
     if (this.s.ended || this.s.modal || this.s.temptation < 1 || !this.cooldownOk('rebuke', cosmetics.has('fork-chrome') ? 22.5 : 30)) return null;
     this.apply({ temptation: -10, faith: -2, ledger: 2 });
+    native.strike();
     return pick(['"Get thee behind me."', 'He smiles. He steps back.', '"Not today."', 'He tips his hat.']);
   }
 
@@ -2645,6 +2646,7 @@ class Game {
     const s = this.s;
     if (s.ended || s.modal || s.heat < 10 || !this.cooldownOk('press', cosmetics.has('fork-chrome') ? 45 : 60)) return null;
     this.apply({ heat: -12, cashSeconds: -45 });
+    native.success();
     sound.buy();
     return pick(['"No further questions."', 'You buy lunch. It helps.', '"Off the record—"', 'She writes something down.']);
   }

@@ -501,17 +501,17 @@
 
   function tapCrowd(x: number) {
     const r = game.greet();
-    pop(x, 152, r ?? '…', r ? 'gold' : 'bad');
+    pop(Math.max(66, Math.min(294, x)), 142, r ?? '…', r ? 'gold' : 'bad');
   }
 
   function tapDevil() {
     const r = game.rebuke();
-    pop(316, 118, r ?? `${Math.ceil(game.cooldownLeft('rebuke'))}s`, r ? 'gold' : 'bad');
+    pop(272, 108, r ? `−10 Tempt · ${r}` : `Wait ${Math.ceil(game.cooldownLeft('rebuke'))}s`, r ? 'gold' : 'bad');
   }
 
   function tapPress() {
     const r = game.pressConference();
-    pop(54, 134, r ?? (s.heat < 10 ? 'all quiet' : `${Math.ceil(game.cooldownLeft('press'))}s`), r ? 'cyan' : 'bad');
+    pop(92, 104, r ? `−12 Heat! ${r}` : (s.heat < 10 ? 'all quiet' : `Press ready in ${Math.ceil(game.cooldownLeft('press'))}s`), r ? 'cyan' : 'bad');
   }
 
   function tapPlate(e?: PointerEvent | MouseEvent | KeyboardEvent) {
@@ -785,40 +785,51 @@
       {/if}
     {/each}
 
-    <!-- Greet ready pill tucked cleanly above the left crowd -->
+    <!-- Greet ready pill tucked cleanly above the left crowd (shifts right when Press is in the left aisle!) -->
     {#if greetReady && s.congregation >= 4 && !s.ended}
-      <g class="hot" onclick={() => tapCrowd(78)} role="button" tabindex="0" aria-label="Greet the room" onkeydown={key(() => tapCrowd(78))}>
-        <rect x="34" y="132" width="44" height="12.5" rx="6.2" fill="rgba(18,11,14,0.86)" stroke={GOLD} stroke-width="0.75" />
-        <text x="56" y="140.8" text-anchor="middle" font-size="6.2" font-weight="700" fill={GOLD_BRIGHT}>👋 Greet</text>
+      {@const gx = news ? 70 : 34}
+      <g class="hot" onpointerdown={(e) => { e.preventDefault(); tapCrowd(gx + 22); }} role="button" tabindex="0" aria-label="Greet the room" onkeydown={key(() => tapCrowd(gx + 22))}>
+        <rect x={gx - 6} y="126" width="56" height="24" fill="transparent" />
+        <rect x={gx} y="132" width="44" height="12.5" rx="6.2" fill="rgba(18,11,14,0.86)" stroke={GOLD} stroke-width="0.75" />
+        <text x={gx + 22} y="140.8" text-anchor="middle" font-size="6.2" font-weight="700" fill={GOLD_BRIGHT}>👋 Greet</text>
       </g>
     {/if}
 
-    <!-- 5. High-Heat Sneaky Press Photographer in the Left Aisle (tap to host Press Conference!) -->
+    <!-- 5. High-Heat Sneaky Press Photographer in the Left Aisle (single-tap to host Press Conference: −12 Heat!) -->
     {#if news}
-      <g class="hot press-cam" transform="translate(36 130)" onclick={tapPress} role="button" tabindex="0" aria-label="Host press conference" onkeydown={key(tapPress)}>
+      {@const pressCd = Math.ceil(game.cooldownLeft('press'))}
+      <g class="hot press-cam" transform="translate(34 130)" onpointerdown={(e) => { e.preventDefault(); tapPress(); }} role="button" tabindex="0" aria-label="Host press conference" onkeydown={key(tapPress)}>
+        <rect x="-24" y="-36" width="48" height="54" fill="transparent" />
         <ellipse cx="0" cy="14" rx="13" ry="3" fill="#000" opacity="0.52" />
-        <image href={reporterImg} x="-17" y="-22" width="34" height="38" preserveAspectRatio="xMidYMax meet" />
+        <image href={reporterImg} x="-17" y="-22" width="34" height="38" preserveAspectRatio="xMidYMax meet" opacity={pressCd > 0 ? 0.65 : 1} />
         <circle cx="9.5" cy="-10" r="2.6" fill="#e0f2fe" class="cam-flash" />
-        <rect x="-16" y="-31" width="32" height="9.5" rx="4.5" fill={CRIMSON} stroke="#ffb3a7" stroke-width="0.7" />
-        <text x="0" y="-24.3" text-anchor="middle" font-size="5.3" font-weight="800" fill="#fff">PRESS</text>
+        {#if pressCd === 0}
+          <rect x="-22" y="-32" width="44" height="10.5" rx="5" fill={CRIMSON} stroke="#ffb3a7" stroke-width="0.8" />
+          <text x="0" y="-24.8" text-anchor="middle" font-size="5.2" font-weight="800" fill="#fff">PRESS −12🔥</text>
+        {:else}
+          <rect x="-20" y="-32" width="40" height="10" rx="5" fill="rgba(26,18,18,0.86)" stroke="#7a5250" stroke-width="0.7" />
+          <text x="0" y="-25.2" text-anchor="middle" font-size="5.1" font-weight="700" fill="#c9a8a4">PRESS {pressCd}s</text>
+        {/if}
       </g>
     {/if}
 
-    <!-- 6. The Adversary lurking in the right shadowed wing (tap to Rebuke!) -->
+    <!-- 6. The Adversary lurking in the right shadowed wing (single-tap to Rebuke!) -->
     {#if devil > 0}
+      {@const rebCd = Math.ceil(game.cooldownLeft('rebuke'))}
       <g
         class="hot devil"
         transform="translate(324 132) scale({Math.min(1.08, devil * 0.85)})"
-        onclick={tapDevil}
+        onpointerdown={(e) => { e.preventDefault(); tapDevil(); }}
         role="button"
         tabindex="0"
         aria-label="Rebuke the Adversary"
         onkeydown={key(tapDevil)}
       >
+        <rect x="-24" y="-40" width="48" height="58" fill="transparent" />
         <ellipse cx="0" cy="14" rx="14" ry="3.2" fill="#000" opacity="0.56" />
         <circle cx="0" cy="-6" r="21" fill="#c92a22" opacity="0.24" />
         <image href={adversaryImg} x="-19" y="-28" width="38" height="44" preserveAspectRatio="xMidYMax meet" />
-        {#if game.cooldownLeft('rebuke') === 0}
+        {#if rebCd === 0}
           <rect x="-20" y="-38" width="40" height="10" rx="5" fill="#2b0c10" stroke="#ff7a6b" stroke-width="0.7" />
           <text x="0" y="-31.2" text-anchor="middle" font-size="5.3" font-weight="800" fill="#ffd2cc">REBUKE</text>
         {/if}
