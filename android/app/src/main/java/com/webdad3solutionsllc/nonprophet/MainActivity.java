@@ -1,4 +1,4 @@
-package com.jeffvaccaro.nonprophet;
+package com.webdad3solutionsllc.nonprophet;
 
 import com.getcapacitor.BridgeActivity;
 

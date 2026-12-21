@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.jeffvaccaro.nonprophet',
+  appId: 'com.webdad3solutionsllc.nonprophet',
   appName: 'Non-Prophet',
   webDir: 'dist',
   backgroundColor: '#14110f',

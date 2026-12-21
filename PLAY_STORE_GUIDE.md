@@ -2,7 +2,7 @@
 
 Everything in this repo is pre-configured for **both** **Google Play Console** (Android `.aab`) and **Apple App Store Connect** (iOS `.ipa` via TestFlight) — including cloud-based CI builds so you **do not need Android Studio or a Mac** to publish!
 
-- **Bundle ID / Application ID:** `com.jeffvaccaro.nonprophet`
+- **Bundle ID / Application ID:** `com.webdad3solutionsllc.nonprophet`
 - **Privacy Policy URL (live):** https://jeffvaccaro.github.io/non-prophet/privacy.html
 - **Support URL (live, required by Apple):** https://jeffvaccaro.github.io/non-prophet/support.html
 - **Play Feature Graphic (`1024×500`):** `public/art/play-feature-graphic.jpg`
@@ -75,9 +75,9 @@ Go to **GitHub → Actions → `Build & Upload iOS (App Store / TestFlight)` →
 
 ### B. Add 7 GitHub Repository Secrets (Once Apple Developer Account Is Active)
 1. In **Apple Developer Portal → Certificates, Identifiers & Profiles**:
-   - Register App ID: `com.jeffvaccaro.nonprophet` (enable **In-App Purchase** capability if selling Blessings).
+   - Register App ID: `com.webdad3solutionsllc.nonprophet` (enable **In-App Purchase** capability if selling Blessings).
    - Create an **Apple Distribution** certificate (export as `.p12`, Base64-encode it).
-   - Create an **App Store Connect** Provisioning Profile for `com.jeffvaccaro.nonprophet` (download `.mobileprovision`, Base64-encode it).
+   - Create an **App Store Connect** Provisioning Profile for `com.webdad3solutionsllc.nonprophet` (download `.mobileprovision`, Base64-encode it).
 2. In **App Store Connect → Users and Access → Integrations → App Store Connect API**:
    - Create a key with **App Manager** role → download the `.p8` file, note the **Key ID** and **Issuer ID**.
 3. Add these 7 secrets in **GitHub Repo → Settings → Secrets → Actions**:

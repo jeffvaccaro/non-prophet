@@ -111,7 +111,7 @@ jobs:
             <string>manual</string>
             <key>provisioningProfiles</key>
             <dict>
-              <key>com.jeffvaccaro.nonprophet</key>
+              <key>com.webdad3solutionsllc.nonprophet</key>
               <string>${PROFILE_NAME}</string>
             </dict>
           </dict>

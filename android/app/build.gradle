@@ -7,14 +7,14 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace "com.jeffvaccaro.nonprophet"
+    namespace "com.webdad3solutionsllc.nonprophet"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.jeffvaccaro.nonprophet"
+        applicationId "com.webdad3solutionsllc.nonprophet"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode (System.getenv("CI_VERSION_CODE") ? Integer.parseInt(System.getenv("CI_VERSION_CODE")) + 10 : 3)
-        versionName "3.10.1"
+        versionName "3.10.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
