@@ -95,9 +95,9 @@
       return `low faith + Tempt ${pct(s.temptation)} · −${fmt(totalSoulLoss, 1)}/s`;
     }
     if (st.backslidePerSec > 0.05) {
-      return `backsliding (faith <30%) · −${fmt(st.backslidePerSec, 1)}/s`;
+      return `faith <30% · −${fmt(st.backslidePerSec, 1)}/s`;
     }
-    return `Temptation ${pct(s.temptation)}${st.soulDrain > 0.05 ? ` · −${fmt(st.soulDrain, 1)}/s` : ''}`;
+    return `Tempt ${pct(s.temptation)}${st.soulDrain > 0.05 ? ` · −${fmt(st.soulDrain, 1)}/s` : ''}`;
   });
   const congNet = $derived(st.growth - st.churn);
   const shrinkReason = $derived.by(() => {
@@ -220,7 +220,7 @@
     </span>
   </div>
 
-  <div class="souls-row">
+  <div class="souls-row" class:split={showEvil}>
     <div class="souls">
       <svg class="halo skin-{cosmetics.s.halo}" viewBox="0 0 60 60" aria-hidden="true">
         {#if cosmetics.s.halo === 'crown'}
@@ -473,30 +473,64 @@
   }
   .souls-row {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: center;
     align-items: center;
-    gap: 12px 22px;
-    margin: 10px 0 6px;
+    gap: 10px;
+    margin: 4px 0 4px;
+  }
+  .souls-row.split {
+    justify-content: space-between;
   }
   .souls,
   .lost {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     text-align: left;
+    margin: 0;
+    min-width: 0;
+  }
+  .souls-row.split .souls {
+    flex: 1 1 auto;
+  }
+  .souls-row.split .lost {
+    flex: 0 1 auto;
+    padding-left: 10px;
+    border-left: 1px solid var(--line);
+  }
+  .souls-row.split .souls > div,
+  .souls-row.split .lost > div {
+    min-width: 0;
+  }
+  .souls-row.split .souls .n {
+    font-size: clamp(1.5rem, 6.2vw, 2.05rem);
+    line-height: 1;
+    padding-top: 0;
+  }
+  .souls-row.split .souls .l {
+    margin-top: 2px;
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    white-space: nowrap;
   }
   .lost .n {
-    padding-top: 2px;
+    padding-top: 0;
   }
   .lost .l {
-    margin-top: 4px;
+    margin-top: 2px;
+    white-space: nowrap;
   }
   .halo,
   .fork {
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     flex: none;
+  }
+  .souls-row.split .halo,
+  .souls-row.split .fork {
+    width: 32px;
+    height: 32px;
   }
   .ring {
     transform-box: fill-box;
@@ -509,20 +543,23 @@
     filter: drop-shadow(0 0 10px #fff2b0);
   }
   .lost .n {
-    font-size: 1.4rem;
+    font-size: clamp(1.2rem, 4.8vw, 1.45rem);
     color: var(--red);
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
   .lost .l {
-    font-size: 0.6rem;
-    letter-spacing: 0.2em;
+    font-size: 0.58rem;
+    letter-spacing: 0.15em;
     text-transform: uppercase;
     color: #a3524a;
   }
   .temp {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .temp.draining {
     color: #e88a7f;
