@@ -70,6 +70,7 @@
   const st = $derived(game.stats);
   const s = $derived(game.s);
   const pev = $derived(s.pulpitEvent && st.pulpitEventLeft > 0 ? s.pulpitEvent : null);
+  const tel = $derived(s.telethon && st.telethonLeft > 0 ? s.telethon : null);
   const onAirLive = $derived(Boolean(pev?.kind === 'onair' && pev.readyAt !== undefined && s.ageSeconds >= pev.readyAt));
   const hype = $derived(game.hype);
   const hypeMult = $derived(game.hypeMult);
@@ -105,7 +106,7 @@
   class:boom={st.booming}
   class:hotmic={pev?.kind === 'hotmic' || (pev?.kind === 'onair' && !onAirLive)}
   class:silence={pev?.kind === 'silence'}
-  class:ovation={pev?.kind === 'ovation' || onAirLive}
+  class:ovation={pev?.kind === 'ovation' || onAirLive || Boolean(tel)}
   class:feedback={pev?.kind === 'feedback'}
   class:fervor={hypeMult >= 2}
   class:overdrive={hypeMult >= 5}
@@ -140,6 +141,9 @@
           STAND BY…
           <small>wait for green!</small>
         {/if}
+      {:else if tel}
+        📺 PLEDGE!
+        <small>{tel.taps}/{tel.goal} — TAP FAST!</small>
       {:else}
         Preach
         <small>{st.booming ? 'TAP! TAP! TAP!' : hypeMult > 1 ? `FERVOR ×${hypeMult}!` : 'tap the pulpit'}</small>
@@ -164,6 +168,16 @@
       </div>
       <span>{s.boomText}</span>
       <div class="boom-track"><div style:width="{(st.boomLeft / game.boomDuration) * 100}%"></div></div>
+    </div>
+  {:else if tel}
+    <div class="telethon-banner">
+      <div class="boom-top">
+        <b>📺 LIVE TELETHON — PLEDGE MATCH!</b>
+        <span class="tel-cnt">{tel.taps} / {tel.goal} · {(st.telethonLeft / game.speed).toFixed(1)}s</span>
+      </div>
+      <span>Hit {tel.goal} preaches for Massive Cash · −18 Heat · 12s Soul Boom!</span>
+      <div class="tel-track"><div style:width="{Math.min(100, (tel.taps / Math.max(1, tel.goal)) * 100)}%"></div></div>
+      <div class="boom-track"><div style:width="{Math.min(100, (st.telethonLeft / (tel.duration * game.speed)) * 100)}%"></div></div>
     </div>
   {:else if pev}
     <div class="trap-banner {pev.kind}" class:live={onAirLive}>
@@ -312,6 +326,41 @@
   .boom-pb.newpb {
     color: #7ee39b;
     font-weight: bold;
+  }
+  .telethon-banner {
+    margin: 6px auto 0;
+    max-width: 340px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 0.76rem;
+    border: 1px solid #6ce89c;
+    background: linear-gradient(180deg, rgba(24, 72, 46, 0.92), rgba(14, 38, 28, 0.96));
+    color: #dfffea;
+    box-shadow: 0 0 20px rgba(96, 224, 148, 0.32);
+  }
+  .telethon-banner b {
+    letter-spacing: 0.08em;
+    font-size: 0.75rem;
+    color: #9effc2;
+  }
+  .tel-cnt {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #ffe699;
+    font-variant-numeric: tabular-nums;
+  }
+  .tel-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    margin: 5px 0 3px;
+  }
+  .tel-track div {
+    height: 100%;
+    background: linear-gradient(90deg, #5ce08e, #ffe07a);
+    transition: width 0.08s ease;
   }
   .trap-banner {
     margin: 6px auto 0;

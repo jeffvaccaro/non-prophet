@@ -6,6 +6,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 
 const OFFLINE_NOTIF_ID = 7001;
 const NOTIF_ASKED_KEY = 'non-prophet-notif-asked';
+const NOTIF_PREF_KEY = 'non-prophet-notif-pref';
 
 let initialized = false;
 let lastTapHaptic = 0;
@@ -16,6 +17,23 @@ export function isNative(): boolean {
   } catch {
     return false;
   }
+}
+
+export function getNotifEnabled(): boolean {
+  try {
+    return localStorage.getItem(NOTIF_PREF_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function setNotifEnabled(on: boolean) {
+  try {
+    localStorage.setItem(NOTIF_PREF_KEY, on ? '1' : '0');
+  } catch {
+    // ignore
+  }
+  if (!on) void native.clearOfflineReminder();
 }
 
 export const native = {
@@ -56,20 +74,20 @@ export const native = {
   },
 
   async scheduleOfflineReminder(churchName: string, capHours: number) {
-    if (!isNative()) return;
+    if (!isNative() || !getNotifEnabled()) return;
     try {
       const perm = await LocalNotifications.checkPermissions();
       if (perm.display !== 'granted') return;
       await LocalNotifications.cancel({ notifications: [{ id: OFFLINE_NOTIF_ID }] }).catch(() => {});
-      // Notify at half the offline cap (4h default, 6h with Prism Halo) so returning feels rich without nagging.
-      const delayHours = Math.max(2, Math.round(capHours / 2));
+      // Only ping when the offline vault is 100% FULL (8h default, 12h with Prism Halo) — never nag early!
+      const delayHours = Math.max(4, Math.round(capHours));
       const at = new Date(Date.now() + delayHours * 3600 * 1000);
       await LocalNotifications.schedule({
         notifications: [
           {
             id: OFFLINE_NOTIF_ID,
-            title: `${churchName || 'Your Sanctuary'} — The plate is full!`,
-            body: `${delayHours} hours of offline offerings, new members, and waiting letters are ready on your desk.`,
+            title: `${churchName || 'Your Sanctuary'} — Vault is 100% full!`,
+            body: `Your ${delayHours}h offline collection is maxed out — tap to collect (or Press Your Luck for 2×) + grab your free Welcome-Back Soul Boom!`,
             schedule: { at },
           },
         ],

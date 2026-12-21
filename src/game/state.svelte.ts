@@ -107,6 +107,9 @@ export type Modal =
       bankedSouls: number;
       bankedMembers: number;
       reclaimedSouls?: number;
+      lostBefore?: number;
+      lostAfter?: number;
+      pendingReclaim?: { pct: number; minRescue: number; label: string };
       easterEgg?: 'tribute' | 'patientzero';
     }
   | { kind: 'dilemma'; id: string }
@@ -115,10 +118,23 @@ export type Modal =
   | { kind: 'forgive'; forced: boolean }
   | { kind: 'apology'; text: string; grace: number; oldName: string; newName: string }
   | { kind: 'comeback' }
+  | { kind: 'farewell'; reason: 'retire' | 'reckoning' }
   | { kind: 'reckoning' }
   | { kind: 'plate_pitch' }
   | { kind: 'confirm'; action: 'retire' | 'reset'; title: string; text: string; confirmLabel: string; danger?: boolean }
-  | { kind: 'offline'; cash: number; members: number; souls: number; letters: number; seconds: number; capHours: number; boosted: boolean };
+  | {
+      kind: 'offline';
+      cash: number;
+      members: number;
+      souls: number;
+      letters: number;
+      seconds: number;
+      capHours: number;
+      boosted: boolean;
+      digest: string;
+      gambleState?: 'idle' | 'won' | 'lost';
+      bonusBoom: boolean;
+    };
 
 export interface Mail {
   t: number;
@@ -237,6 +253,8 @@ export interface State {
   bestCps: number;
   pulpitEvent: PulpitEvent | null;
   nextPulpitEventAt: number;
+  telethon: { until: number; duration: number; goal: number; taps: number } | null;
+  nextTelethonAt: number;
   sceneEvent: SceneEvent | null;
   nextSceneEventAt: number;
   inbox: InboxMessage[];
@@ -307,6 +325,7 @@ export interface Stats {
   boomLeft: number;
   plateLeft: number;
   pulpitEventLeft: number;
+  telethonLeft: number;
   sceneEventLeft: number;
   /** Where Temptation is heading: positive = the Adversary is gaining. */
   temptationDrift: number;
@@ -392,6 +411,8 @@ function fresh(ngPlus = false, showLedger = false): State {
     bestCps: 0,
     pulpitEvent: null,
     nextPulpitEventAt: 95,
+    telethon: null,
+    nextTelethonAt: 660,
     sceneEvent: null,
     nextSceneEventAt: 85,
     inbox: [],
@@ -470,6 +491,7 @@ export function computeStats(s: State): Stats {
     boomLeft: Math.max(0, s.boomUntil - s.ageSeconds),
     plateLeft: Math.max(0, s.plateUntil - s.ageSeconds),
     pulpitEventLeft: s.pulpitEvent ? Math.max(0, s.pulpitEvent.until - s.ageSeconds) : 0,
+    telethonLeft: s.telethon ? Math.max(0, s.telethon.until - s.ageSeconds) : 0,
     sceneEventLeft: s.sceneEvent ? Math.max(0, s.sceneEvent.until - s.ageSeconds) : 0,
     temptationDrift: 0,
     soulDrain: 0,
@@ -800,6 +822,8 @@ class Game {
       merged.peakHypeMult = Math.max(1, numOr(merged.peakHypeMult, 1));
       merged.encoreWins = Math.max(0, numOr(merged.encoreWins, 0));
       merged.tributeHits = Math.max(0, numOr(merged.tributeHits, 0));
+      merged.telethon = null;
+      merged.nextTelethonAt = Math.max(merged.ageSeconds + 180, numOr(merged.nextTelethonAt, 660));
       merged.goalIdx = Math.max(0, Math.floor(numOr(merged.goalIdx, 0)));
       if (!Array.isArray(merged.goalTracks) || merged.goalTracks.length !== 3) {
         const legacy = Math.floor(merged.goalIdx / 3);
@@ -870,6 +894,21 @@ class Game {
     }
   }
 
+  private static readonly OFFLINE_DIGESTS: string[] = [
+    'Josh accidentally ordered 400 fog machines on the church card. Somehow attendance went up.',
+    'Mrs. Alvarez reorganized the entire lobby coffee bar. Productivity tripled.',
+    'The associate pastor tried an interpretive mime sermon. Everyone donated just to make it end.',
+    'A stray beagle wandered onto the stage during rehearsals and got a standing ovation.',
+    'The livestream accidentally stayed on the empty parking lot for three hours. 14,000 views.',
+    'Someone replaced the offering baskets with tap-to-pay tablets. Zero complaints.',
+    'The youth band covered an 80s power ballad at 112 decibels. Three windows rattled, two families joined.',
+    'Brother Dale fixed the sound board with duct tape and a prayer. It actually sounds warmer now.',
+    'A local food blogger reviewed the fellowship hall donuts. Four stars, "surprisingly transcendent."',
+    'The sanctuary thermostat broke at 64°F. Nobody fell asleep during announcements.',
+    'Ruth quietly paid off three families’ electric bills from the hospitality jar and didn’t put it on the Jumbotron.',
+    'Your voicemail hit 99 messages. Eighty of them are asking what hair product you use.',
+  ];
+
   private offline(seconds: number) {
     const s = this.s;
     if (s.ended || s.modal || ui.devilActive || !Number.isFinite(seconds) || seconds <= 0) return;
@@ -879,9 +918,6 @@ class Game {
     const capped = Math.min(seconds, capHours * 3600);
     const st = this.stats;
     const cash = Math.max(0, st.net) * capped * eff;
-    s.cash += cash;
-    s.lifetimeCash += cash;
-    if (st.cutPerSec > 0) s.personal += st.cutPerSec * capped * eff;
 
     let members = 0;
     const netGrowth = st.growth - st.churn;
@@ -907,10 +943,75 @@ class Game {
 
     this.checkUnlocks();
     this.checkChapter();
-    // Only interrupt with the "While you were away" modal when gone >= 60s (shorter away bursts credit silently).
     if (capped >= 60 && (cash >= 1 || members >= 1 || souls >= 5 || letters > 0) && !s.modal) {
-      s.modal = { kind: 'offline', cash, members, souls, letters, seconds: capped, capHours, boosted };
+      s.modal = {
+        kind: 'offline',
+        cash,
+        members,
+        souls,
+        letters,
+        seconds: capped,
+        capHours,
+        boosted,
+        digest: pick(Game.OFFLINE_DIGESTS),
+        gambleState: 'idle',
+        bonusBoom: capped >= 900,
+      };
+    } else {
+      s.cash += cash;
+      s.lifetimeCash += cash;
+      if (st.cutPerSec > 0) s.personal += st.cutPerSec * capped * eff;
     }
+  }
+
+  /** Collect (or Press Your Luck 2× gamble) the pending offline collection plate! */
+  collectOffline(gamble = false) {
+    const s = this.s;
+    const m = s.modal;
+    if (!m || m.kind !== 'offline') return;
+
+    if (gamble && m.gambleState === 'idle' && m.cash >= 1) {
+      const won = Math.random() < 0.72;
+      if (won) {
+        sound.miracle(s.buildingTier);
+        native.boom();
+        s.modal = {
+          ...m,
+          cash: m.cash * 2,
+          gambleState: 'won',
+          digest: 'NO WHAMMIES! A mysterious back-row donor matched the entire offline collection dollar-for-dollar!',
+        };
+      } else {
+        sound.whammy();
+        native.warning();
+        s.modal = {
+          ...m,
+          cash: m.cash * 0.65,
+          gambleState: 'lost',
+          digest: 'The church accountant spotted a "miscellaneous catering" receipt and trimmed 35% off the plate. Still a solid haul!',
+        };
+      }
+      return;
+    }
+
+    const eff = m.boosted ? 0.8 : 0.5;
+    s.cash += m.cash;
+    s.lifetimeCash += m.cash;
+    if (this.stats.cutPerSec > 0) {
+      const mult = m.gambleState === 'won' ? 2 : m.gambleState === 'lost' ? 0.65 : 1;
+      s.personal += this.stats.cutPerSec * m.seconds * eff * mult;
+    }
+    const grantBoom = m.bonusBoom;
+    s.modal = null;
+    sound.buy();
+    if (grantBoom) {
+      this.triggerMiniBoom(10);
+      s.boomText = 'WELCOME BACK! The room erupted when you walked in — 10s Soul Boom!';
+      sound.boom(s.buildingTier);
+      native.boom();
+      ui.jumpTo('pulpit');
+    }
+    this.save();
   }
 
   wipe() {
@@ -991,7 +1092,10 @@ class Game {
     if (this.swoopersUnlocked && s.ageSeconds >= s.nextPlateAt && s.ageSeconds >= s.plateUntil && !s.sceneEvent) this.spawnPlate();
     if (this.mailUnlocked && s.ageSeconds >= s.nextInboxAt) this.spawnInbox();
 
-    if (st.year >= s.reckoningYear) return this.reckon();
+    if (st.year >= s.reckoningYear) {
+      s.modal = { kind: 'farewell', reason: 'reckoning' };
+      return;
+    }
     if (s.heat >= 100) {
       if (s.forcedCollapses >= MAX_FORCED_STRIKES - 1) {
         s.forcedCollapses++;
@@ -1327,8 +1431,29 @@ class Game {
           this.post(`🟢 Nailed the live broadcast cue! +${Math.round(bonus).toLocaleString()} · +7 faith · +Charisma!`);
         }
       }
-    } else if (this.spotlightUnlocked && !s.pulpitEvent && !st.booming && s.ageSeconds >= s.nextPulpitEventAt) {
+    } else if (this.spotlightUnlocked && !s.pulpitEvent && !s.telethon && !st.booming && s.ageSeconds >= s.nextPulpitEventAt) {
       this.spawnPulpitEvent();
+    }
+
+    // Late-Game "📺 LIVE TELETHON!" Burst Event (keeps Years 12-50 electric!)
+    if (s.telethon && s.ageSeconds >= s.telethon.until) {
+      const tel = s.telethon;
+      s.telethon = null;
+      const pctDone = Math.round((tel.taps / Math.max(1, tel.goal)) * 100);
+      if (tel.taps > 0) {
+        const partial = Math.max(st.gross * 45 * (tel.taps / Math.max(1, tel.goal)), 200);
+        this.apply({ cash: partial });
+        this.post(`📺 Telethon wrapped at ${pctDone}% of goal (${tel.taps}/${tel.goal} pledges) · +$${Math.round(partial).toLocaleString()} collected.`);
+      }
+    } else if (
+      this.chapter >= 5 &&
+      s.buildingTier >= 2 &&
+      !s.telethon &&
+      !s.pulpitEvent &&
+      !st.booming &&
+      s.ageSeconds >= s.nextTelethonAt
+    ) {
+      this.spawnTelethon();
     }
 
     if (s.flyer && s.ageSeconds >= s.flyer.until) {
@@ -1396,6 +1521,29 @@ class Game {
     }
     // Wide, truly unpredictable spacing (95–240 game-seconds) so moments stay surprising!
     s.nextPulpitEventAt = s.ageSeconds + 95 + Math.random() * 145;
+  }
+
+  private spawnTelethon() {
+    const s = this.s;
+    const duration = 15;
+    const goal = Math.min(70, Math.max(36, 38 + s.buildingTier * 7));
+    s.telethon = {
+      until: s.ageSeconds + duration * this.speed,
+      duration,
+      goal,
+      taps: 0,
+    };
+    s.nextTelethonAt = s.ageSeconds + 240 + Math.random() * 150;
+    sound.onAirCue(true);
+    native.boom();
+    this.post(
+      `📺 LIVE TELETHON ON AIR! Smash Preach ${goal} times in ${duration}s to hit the Pledge Match (+Huge Cash · −18 Heat · 12s Boom)!`,
+      'note',
+      undefined,
+      true,
+      'pulpit',
+      true
+    );
   }
 
   private spawnSceneEvent() {
@@ -1638,6 +1786,27 @@ class Game {
 
     const prevHypeMult = this.hypeMult;
     this.hype = clamp(this.hype + 3.8, 0, 100);
+
+    // Live Telethon Pledge Thermometer progress!
+    if (s.telethon && s.ageSeconds < s.telethon.until) {
+      s.telethon.taps++;
+      eventBonusMult = Math.max(eventBonusMult, 2.5);
+      if (s.telethon.taps >= s.telethon.goal) {
+        const goalHit = s.telethon.goal;
+        s.telethon = null;
+        s.pulpitWins++;
+        const payout = Math.max(this.stats.gross * 220, 5000);
+        this.apply({ cash: payout, heat: -18, faith: 10 });
+        s.oratory = clamp(s.oratory + 2 * Math.max(0.2, 1 - s.oratory / 115), 0, 100);
+        this.triggerMiniBoom(12);
+        s.boomText = `📺 TELETHON MATCH SMASHED (${goalHit} pledges)! 12s Revival Boom!`;
+        sound.miracle(s.buildingTier);
+        native.boom();
+        this.post(
+          `📺 TELETHON GOAL SMASHED! ${goalHit}/${goalHit} pledges matched! +$${Math.round(payout).toLocaleString()} · −18 Heat · +10 Faith · 12s Soul Boom!`
+        );
+      }
+    }
     if (this.hypeMult > prevHypeMult) sound.fervorUp(this.hypeMult);
     if (this.hypeMult > s.peakHypeMult) s.peakHypeMult = this.hypeMult;
 
@@ -1767,14 +1936,11 @@ class Game {
       this.apply({ soulsPct: -0.03, temptation: 4 });
     }
 
-    // Initial Miracle landing: trigger Mini Soul Boom + win back 15% of Souls Lost!
-    let reclaimedSouls = 0;
-    if (miracle) {
-      reclaimedSouls = this.reclaimLostSouls(0.15, 25);
-      if (reclaimedSouls > 0) {
-        this.post(`🕊️ Miracle Redemption! Won back ${reclaimedSouls.toLocaleString()} lost souls during Sunday service!`);
-      }
-    }
+    // Defer Miracle Lost-Soul Redemption until the 1.1s spin lands so the Header drop matches the banner 1-for-1!
+    const pendingReclaim =
+      miracle && s.soulsLost >= 1
+        ? { pct: 0.15, minRescue: 25, label: 'Miracle Redemption' }
+        : undefined;
 
     // Easter Egg special payoffs!
     const easterEgg: 'tribute' | 'patientzero' | undefined =
@@ -1837,7 +2003,8 @@ class Game {
       bankedCash,
       bankedSouls,
       bankedMembers,
-      reclaimedSouls,
+      reclaimedSouls: 0,
+      pendingReclaim,
       easterEgg,
     };
   }
@@ -1846,6 +2013,25 @@ class Game {
   commitRevealSound() {
     const m = this.s.modal;
     if (!m || m.kind !== 'reveal') return;
+    // Apply any deferred Miracle Lost-Soul Redemption right as the board lands so Header & Receipt match 1:1!
+    if (m.pendingReclaim && !m.whammyBusted) {
+      const { pct, minRescue, label } = m.pendingReclaim;
+      const before = Math.round(this.s.soulsLost);
+      const rescued = this.reclaimLostSouls(pct, minRescue);
+      const after = Math.round(this.s.soulsLost);
+      this.s.modal = {
+        ...m,
+        pendingReclaim: undefined,
+        reclaimedSouls: rescued,
+        lostBefore: before,
+        lostAfter: after,
+      };
+      if (rescued > 0) {
+        this.post(
+          `🕊️ ${label}! Souls Lost: ${before.toLocaleString()} → ${after.toLocaleString()} (−${rescued.toLocaleString()} redeemed!)`
+        );
+      }
+    }
     const tier = this.s.buildingTier;
     if (m.whammyBusted) {
       sound.whammy();
@@ -1901,6 +2087,10 @@ class Game {
         miracle: false,
         bankedCash: 0,
         bankedSouls: 0,
+        reclaimedSouls: 0,
+        lostBefore: undefined,
+        lostAfter: undefined,
+        pendingReclaim: undefined,
         sub: `WHAMMY! The man in the very good suit hijacked Encore #${nextEncore} with a gold-plated leaf blower. Sermon bonus lost · +7 heat · −8 faith.`,
       };
       return;
@@ -1922,16 +2112,16 @@ class Game {
     s.congregation = clamp(s.congregation + addMembers, 0, this.stats.capacity);
     s.peakCongregation = Math.max(s.peakCongregation, s.congregation);
     s.faith = clamp(s.faith + 5, 0, 100);
-    let reclaimed = 0;
+    let pendingReclaim: { pct: number; minRescue: number; label: string } | undefined;
     if (isMiracle) {
       this.triggerMiniBoom(nextEncore >= 3 ? 16 : 10);
-      // Win back Lost Souls on Miracle Encore landings! Bigger streaks redeem way more!
-      const pct = nextEncore >= 3 ? (s.soulsLost <= 1000 ? 1.0 : 0.75) : nextEncore === 2 ? 0.45 : 0.25;
-      reclaimed = this.reclaimLostSouls(pct, nextEncore >= 3 ? 100 : 40);
-      if (reclaimed > 0) {
-        this.post(
-          `🕊️ ${nextEncore >= 3 ? 'TOTAL MIRACLE REDEMPTION!' : `Encore #${nextEncore} Miracle Redemption!`} Won back ${reclaimed.toLocaleString()} lost souls!`
-        );
+      if (s.soulsLost >= 1) {
+        const pct = nextEncore >= 3 ? (s.soulsLost <= 1000 ? 1.0 : 0.75) : nextEncore === 2 ? 0.45 : 0.25;
+        pendingReclaim = {
+          pct,
+          minRescue: nextEncore >= 3 ? 100 : 40,
+          label: nextEncore >= 3 ? 'TOTAL MIRACLE REDEMPTION' : `Encore #${nextEncore} Miracle Redemption`,
+        };
       }
     }
 
@@ -1940,7 +2130,6 @@ class Game {
     const newCash = m.bankedCash + addCash;
     const newSouls = m.bankedSouls + addSouls;
     const newMembers = m.bankedMembers + addMembers;
-    const totalReclaimed = (m.reclaimedSouls ?? 0) + reclaimed;
 
     s.modal = {
       ...m,
@@ -1954,7 +2143,10 @@ class Game {
       bankedCash: newCash,
       bankedSouls: newSouls,
       bankedMembers: newMembers,
-      reclaimedSouls: totalReclaimed,
+      reclaimedSouls: 0,
+      lostBefore: undefined,
+      lostAfter: undefined,
+      pendingReclaim,
       sub: `NO WHAMMIES!! Encore #${nextEncore} (${cfg.mult}×) landed! +$${Math.round(addCash).toLocaleString()} · +${Math.round(addSouls).toLocaleString()} souls · +${addMembers} members${isMiracle ? ' · 🌟 SOUL BOOM!' : ''}`,
     };
   }
@@ -2756,8 +2948,55 @@ class Game {
 
   retire() {
     if (!this.canRetire) return;
-    this.post('You announce your retirement from the pulpit. The last sermon runs long. Nobody minds.');
+    this.s.modal = { kind: 'farewell', reason: 'retire' };
+  }
+
+  /** Dramatic final interactive choice before stepping up to The Gatekeeper's Audit Desk! */
+  chooseFarewell(choice: 'torch' | 'broadcast' | 'belize') {
+    const s = this.s;
+    if (s.ended) return;
+    if (choice === 'torch') {
+      const donated = s.personal * 0.85;
+      s.personal -= donated;
+      s.ledger += 140;
+      s.lives += Math.max(80, Math.round(s.congregation * 0.08));
+      const tag = 'handed the keys to the community board and left the pulpit quietly';
+      if (!s.deeds.choices.includes(tag)) s.deeds.choices.push(tag);
+      this.post('🕊️ You handed the keys to Ruth and the community board. The last sermon ran long. Nobody minded.');
+    } else if (choice === 'broadcast') {
+      const bonusCash = Math.max(this.stats.gross * 180, 15000);
+      const bonusSouls = Math.max(2500, this.stats.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * 60);
+      s.cash += bonusCash;
+      s.lifetimeCash += bonusCash;
+      s.souls += bonusSouls;
+      s.oratory = clamp(s.oratory + 4, 0, 100);
+      const tag = 'closed out your career with one last global stadium broadcast';
+      if (!s.deeds.choices.includes(tag)) s.deeds.choices.push(tag);
+      this.post('📺 One last global stadium broadcast! Confetti cannons, pyrotechnics, and a 40-minute encore.');
+    } else {
+      const siphon = Math.max(s.cash * 0.65, this.stats.gross * 140);
+      s.personal += siphon;
+      s.cash = Math.max(0, s.cash - siphon * 0.5);
+      s.ledger -= 180;
+      s.harmed += Math.max(12, Math.round(s.congregation * 0.02));
+      const tag = 'quietly liquidated the parking lot LLC and caught a sunset charter to Belize';
+      if (!s.deeds.choices.includes(tag)) s.deeds.choices.push(tag);
+      this.post('✈️ You quietly wired the building fund to an island LLC and caught a sunset charter to Belize.');
+    }
     this.reckon();
+  }
+
+  /** Trophy Shelf summary + a smart locked-ending teaser to motivate "one more run!" on Reckoning. */
+  get nextEndingTeaser(): { unlocked: number; total: number; title: string; hint: string } | null {
+    const collectible = ENDINGS.filter((e) => e.id !== 'overlord' && e.id !== 'redeemed');
+    const seen = new Set(loadHall().map((h) => h.ending));
+    if (this.s.ending) seen.add(this.s.ending);
+    const unlocked = collectible.filter((e) => seen.has(e.id)).length;
+    const locked = collectible.filter((e) => !seen.has(e.id) && e.hint);
+    if (!locked.length) return { unlocked, total: collectible.length, title: 'All Endings Unlocked!', hint: 'You completed the entire Gatekeeper Trophy Shelf!' };
+    const preferredOrder: EndingId[] = ['patient_zero', 'headliner', 'no_whammies', 'neighborhood_miracle', 'left_at_peak', 'one_person_revival', 'mogul', 'comeback_kid', 'realdeal'];
+    const next = preferredOrder.map((id) => locked.find((e) => e.id === id)).find(Boolean) ?? locked[0];
+    return { unlocked, total: collectible.length, title: next.title, hint: next.hint ?? '' };
   }
 
   private lose(ending: EndingId) {

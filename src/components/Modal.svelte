@@ -1,7 +1,7 @@
 <script lang="ts">
   import { dilemmaById, game, GRACE_BONUS, MAX_FORCED_STRIKES, occasionById, sermonById, type BoardSlotKind } from '../game/state.svelte';
   import { sound } from '../game/sound';
-  import { COMEBACKS, STAGE_NAMES, TITLES } from '../game/content';
+  import { COMEBACKS, PERKS, STAGE_NAMES, TITLES } from '../game/content';
   import { buildShareText } from '../game/leaderboard';
   import { ui } from '../game/ui.svelte';
   import { shareOrCopy } from '../game/share';
@@ -87,6 +87,25 @@
   // ---- Press Your Luck ("No Whammies!") animated 5-tile sermon reveal & Encore board ----
   let rolling = $state(false);
   let activeSlot = $state(0);
+
+  // ---- Theatrical 3-beat Gatekeeper Reckoning reveal (tap modal to skip ahead) ----
+  let reckonBeat = $state(3);
+  $effect(() => {
+    if (m?.kind !== 'reckoning') return;
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      reckonBeat = 3;
+      return;
+    }
+    reckonBeat = 1;
+    const t1 = setTimeout(() => (reckonBeat = 2), 750);
+    const t2 = setTimeout(() => (reckonBeat = 3), 1650);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  });
+  const baseUrl = import.meta.env.BASE_URL;
 
   const slotMeta: Record<BoardSlotKind, { icon: string; label: string }> = {
     flop: { icon: '🦗', label: 'FLOP' },
@@ -334,7 +353,12 @@
             <div class="rev-outcome">
               {#if (m.reclaimedSouls ?? 0) > 0}
                 <div class="redeem-banner">
-                  🕊️ <b>MIRACLE REDEMPTION!</b> Won back <b>+{whole(m.reclaimedSouls ?? 0)}</b> Lost Souls!
+                  🕊️ <b>MIRACLE REDEMPTION!</b>
+                  {#if m.lostBefore !== undefined && m.lostAfter !== undefined}
+                    Souls Lost: <b>{whole(m.lostBefore)}</b> → <b>{whole(m.lostAfter)}</b> (<b>−{whole(m.reclaimedSouls ?? 0)}</b> won back!)
+                  {:else}
+                    Won back <b>+{whole(m.reclaimedSouls ?? 0)}</b> Lost Souls!
+                  {/if}
                 </div>
               {/if}
               <p class="sub">{m.sub}</p>
@@ -415,12 +439,30 @@
           </p>
         {/if}
         {@const gain = Math.max(1, game.graceOnRepent())}
+        {@const curMult = game.stats.graceMult}
         {@const nextMult = 1 + (Math.max(game.s.graceEarned, game.s.grace) + gain) * GRACE_BONUS}
-        <p>
-          You'll receive <b>+{gain} Grace</b> (bringing you to <b>×{nextMult.toFixed(2)}</b> income &amp; growth, faster Charisma,
-          <b>50% off</b> venues you've already reached, plus <b>{gain}</b> to spend on permanent Spiritual Gifts) and a loyal remnant follows you. Your venue, cash, and
-          items reset. Your age, Charisma, and Souls Saved do not.
-        </p>
+        {@const nextBudget = game.s.grace + gain}
+        {@const nextGift = PERKS.filter((p) => !game.s.perks.includes(p.id) && p.cost <= nextBudget).sort((a, b) => b.cost - a.cost)[0]}
+        <div class="prestige-card">
+          <div class="pc-row">
+            <div>
+              <span>Grace Earned</span>
+              <b>+{gain} Grace</b>
+            </div>
+            <div>
+              <span>Permanent Boost</span>
+              <b>×{curMult.toFixed(2)} → ×{nextMult.toFixed(2)}</b>
+            </div>
+          </div>
+          <div class="pc-keep">
+            <b>Kept forever:</b> Charisma, Souls Saved, Spiritual Gifts, Endings, Blessings, &amp; <b>50% off</b> venues you've reached.
+          </div>
+          {#if nextGift}
+            <div class="pc-gift">
+              ✦ Ready to unlock right away: <b>{nextGift.icon} {nextGift.name}</b> ({nextGift.cost} Grace)
+            </div>
+          {/if}
+        </div>
         <div class="actions">
           {#if !m.forced}<button onclick={() => game.closeModal()}>Not yet</button>{/if}
           <button class="primary" onclick={() => game.askForgiveness()}>Ask forgiveness</button>
@@ -454,10 +496,18 @@
         {@const hrs = Math.floor(m.seconds / 3600)}
         {@const mins = Math.max(1, Math.round((m.seconds % 3600) / 60))}
         <div class="kicker">While you were away · {hrs > 0 ? `${hrs}h ${Math.floor((m.seconds % 3600) / 60)}m` : `${mins}m`} ({m.boosted ? `Prism Halo 80% · ${m.capHours}h cap` : `${m.capHours}h cap`})</div>
-        <h2>The plate kept passing.</h2>
+        <h2>
+          {#if m.gambleState === 'won'}🎉 DONOR MATCHED 2×!
+          {:else if m.gambleState === 'lost'}📋 The Accountant Stopped By…
+          {:else}The plate kept passing.{/if}
+        </h2>
+        <div class="digest-note">
+          <span>📋 Associate Pastor's Note</span>
+          <p>"{m.digest}"</p>
+        </div>
         <div class="offline-grid">
-          <div class="og-card">
-            <span>Collection</span>
+          <div class="og-card" class:og-win={m.gambleState === 'won'} class:og-cut={m.gambleState === 'lost'}>
+            <span>Collection{m.gambleState === 'won' ? ' (2×!)' : m.gambleState === 'lost' ? ' (65%)' : ''}</span>
             <b>+{money(m.cash)}</b>
           </div>
           <div class="og-card">
@@ -473,11 +523,45 @@
             <b>{m.letters > 0 ? `${m.letters} letter${m.letters === 1 ? '' : 's'}` : 'Quiet desk'}</b>
           </div>
         </div>
-        <p class="sub">
-          The congregation ran smoothly without you, which is either a tribute to your systems or a quiet comment on your sermons.
+        {#if m.bonusBoom}
+          <div class="wb-boom">⚡ <b>Welcome-Back Bonus:</b> Collecting starts a free <b>10-second Soul Boom!</b></div>
+        {/if}
+        <div class="actions pyl-actions">
+          {#if m.gambleState === 'idle' && m.cash >= 1}
+            <button type="button" class="encore-btn" onclick={() => game.collectOffline(true)}>
+              🎲 Press Your Luck (2× Cash!)
+            </button>
+            <button class="primary" onclick={() => game.collectOffline(false)}>
+              {m.bonusBoom ? 'Collect + 10s Boom!' : 'Collect safely'}
+            </button>
+          {:else}
+            <button class="primary" onclick={() => game.collectOffline(false)}>
+              {m.bonusBoom ? 'Collect & Start 10s Boom!' : 'Collect & Back to Pulpit'}
+            </button>
+          {/if}
+        </div>
+
+      {:else if m.kind === 'farewell'}
+        <div class="kicker">Year {Math.floor(game.stats.year)} · Final Curtain</div>
+        <h2>{m.reason === 'retire' ? 'Your Farewell Service' : 'The Final Sunday'}</h2>
+        <p>
+          {m.reason === 'retire'
+            ? `You've decided it's time to step down from ${game.s.churchName}. Before you meet The Gatekeeper, how do you leave the building?`
+            : `The decades have caught up with you. Every spotlight in ${game.s.churchName} is warm. Pick your final act before The Final Audit.`}
         </p>
-        <div class="actions">
-          <button class="primary" onclick={() => game.closeModal()}>Back to work</button>
+        <div class="choices farewell-choices">
+          <button onclick={() => game.chooseFarewell('torch')}>
+            <b>🕊️ Pass the Torch Quietly</b>
+            <span>Leave the keys with Ruth &amp; the community board and give away 85% of your personal savings.</span>
+          </button>
+          <button onclick={() => game.chooseFarewell('broadcast')}>
+            <b>📺 One Last Global Stadium Broadcast</b>
+            <span>Rent every satellite uplink for a 3-hour farewell crusade — pyro, confetti, and one massive final plate.</span>
+          </button>
+          <button class="belize" onclick={() => game.chooseFarewell('belize')}>
+            <b>✈️ Liquidate &amp; Catch a Charter to Belize</b>
+            <span>Quietly transfer the building fund to an island LLC and vanish into the sunset.</span>
+          </button>
         </div>
 
       {:else if m.kind === 'confirm'}
@@ -519,41 +603,73 @@
       {:else if m.kind === 'reckoning'}
         {@const e = game.endingData!}
         {@const s = game.s}
-        <div class="kicker" class:loss-kicker={e.loss}>Year {Math.floor(game.stats.year)} · {e.loss ? 'Movement Ended' : 'The Final Audit'}</div>
-        <h2>{e.title}</h2>
-        <p>
-          {#if e.loss}Your career ended early. Here is what it actually added up to:{:else}The Gatekeeper is holding two books. One is a sticky note. The other takes both hands.{/if}
-        </p>
-        <div class="book">
-          <div class="sticky">
-            Souls Saved:<br />
-            <b>{whole(s.souls)}</b><br />
-            <small>(per the pastor)</small>
-            {#if s.soulsLost >= 1}<br /><small style="color:#a33">lost: {whole(s.soulsLost)}</small>{/if}
+        {@const darkAudit = Boolean(e.loss || e.id === 'fraud' || e.id === 'overlord')}
+        {@const teaser = game.nextEndingTeaser}
+        <div class="reckon-wrap" onclick={() => { if (reckonBeat < 3) reckonBeat = 3; }} role="presentation">
+          <div class="reckon-hero" class:dark={darkAudit}>
+            <img src="{baseUrl}art/{darkAudit ? 'gates-bad.jpg' : 'gates-good.jpg'}" alt="" />
+            <div class="rh-scrim"></div>
+            <div class="rh-kicker" class:loss-kicker={e.loss}>
+              Year {Math.floor(game.stats.year)} · {e.loss ? 'Movement Ended' : 'The Gatekeeper’s Final Audit'}
+            </div>
+            {#if reckonBeat >= 3}
+              <div class="verdict-stamp" class:bad={darkAudit}>
+                <span>{e.title}</span>
+              </div>
+            {:else}
+              <div class="rh-wait">Opening the Ledger… <small>(tap to skip)</small></div>
+            {/if}
           </div>
-          <div class="tome">
-            The Ledger
-            <b>{s.ledger >= 0 ? '+' : ''}{Math.round(s.ledger)}</b>
-            <span class="real">{Math.floor(s.lives).toLocaleString()} {Math.floor(s.lives) === 1 ? 'life' : 'lives'} changed</span>
-            <span class="real harm">{Math.floor(s.harmed).toLocaleString()} {Math.floor(s.harmed) === 1 ? 'person' : 'people'} harmed</span>
-            {money(s.lifetimeCash)} raised · {money(game.netWorth)} kept · {s.scandals} scandal{s.scandals === 1 ? '' : 's'} ·
-            {s.pastNames.length + 1} church{s.pastNames.length ? 'es' : ''}
+
+          <div class="book">
+            <div class="sticky">
+              Souls Saved:<br />
+              <b>{whole(s.souls)}</b><br />
+              <small>(per the pastor)</small>
+              {#if s.soulsLost >= 1}<br /><small style="color:#a33">lost: {whole(s.soulsLost)}</small>{/if}
+            </div>
+            <div class="tome" class:beat-show={reckonBeat >= 2}>
+              The Ledger
+              <b>{s.ledger >= 0 ? '+' : ''}{Math.round(s.ledger)}</b>
+              <span class="real">{Math.floor(s.lives).toLocaleString()} {Math.floor(s.lives) === 1 ? 'life' : 'lives'} changed</span>
+              <span class="real harm">{Math.floor(s.harmed).toLocaleString()} {Math.floor(s.harmed) === 1 ? 'person' : 'people'} harmed</span>
+              {money(s.lifetimeCash)} raised · {money(game.netWorth)} kept · {s.scandals} scandal{s.scandals === 1 ? '' : 's'} ·
+              {s.pastNames.length + 1} church{s.pastNames.length ? 'es' : ''}
+            </div>
           </div>
-        </div>
-        <p class="sub">{#if e.loss}Your Spiritual Gifts carry into the next life.{:else}They set the sticky note down without comment, and read the other two numbers twice.{/if}</p>
-        <div class="lines">
-          {#each game.reckoningLines as line}<p>{line}</p>{/each}
-        </div>
-        <label style="display:flex;gap:8px;align-items:center;font-size:0.85rem;margin-top:8px">
-          <input type="checkbox" bind:checked={showLedger} style="width:auto;margin:0" />
-          Next life, let me see the Ledger
-        </label>
-        <div class="actions">
-          <button onclick={shareEnding}>{shared ? '✓ Copied!' : '📋 Share'}</button>
-          {#if game.otherSideUnlocked}
-            <button class="crimson-btn" onclick={() => { game.bornAgain(showLedger, false); ui.devilPickerOpen = true; }}>🔱 Play Devil Mode</button>
+
+          {#if reckonBeat >= 3}
+            <div class="beat-final">
+              <p class="sub">{#if e.loss}Your Spiritual Gifts carry into the next life.{:else}The Gatekeeper sets the yellow sticky note down without comment, and reads the heavy book twice.{/if}</p>
+              <div class="lines">
+                {#each game.reckoningLines as line}<p>{line}</p>{/each}
+              </div>
+
+              {#if teaser}
+                <div class="trophy-teaser">
+                  <div class="tt-head">
+                    <span>🏆 Trophy Shelf</span>
+                    <b>{teaser.unlocked} / {teaser.total} Endings Unlocked</b>
+                  </div>
+                  <div class="tt-hint">
+                    Next ending to chase — <b>{teaser.title}</b>: <i>{teaser.hint}</i>
+                  </div>
+                </div>
+              {/if}
+
+              <label style="display:flex;gap:8px;align-items:center;font-size:0.85rem;margin-top:8px">
+                <input type="checkbox" bind:checked={showLedger} style="width:auto;margin:0" />
+                Next life, let me see the Ledger
+              </label>
+              <div class="actions">
+                <button onclick={shareEnding}>{shared ? '✓ Copied!' : '📋 Share'}</button>
+                {#if game.otherSideUnlocked}
+                  <button class="crimson-btn" onclick={() => { game.bornAgain(showLedger, false); ui.devilPickerOpen = true; }}>🔱 Play Devil Mode</button>
+                {/if}
+                <button class="primary" onclick={() => game.bornAgain(showLedger, false)}>{e.loss ? 'Start a new life' : 'Be born again'}</button>
+              </div>
+            </div>
           {/if}
-          <button class="primary" onclick={() => game.bornAgain(showLedger, false)}>{e.loss ? 'Start a new life' : 'Be born again'}</button>
         </div>
       {/if}
     </div>
@@ -628,6 +744,221 @@
     color: var(--gold);
     font-variant-numeric: tabular-nums;
   }
+  .og-card.og-win {
+    border-color: #6ce89c;
+    background: rgba(56, 168, 96, 0.16);
+  }
+  .og-card.og-win b { color: #9effc2; }
+  .og-card.og-cut {
+    border-color: rgba(255, 106, 61, 0.5);
+  }
+  .digest-note {
+    background: rgba(227, 179, 65, 0.08);
+    border-left: 3px solid var(--gold);
+    border-radius: 6px;
+    padding: 7px 10px;
+    margin: 8px 0 10px;
+  }
+  .digest-note span {
+    display: block;
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+  }
+  .digest-note p {
+    margin: 2px 0 0;
+    font-size: 0.84rem;
+    font-style: italic;
+    color: var(--text);
+  }
+  .wb-boom {
+    margin: 0 0 10px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, rgba(227, 179, 65, 0.18), rgba(111, 191, 115, 0.14));
+    border: 1px solid rgba(227, 179, 65, 0.45);
+    font-size: 0.76rem;
+    color: #fff2c2;
+    text-align: center;
+  }
+  .prestige-card {
+    background: rgba(227, 179, 65, 0.08);
+    border: 1px solid rgba(227, 179, 65, 0.35);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 10px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .pc-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .pc-row div {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 6px 9px;
+  }
+  .pc-row span {
+    display: block;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .pc-row b {
+    font-size: 0.92rem;
+    color: var(--gold);
+  }
+  .pc-keep {
+    font-size: 0.76rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .pc-keep b { color: var(--text); }
+  .pc-gift {
+    font-size: 0.78rem;
+    color: #a6f0b2;
+    padding-top: 4px;
+    border-top: 1px dashed rgba(227, 179, 65, 0.25);
+  }
+  .farewell-choices button {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: left;
+  }
+  .farewell-choices button span {
+    font-size: 0.76rem;
+    color: var(--muted);
+    font-weight: 400;
+    line-height: 1.35;
+  }
+  .farewell-choices button.belize {
+    border-color: rgba(224, 72, 60, 0.45);
+  }
+  /* ---- Theatrical 3-Beat Gatekeeper Reckoning ---- */
+  .reckon-hero {
+    position: relative;
+    margin: -18px -18px 12px;
+    height: 148px;
+    overflow: hidden;
+    border-bottom: 2px solid var(--gold);
+    background: #140f0c;
+  }
+  .reckon-hero.dark {
+    border-bottom-color: #d9534f;
+  }
+  .reckon-hero img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .rh-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(16, 11, 8, 0.55) 0%, rgba(16, 11, 8, 0.15) 45%, rgba(16, 11, 8, 0.88) 100%);
+  }
+  .rh-kicker {
+    position: absolute;
+    top: 10px;
+    left: 14px;
+    right: 14px;
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #ffe8a3;
+    text-shadow: 0 1px 4px #000;
+  }
+  .rh-wait {
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+    right: 14px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: #fae3a2;
+    font-style: italic;
+    text-shadow: 0 1px 4px #000;
+  }
+  .rh-wait small { opacity: 0.7; }
+  .verdict-stamp {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%) rotate(-2deg);
+    padding: 5px 16px;
+    border-radius: 8px;
+    border: 2.5px solid #ffe494;
+    background: rgba(24, 16, 8, 0.88);
+    box-shadow: 0 0 24px rgba(246, 206, 98, 0.55), 0 6px 18px rgba(0, 0, 0, 0.65);
+    animation: stampSlam 0.36s cubic-bezier(0.2, 1.5, 0.4, 1);
+    max-width: 90%;
+    text-align: center;
+  }
+  .verdict-stamp span {
+    font-size: 1.15rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fff2be;
+  }
+  .verdict-stamp.bad {
+    border-color: #ff6a57;
+    background: rgba(48, 10, 12, 0.9);
+    box-shadow: 0 0 24px rgba(255, 82, 71, 0.6), 0 6px 18px rgba(0, 0, 0, 0.7);
+  }
+  .verdict-stamp.bad span { color: #ffd4cc; }
+  @keyframes stampSlam {
+    0% { transform: translateX(-50%) scale(1.9) rotate(-8deg); opacity: 0; }
+    100% { transform: translateX(-50%) scale(1) rotate(-2deg); opacity: 1; }
+  }
+  .reckon-wrap .tome {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+  .reckon-wrap .tome.beat-show {
+    opacity: 1;
+    transform: none;
+  }
+  .beat-final {
+    animation: fadeUp 0.4s ease-out;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  .trophy-teaser {
+    margin: 10px 0 6px;
+    padding: 8px 11px;
+    border-radius: 9px;
+    background: rgba(227, 179, 65, 0.1);
+    border: 1px solid rgba(227, 179, 65, 0.35);
+    font-size: 0.76rem;
+  }
+  .tt-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3px;
+    color: var(--gold);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .tt-hint {
+    color: var(--text);
+    line-height: 1.4;
+  }
+  .tt-hint b { color: #ffe8a3; }
+  .tt-hint i { color: var(--muted); }
   .namerow {
     display: flex;
     gap: 8px;

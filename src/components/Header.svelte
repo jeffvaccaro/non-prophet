@@ -4,6 +4,7 @@
   import { cosmetics } from '../game/cosmetics.svelte';
   import { fmt, money, pct, whole } from '../game/format';
   import { copyText } from '../game/share';
+  import { getNotifEnabled, isNative, setNotifEnabled } from '../game/native';
 
   let audioOpen = $state(false);
   let muted = $state(sound.prefs.muted);
@@ -12,6 +13,8 @@
   let sfxOrgan = $state(sound.prefs.organ);
   let sfxCrowd = $state(sound.prefs.crowd);
   let sfxBells = $state(sound.prefs.bells);
+  let notifOn = $state(getNotifEnabled());
+  const nativeMobile = isNative();
   let buySound = $state<BuySoundId>(sound.prefs.buySound);
   let backupMsg = $state('');
   let importOpen = $state(false);
@@ -160,6 +163,12 @@
               <input type="checkbox" bind:checked={sfxClicks} onchange={syncAudio} />
               <span>Preach button clicks</span>
             </label>
+            {#if nativeMobile}
+              <label class="ap-chk">
+                <input type="checkbox" bind:checked={notifOn} onchange={() => setNotifEnabled(notifOn)} />
+                <span>Offline vault-full alerts</span>
+              </label>
+            {/if}
             <div class="ap-buy">
               <span>Money sound</span>
               <div class="ap-pills">

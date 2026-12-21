@@ -293,8 +293,13 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
 
 ## What's left / roadmap
 
-### Shipped through v3.7 (Dec 19, 2026 — Play Store Release Candidate!)
-- **v3.7 — ✅ ILLUSTRATED SPRITE PACK + DEVIL MODE OVERHAUL + PLAY STORE LAUNCH KIT:**
+### Shipped through v3.8 (Dec 20, 2026 — Feature-Complete Release Candidate!)
+- **v3.8 — ✅ THEATRICAL ENDING OVERHAUL + INTERACTIVE OFFLINE + TELETHON + MATH FIX:**
+  - **Lost Souls Redemption Math Fix:** Deferred `reclaimLostSouls()` to fire at the exact instant the 1.1s Press Your Luck spin lands (`commitRevealSound()`), eliminated stale cumulative banners across Encore chains, and added an exact 1-to-1 before→after receipt (`Souls Lost: X → Y (−Z won back!)`).
+  - **Farewell Service & Theatrical 3-Beat Gatekeeper Ending:** Added a 3-choice **Farewell Service** crossroads (*Pass the Torch Quietly*, *One Last Global Stadium Broadcast*, *Liquidate & Belize*) before The Final Audit; painted full-bleed Art Deco Gatekeeper Audit Desk banners (`public/art/gates-good.jpg` & `gates-bad.jpg`); staggered 3-beat reveal with slamming **VERDICT STAMP**, plus Trophy Shelf `X/17` progress and a locked-ending teaser for the next life.
+  - **Interactive Offline Welcome-Back & Smart Alerts:** Added 12 rotating Associate Pastor Status Notes, an optional **🎲 Press Your Luck (2× Cash!)** gamble on offline collections, a free **10-second Welcome-Back Soul Boom** when away ≥ 15 min, 100%-vault-full-only native reminders (`native.ts`), and an in-app **Offline vault-full alerts** toggle in `🔊`.
+  - **Visual Prestige Preview & Late-Game Live Telethon:** Upgraded `Ask Forgiveness` modal with a clear Before→After `×Mult` / `+Grace` / kept-forever / next-gift preview card, and added a rare late-game **`📺 LIVE TELETHON`** 15-second pledge-thermometer burst event (Chapter 5 / Tier 2+) for massive cash, `−18 Heat`, and a 12s Boom.
+- **v3.7–v3.7.2 — ✅ ILLUSTRATED SPRITE PACK + PAINTED CONGREGATION/SEATS + DEVIL MODE OVERHAUL + PLAY STORE KIT:**
   - **Illustrated Transparent Sprite Pack (`public/art/`):** Replaced flat SVG figures/fly-bys with cohesive painterly Art Deco transparent PNG cutouts matching `stage0–4.jpg`: `leader-idle.png` & `leader-preach.png` (swapping live on Preach taps behind the pulpit), `adversary.png`, `vip-donor.png`, `reporter.png`, `fly-dove.png`, `fly-drone.png`, and `fly-cam.png`.
   - **Devil Mode Visual Overhaul (`DevilMode.svelte`):** Custom-painted Crimson Backstage / Corrupted Sanctuary backdrop (`public/art/devil-stage.jpg`) + illustrated Adversary sprite + **60 FPS HTML5 `<canvas>` FX engine** (rising glowing embers, drifting dark crimson smoke, pulsing Adversary aura, and crimson-gold lightning strikes on Exodus Strikes!).
   - **Dev Sound Previews Hidden for Production (`Header.svelte`):** `Preview sermon` and `Preview music & endings` are now gated behind `import.meta.env.DEV` (or `?dev=1`), so Play Store & public players discover every reaction and Easter egg stinger as a genuine surprise.

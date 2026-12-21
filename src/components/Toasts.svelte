@@ -65,10 +65,10 @@
   }
 
   const SPLIT_ICONS = new Set([
-    '🔥', '🔱', '✨', '🏆', '🚗', '🚘', '🕊️', '🎙️', '✦',
+    '🔥', '🔱', '✨', '🏆', '🚗', '🚘', '🕊️', '🎙️', '✦', '📺', '✈️',
     '🚨', '🚪', '👑', '🏛️', '🧊', '🟢', '🔴', '🎸', '🤘', '😈', '👥',
   ]);
-  const GOLD_ICONS = new Set(['🏆', '🚗', '🚘', '✦', '👑', '🏛️', '🤘']);
+  const GOLD_ICONS = new Set(['🏆', '🚗', '🚘', '✦', '👑', '🏛️', '🤘', '📺', '✈️']);
   const GOOD_ICONS = new Set(['✨', '🕊️', '🎙️', '🧊', '🟢', '👥', '🎸']);
 
   /** Turn a raw Mail line into icon / title / body. Mail stays verbose; toasts stay tidy. */
