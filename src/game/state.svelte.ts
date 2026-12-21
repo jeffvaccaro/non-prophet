@@ -631,6 +631,8 @@ class Game {
     return BOOM_SECONDS + (cosmetics.has('halo-crown') ? 5 : 0);
   }
   boomBeatPb = $state(false);
+  /** Previous Soul Boom click record going into the current Boom so the live scoreboard shows what you're chasing! */
+  boomPrevRecord = $state(0);
   /** Live Fervor / Hype meter (0..100) from active tapping -> ×1 / ×1.5 / ×2 / ×3 / ×4 / ×5 tap bonus. */
   hype = $state(0);
   private lastTapPerf = 0;
@@ -1344,6 +1346,7 @@ class Game {
     s.boomSouls = 0;
     s.pulpitEvent = null;
     this.boomBeatPb = false;
+    this.boomPrevRecord = s.bestBoomTaps;
     this.wasBooming = true;
     this.boomActiveDuration = this.boomDuration;
     sound.boom(s.buildingTier);
@@ -2170,6 +2173,7 @@ class Game {
       s.boomTaps = 0;
       s.boomSouls = 0;
       this.boomBeatPb = false;
+      this.boomPrevRecord = s.bestBoomTaps;
       this.wasBooming = true;
       this.boomActiveDuration = secs;
     }

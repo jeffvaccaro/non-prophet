@@ -161,12 +161,22 @@
   {#if st.booming}
     <div class="boom-banner">
       <div class="boom-top">
-        <b>SOUL BOOM — ×{BOOM_MULT}</b>
-        <span class="boom-pb" class:newpb={game.boomBeatPb}>
-          {s.boomTaps} clicks · Best {s.bestBoomTaps}{#if game.boomBeatPb} 🏆 NEW RECORD!{/if}
+        <b>⚡ SOUL BOOM — ×{BOOM_MULT}</b>
+        <span class="boom-time">{(st.boomLeft / game.speed).toFixed(1)}s</span>
+      </div>
+      <div class="boom-score">
+        <span class="bs-now">🔥 <b>{s.boomTaps}</b> clicks</span>
+        <span class="bs-rec" class:beaten={game.boomBeatPb}>
+          {#if game.boomBeatPb}
+            🏆 <b>NEW RECORD!</b>{#if game.boomPrevRecord > 0} (was {game.boomPrevRecord}){/if}
+          {:else if game.boomPrevRecord > 0}
+            🏆 Beat: <b>{game.boomPrevRecord}</b>
+          {:else}
+            🏆 First Record!
+          {/if}
         </span>
       </div>
-      <span>{s.boomText}</span>
+      <span class="boom-sub">{s.boomText}</span>
       <div class="boom-track"><div style:width="{(st.boomLeft / game.boomDuration) * 100}%"></div></div>
     </div>
   {:else if tel}
@@ -315,17 +325,56 @@
     margin-bottom: 2px;
   }
   .boom-banner b {
-    letter-spacing: 0.12em;
-    font-size: 0.76rem;
+    letter-spacing: 0.1em;
+    font-size: 0.78rem;
   }
-  .boom-pb {
-    font-size: 0.7rem;
-    color: #ffe9a8;
+  .boom-time {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #fff2be;
     font-variant-numeric: tabular-nums;
   }
-  .boom-pb.newpb {
-    color: #7ee39b;
-    font-weight: bold;
+  .boom-score {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0;
+  }
+  .bs-now,
+  .bs-rec {
+    flex: 1;
+    padding: 4px 8px;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    background: rgba(16, 11, 8, 0.7);
+    border: 1px solid rgba(227, 179, 65, 0.35);
+    color: #fff0c2;
+  }
+  .bs-now b {
+    font-size: 0.98rem;
+    letter-spacing: 0;
+    color: #ffe28a;
+  }
+  .bs-rec b {
+    font-size: 0.9rem;
+    letter-spacing: 0;
+    color: #ffe28a;
+  }
+  .bs-rec.beaten {
+    background: rgba(34, 108, 62, 0.65);
+    border-color: #7ee39b;
+    color: #e6ffed;
+    box-shadow: 0 0 12px rgba(126, 227, 155, 0.4);
+  }
+  .bs-rec.beaten b {
+    color: #9effbe;
+  }
+  .boom-sub {
+    display: block;
+    font-size: 0.7rem;
+    opacity: 0.85;
   }
   .telethon-banner {
     margin: 6px auto 0;
