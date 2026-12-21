@@ -29,3 +29,6 @@ android/keystore.properties
 *.keystore
 *.p12
 *.mobileprovision
+
+# Generated high-res store screenshot kit (local drag-and-drop into Play Console / App Store Connect)
+store-assets/
