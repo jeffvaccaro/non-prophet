@@ -59,7 +59,7 @@
       const st = game.stats;
       const souls = batch * st.soulsPerTap * (1 + Math.sqrt(game.s.congregation) * 0.25) * 0.25 * 0.4 * (st.booming ? 2 : 1);
       const w = section?.clientWidth ?? 360;
-      spawn(20 + Math.random() * Math.max(40, w - 120), 40 + Math.random() * 120, `+${fmt(souls)} staff`, true);
+      spawn(20 + Math.random() * Math.max(40, w - 120), 10 + Math.random() * 42, `+${fmt(souls)} staff`, true);
       lastPop = now;
     }
     lastAuto = n;
@@ -159,25 +159,12 @@
     <div class="sermon-progress"><div style:width="{progress}%"></div></div>
   {/if}
   {#if st.booming}
-    <div class="boom-banner">
+    <div class="boom-banner compact">
       <div class="boom-top">
         <b>⚡ SOUL BOOM — ×{BOOM_MULT}</b>
-        <span class="boom-time">{(st.boomLeft / game.speed).toFixed(1)}s</span>
+        <span class="boom-time">🔥 {s.boomTaps} · {(st.boomLeft / game.speed).toFixed(1)}s</span>
       </div>
-      <div class="boom-score">
-        <span class="bs-now">🔥 <b>{s.boomTaps}</b> clicks</span>
-        <span class="bs-rec" class:beaten={game.boomBeatPb}>
-          {#if game.boomBeatPb}
-            🏆 <b>NEW RECORD!</b>{#if game.boomPrevRecord > 0} (was {game.boomPrevRecord}){/if}
-          {:else if game.boomPrevRecord > 0}
-            🏆 Beat: <b>{game.boomPrevRecord}</b>
-          {:else}
-            🏆 First Record!
-          {/if}
-        </span>
-      </div>
-      <span class="boom-sub">{s.boomText}</span>
-      <div class="boom-track"><div style:width="{(st.boomLeft / game.boomDuration) * 100}%"></div></div>
+      <div class="boom-track"><div style:width="{Math.min(100, (st.boomLeft / (game.boomDuration * game.speed)) * 100)}%"></div></div>
     </div>
   {:else if tel}
     <div class="telethon-banner">
@@ -334,47 +321,8 @@
     color: #fff2be;
     font-variant-numeric: tabular-nums;
   }
-  .boom-score {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-    margin: 4px 0;
-  }
-  .bs-now,
-  .bs-rec {
-    flex: 1;
-    padding: 4px 8px;
-    border-radius: 7px;
-    font-size: 0.82rem;
-    font-variant-numeric: tabular-nums;
-    background: rgba(16, 11, 8, 0.7);
-    border: 1px solid rgba(227, 179, 65, 0.35);
-    color: #fff0c2;
-  }
-  .bs-now b {
-    font-size: 0.98rem;
-    letter-spacing: 0;
-    color: #ffe28a;
-  }
-  .bs-rec b {
-    font-size: 0.9rem;
-    letter-spacing: 0;
-    color: #ffe28a;
-  }
-  .bs-rec.beaten {
-    background: rgba(34, 108, 62, 0.65);
-    border-color: #7ee39b;
-    color: #e6ffed;
-    box-shadow: 0 0 12px rgba(126, 227, 155, 0.4);
-  }
-  .bs-rec.beaten b {
-    color: #9effbe;
-  }
-  .boom-sub {
-    display: block;
-    font-size: 0.7rem;
-    opacity: 0.85;
+  .boom-banner.compact {
+    padding: 5px 10px;
   }
   .telethon-banner {
     margin: 6px auto 0;

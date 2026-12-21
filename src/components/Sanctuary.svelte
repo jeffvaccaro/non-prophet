@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import { game } from '../game/state.svelte';
+  import { BOOM_MULT } from '../game/content';
   import { ui } from '../game/ui.svelte';
   import { cosmetics } from '../game/cosmetics.svelte';
   import { fmt, money } from '../game/format';
@@ -26,6 +27,12 @@
   const seatArenaImg = `${base}art/seat-arena.png`;
   const crowdCalmImgs = [0, 1, 2, 3].map((i) => `${base}art/crowd-${i}.png`);
   const crowdCheerImgs = [0, 1, 2, 3].map((i) => `${base}art/crowd-cheer-${i}.png`);
+  const staffImgs = {
+    co: `${base}art/staff-co.png`,
+    guitar: `${base}art/staff-guitar.png`,
+    keys: `${base}art/staff-keys.png`,
+    crew: `${base}art/staff-crew.png`,
+  } as const;
 
   // Exact per-tier geometry anchors aligned to stage0.jpg..stage4.jpg (360×202 space)
   const emblemY = $derived([74, 58, 79, 86, 80][tier]);
@@ -46,16 +53,17 @@
   const hasHalo = $derived(s.ledger >= 55 || cosmetics.s.halo !== 'classic');
   const ministry = $derived(o('soup') + o('pantry') + o('shelter') + o('recovery') + o('childcare') + o('counsel') + o('clinic') + o('hospital'));
 
-  // Staff silhouettes on stage wings (Associate, Youth Guitar, Keys, Worship Crew)
+  // Illustrated stage-wing cast (Associate Pastor, Praise Band / Youth Guitar, Keyboardist, Worship Vocalist)
   const wingStaff = $derived.by(() => {
-    const out: { x: number; y: number; role: 'guitar' | 'keys' | 'co' | 'crew'; dir: number }[] = [];
-    const baseY = stageY - 12;
-    if (o('associate') > 0) out.push({ x: 132, y: baseY, role: 'co', dir: 1 });
-    if (o('youthpastor') > 0) out.push({ x: 228, y: baseY, role: 'guitar', dir: -1 });
-    if (o('guest') > 0) out.push({ x: 106, y: baseY + 2, role: 'keys', dir: 1 });
-    if (o('megacrew') > 0) out.push({ x: 254, y: baseY + 2, role: 'crew', dir: -1 });
+    const out: { x: number; y: number; role: 'guitar' | 'keys' | 'co' | 'crew'; w: number; h: number }[] = [];
+    const footY = stageY - 1;
+    if (o('associate') > 0) out.push({ x: 126, y: footY, role: 'co', w: 22, h: 42 });
+    if (o('youthpastor') > 0 || o('band') > 0) out.push({ x: 234, y: footY, role: 'guitar', w: 25, h: 42 });
+    if (o('guest') > 0 || o('band') >= 3) out.push({ x: 96, y: footY + 2, role: 'keys', w: 28, h: 42 });
+    if (o('megacrew') > 0 || o('band') >= 5) out.push({ x: 264, y: footY + 2, role: 'crew', w: 22, h: 42 });
     return out;
   });
+  const tel = $derived(s.telethon && st.telethonLeft > 0 ? s.telethon : null);
 
   const news = $derived(s.heat >= 50);
   const panic = $derived(s.heat >= 85);
@@ -189,6 +197,7 @@
       seatArenaImg,
       ...crowdCalmImgs,
       ...crowdCheerImgs,
+      ...Object.values(staffImgs),
     ];
     for (const u of urls) {
       const img = new Image();
@@ -599,24 +608,19 @@
     <!-- Stage backdrop hotspot → Build → Venue -->
     <rect x="64" y="18" width="232" height={stageY - 22} fill="transparent" class="hot" onclick={() => ui.show('church')} role="button" tabindex="0" aria-label="Venue upgrades" onkeydown={key(() => ui.show('church'))} />
 
-    <!-- 1. Backlit Theatrical Stage Wing Staff (Co-Leader, Guitarist, Keys, Worship Crew) -->
+    <!-- 1. Illustrated Art Deco Stage-Wing Cast (Associate Pastor, Guitarist, Keyboardist, Worship Vocalist) -->
     {#each wingStaff as stf (stf.role)}
-      <g transform="translate({stf.x} {stf.y}) scale({leaderScale * 0.88})" style="pointer-events: none" filter="url(#warmRim)">
+      <g transform="translate({stf.x} {stf.y}) scale({leaderScale * 0.9})" style="pointer-events: none" filter="url(#warmRim)">
+        <ellipse cx="0" cy="0" rx="10" ry="2.4" fill="#000" opacity="0.46" />
         <g class="wing-staff" style:animation-duration={bob}>
-          <ellipse cx="0" cy="14" rx="9" ry="2.2" fill="#000" opacity="0.45" />
-          <!-- Organic tailored silhouette -->
-          <path d="M-7,13 L-6.5,2 C-6,-1.5 -3.5,-2.5 0,-2.5 C3.5,-2.5 6,-1.5 6.5,2 L7,13 Z" fill="url(#silBody)" />
-          <path d="M-3,-2.5 C-3,-5 -3.5,-6.5 -3,-8.5 C-2,-11 2,-11 3,-8.5 C3.5,-6.5 3,-5 3,-2.5 Z" fill={SIL} />
-          {#if stf.role === 'guitar'}
-            <path d="M-7,2 L3,7" stroke="#c9853b" stroke-width="1.5" stroke-linecap="round" />
-            <ellipse cx="3" cy="8" rx="4.2" ry="3" fill="#4a2b16" stroke={GOLD} stroke-width="0.55" />
-          {:else if stf.role === 'keys'}
-            <rect x="-10" y="5.5" width="20" height="2.8" rx="0.8" fill="#181316" stroke={GOLD} stroke-width="0.55" />
-            <line x1="-6" y1="8.3" x2="-4" y2="14" stroke="#2c2228" stroke-width="1.1" />
-            <line x1="6" y1="8.3" x2="4" y2="14" stroke="#2c2228" stroke-width="1.1" />
-          {:else}
-            <path d="M{stf.dir * 5.5},1 Q{stf.dir * 10},-2 {stf.dir * 9.5},-7" fill="none" stroke={SIL} stroke-width="2.1" stroke-linecap="round" />
-          {/if}
+          <image
+            href={staffImgs[stf.role]}
+            x={-stf.w / 2}
+            y={-stf.h + 1}
+            width={stf.w}
+            height={stf.h}
+            preserveAspectRatio="xMidYMax meet"
+          />
         </g>
       </g>
     {/each}
@@ -878,6 +882,9 @@
       {#each crowdCheerImgs as href}
         <image {href} x="0" y="0" width="1" height="1" />
       {/each}
+      {#each Object.values(staffImgs) as href}
+        <image {href} x="0" y="0" width="1" height="1" />
+      {/each}
     </g>
 
     <!-- 8. Fast Swooping Indoor Fly-Bys (Illustrated Dove, Offering Drone, Broadcast Spider-Cam!) -->
@@ -952,6 +959,38 @@
       </text>
     {/each}
   </svg>
+
+  <!-- Layer D: Unobstructed High-Stage Jumbotron HUD during Soul Booms & Live Telethons (always above your strumming hand!) -->
+  {#if st.booming}
+    <div class="stage-hud boom-hud" aria-live="polite">
+      <div class="sh-top">
+        <b>⚡ SOUL BOOM ×{BOOM_MULT}</b>
+        <span class="sh-time">{(st.boomLeft / game.speed).toFixed(1)}s</span>
+      </div>
+      <div class="sh-pills">
+        <span class="sh-now">🔥 <b>{s.boomTaps}</b> clicks</span>
+        <span class="sh-rec" class:beaten={game.boomBeatPb}>
+          {#if game.boomBeatPb}
+            🏆 <b>NEW RECORD!</b>{#if game.boomPrevRecord > 0} (was {game.boomPrevRecord}){/if}
+          {:else if game.boomPrevRecord > 0}
+            🏆 Beat: <b>{game.boomPrevRecord}</b>
+          {:else}
+            🏆 First Record!
+          {/if}
+        </span>
+      </div>
+      <div class="sh-msg">{s.boomText}</div>
+      <div class="sh-bar"><div style:width="{Math.min(100, (st.boomLeft / (game.boomDuration * game.speed)) * 100)}%"></div></div>
+    </div>
+  {:else if tel}
+    <div class="stage-hud tel-hud" aria-live="polite">
+      <div class="sh-top">
+        <b>📺 LIVE TELETHON — PLEDGE MATCH!</b>
+        <span class="sh-time">{tel.taps}/{tel.goal} · {(st.telethonLeft / game.speed).toFixed(1)}s</span>
+      </div>
+      <div class="sh-bar tel"><div style:width="{Math.min(100, (tel.taps / Math.max(1, tel.goal)) * 100)}%"></div></div>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -1093,4 +1132,100 @@
   .scene.boom { box-shadow: inset 0 0 24px rgba(250, 212, 108, 0.34); }
   .scene.hit { box-shadow: inset 0 0 18px rgba(250, 212, 108, 0.25); }
   .scene.panic { box-shadow: inset 0 0 22px rgba(220, 48, 38, 0.35); }
+
+  /* Unobstructed High-Stage Jumbotron HUD (sits way above the Preach button so strumming fingers never block it!) */
+  .stage-hud {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    right: 8px;
+    z-index: 6;
+    pointer-events: none;
+    padding: 6px 10px 7px;
+    border-radius: 10px;
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+  }
+  .boom-hud {
+    background: linear-gradient(180deg, rgba(24, 16, 8, 0.88), rgba(18, 12, 6, 0.82));
+    border: 1.5px solid #f6d57a;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65), 0 0 18px rgba(246, 206, 98, 0.38);
+  }
+  .tel-hud {
+    background: linear-gradient(180deg, rgba(14, 46, 28, 0.9), rgba(10, 30, 20, 0.84));
+    border: 1.5px solid #7ee39b;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 0 16px rgba(108, 232, 156, 0.35);
+  }
+  .sh-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+    color: #ffe488;
+  }
+  .tel-hud .sh-top { color: #9effc2; }
+  .sh-time {
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #fff6cf;
+    font-variant-numeric: tabular-nums;
+  }
+  .sh-pills {
+    display: flex;
+    gap: 6px;
+    margin: 4px 0 3px;
+  }
+  .sh-now,
+  .sh-rec {
+    flex: 1;
+    text-align: center;
+    padding: 3px 7px;
+    border-radius: 7px;
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    background: rgba(12, 8, 5, 0.78);
+    border: 1px solid rgba(246, 213, 122, 0.42);
+    color: #fff3c9;
+  }
+  .sh-now b {
+    font-size: 1rem;
+    color: #ffe380;
+  }
+  .sh-rec b {
+    font-size: 0.88rem;
+    color: #ffe380;
+  }
+  .sh-rec.beaten {
+    background: rgba(28, 108, 58, 0.85);
+    border-color: #8bf0a8;
+    color: #e8ffef;
+    box-shadow: 0 0 12px rgba(126, 227, 155, 0.5);
+  }
+  .sh-rec.beaten b { color: #a6ffc5; }
+  .sh-msg {
+    font-size: 0.66rem;
+    color: #f3e4c2;
+    opacity: 0.9;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sh-bar {
+    height: 4px;
+    margin-top: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    overflow: hidden;
+  }
+  .sh-bar div {
+    height: 100%;
+    background: linear-gradient(90deg, #e3b341, #fff3b8);
+    transition: width 0.08s linear;
+  }
+  .sh-bar.tel div {
+    background: linear-gradient(90deg, #5ce08e, #ffe07a);
+  }
 </style>
