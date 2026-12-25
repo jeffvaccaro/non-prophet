@@ -130,13 +130,13 @@
       if (reckonBeat >= 3) return;
       stampSlammed = true;
       sound.stamp();
-    }, 520);
+    }, 950);
 
     const tRoll = setTimeout(() => {
       if (reckonBeat >= 3) return;
       reckonBeat = 2;
       const start = performance.now();
-      const dur = 720;
+      const dur = 1050;
       let lastTick = 0;
       let tickStep = 0;
       const frame = (now: number) => {
@@ -146,7 +146,7 @@
         dispLedger = Math.round(targetLedger * ease);
         dispLives = Math.floor(targetLives * ease);
         dispHarmed = Math.floor(targetHarmed * ease);
-        if (p < 0.96 && now - lastTick >= 95) {
+        if (p < 0.96 && now - lastTick >= 105) {
           lastTick = now;
           sound.wheelTick(tickStep++);
         }
@@ -159,11 +159,11 @@
         }
       };
       rafId = requestAnimationFrame(frame);
-    }, 1020);
+    }, 2100);
 
     const tFinal = setTimeout(() => {
       snapReckonFinal();
-    }, 1920);
+    }, 3850);
 
     return () => {
       clearTimeout(tStamp);
