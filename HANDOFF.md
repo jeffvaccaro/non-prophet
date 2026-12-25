@@ -388,6 +388,10 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
 4. **Update 4 — `v3.15.0` (Replayability & Social Sharing):**
    - Optional **New Game+ Challenge Modes** (*Speedrun 20-Year Career*, *Vow of Poverty*, *High Roller 2× Cash / 2× Heat*)
    - **Shareable Audit / Devil Roast Image Cards** for group texts and friend rivalries.
+5. **Update 5 — `v3.16.0` (Optional Opt-In Rewarded Ads: "A Word From Our Sponsors", Post-Review Evaluation):**
+   - Strictly **100% voluntary rewarded video ads only** (zero banners, zero forced popups), gated behind real download & review volume after launch.
+   - Fits the satire naturally (*"A quick word from our local sponsors..."*): optional 2x offline cash button on Welcome Back, or optional 15-min Sponsor Break for a free 15s Soul Boom / -15 Heat. Supporters who own the All-Access Bundle claim bonuses ad-free.
+   - Compliance checklist when enabled: flip *"Contains ads: Yes"* in Play Console & App Store Connect, add `app-ads.txt` to `webdad3solutions.com`, update Data Safety + iOS ATT consent + `privacy.html` + Year 10 Collection Plate copy.
 
 ### Supabase Database (`kxxrqfutsazddegvzjoi`)
 - `public.leaderboard` — end-of-life Pastor & Other Side runs (`ending` CHECK supports all 19 `EndingId`s; RLS enabled, 0 security lints).
