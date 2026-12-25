@@ -93,8 +93,8 @@
   let activeSlot = $state(0);
 
   // ---- Theatrical 3-beat Gatekeeper Reckoning reveal (tap modal to skip ahead) ----
-  let reckonBeat = $state(3);
-  let stampSlammed = $state(true);
+  let reckonBeat = $state(1);
+  let stampSlammed = $state(false);
   let dispLedger = $state(0);
   let dispLives = $state(0);
   let dispHarmed = $state(0);
@@ -130,13 +130,13 @@
       if (reckonBeat >= 3) return;
       stampSlammed = true;
       sound.stamp();
-    }, 950);
+    }, 1000);
 
     const tRoll = setTimeout(() => {
       if (reckonBeat >= 3) return;
       reckonBeat = 2;
       const start = performance.now();
-      const dur = 1050;
+      const dur = 1100;
       let lastTick = 0;
       let tickStep = 0;
       const frame = (now: number) => {
@@ -159,11 +159,12 @@
         }
       };
       rafId = requestAnimationFrame(frame);
-    }, 2100);
+    }, 2200);
 
     const tFinal = setTimeout(() => {
       snapReckonFinal();
-    }, 3850);
+      sound.stamp();
+    }, 4600);
 
     return () => {
       clearTimeout(tStamp);
@@ -810,7 +811,7 @@
                 <span>{e.title}</span>
               </div>
             {:else}
-              <div class="rh-wait">Opening the Ledger… <small>(tap to skip)</small></div>
+              <div class="rh-wait">{reckonBeat === 2 ? 'Weighing the Ledger…' : 'Opening the Ledger…'} <small>(tap to skip)</small></div>
             {/if}
           </div>
 
