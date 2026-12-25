@@ -123,7 +123,7 @@
     </div>
     {#if earnedGrace > 0 || s.perks.length > 0}
       <div class="k" style="margin-top:10px">Spiritual Gifts · {s.grace} ✦ available</div>
-      <div class="truth" style="margin-bottom:6px">Permanent — spending Grace here never reduces your ×{st.graceMult.toFixed(2)} bonus.</div>
+      <div class="truth" style="margin-bottom:6px">Permanent: spending Grace here never reduces your ×{st.graceMult.toFixed(2)} bonus.</div>
       {#each PERKS as p (p.id)}
         {@const owned = s.perks.includes(p.id)}
         <div class="perk {p.side}" class:owned>
@@ -214,7 +214,7 @@
       <ul class="hall">
         {#each hall.slice(0, 8) as h}
           <li>
-            <b>{h.name}</b>{#if h.blessed} ✨{/if}{#if h.otherSide} 🔱{/if} of {h.church} — <i class:loss-end={isLossEnding(h.ending)}>{endingTitle(h.ending)}</i>{#if isLossEnding(h.ending)} <span class="loss-tag">DEFEATED</span>{/if}
+            <b>{h.name}</b>{#if h.blessed} ✨{/if}{#if h.otherSide} 🔱{/if} of {h.church} · <i class:loss-end={isLossEnding(h.ending)}>{endingTitle(h.ending)}</i>{#if isLossEnding(h.ending)} <span class="loss-tag">DEFEATED</span>{/if}
             <button class="share-hall" onclick={() => shareHall(h)}>{copiedAt === h.at ? 'Copied!' : 'Share'}</button><br />
             <small>{whole(h.souls)} "saved" · {(h.lives ?? 0).toLocaleString()} lives changed · {(h.harmed ?? 0).toLocaleString()} harmed · {money(h.personal)} kept · {h.years} yrs</small>
           </li>

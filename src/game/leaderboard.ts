@@ -751,7 +751,7 @@ export function buildShareText(entry: {
   if (entry.boomClicks && entry.boomClicks > 0) {
     const dur = Math.max(1, entry.boomDuration ?? 12);
     return [
-      `⚡ Non-Prophet — Soul Boom Record!`,
+      `⚡ Non-Prophet · Soul Boom Record!`,
       `${entry.name} of ${entry.church}`,
       `🔥 ${entry.boomClicks.toLocaleString()} clicks in ${dur}s (${(entry.boomClicks / dur).toFixed(1)}/s) · +${fmtN(entry.souls)} souls`,
       `Play: https://jeffvaccaro.github.io/non-prophet/${room ? `?room=${room}` : ''}`,
@@ -761,7 +761,7 @@ export function buildShareText(entry: {
   const title = end?.title ?? entry.ending;
   const icon = entry.otherSide ? '🔱' : end?.loss ? '🚨' : entry.ending === 'realdeal' || entry.ending === 'saint' ? '😇' : '🏛️';
   return [
-    `${icon} Non-Prophet — ${entry.name} of ${entry.church}`,
+    `${icon} Non-Prophet · ${entry.name} of ${entry.church}`,
     `Ending: ${title} (Year ${entry.years})${entry.otherSide ? ' [The Other Side]' : ''}`,
     `✨ ${fmtN(entry.souls)} "saved" · 💚 ${Math.round(entry.lives).toLocaleString()} lives changed · 🔥 ${Math.round(entry.harmed).toLocaleString()} harmed`,
     `💰 $${fmtN(entry.personal)} kept personally`,

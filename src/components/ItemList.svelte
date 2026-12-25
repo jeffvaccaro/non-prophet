@@ -134,7 +134,7 @@
         </button>
       </div>
       {#if game.stats.capacityCapped}
-        <div class="venue-cap-warn">⚠️ Fire-code cap reached ({curBldg.maxCapacity.toLocaleString()} seats) — meet the requirements above to move up!</div>
+        <div class="venue-cap-warn">⚠️ Fire-code cap reached ({curBldg.maxCapacity.toLocaleString()} seats). Meet the requirements above to move up!</div>
       {/if}
     {/if}
   </div>
@@ -186,7 +186,7 @@
 {#if category === 'staff'}
   <div class="staff-head">
     <b>🤖 Auto-Preachers</b>
-    <p>Tap Preach automatically every second for passive Souls, Cash &amp; Faith. Catch: letting staff do all the talking makes your personal Charisma rust faster — pair them with Training below.</p>
+    <p>Tap Preach automatically every second for passive Souls, Cash &amp; Faith. Catch: letting staff do all the talking makes your personal Charisma rust faster, so pair them with Training below.</p>
   </div>
   {#each staffPreachers as item (item.id)}
     {@render itemCard(item)}

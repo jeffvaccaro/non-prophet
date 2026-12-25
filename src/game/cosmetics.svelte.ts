@@ -55,7 +55,7 @@ export const COSMETICS: CosmeticItem[] = [
     sku: 'np_halo_crown',
     perk: 'Soul Booms last +5s longer (25s instead of 20s) for bigger PBs.',
     blurb: 'Radiant golden rays for prime-time close-ups.',
-    truth: 'Still cannot move the Ledger — just buys you five extra seconds of glory.',
+    truth: 'Still cannot move the Ledger, just buys you five extra seconds of glory.',
   },
   {
     id: 'halo-prism',
@@ -103,7 +103,7 @@ export const COSMETICS: CosmeticItem[] = [
     sku: 'np_fork_chrome',
     perk: 'Rebuke & Press Conference cooldowns reduced by 25%.',
     blurb: 'Matte-black & chrome finish.',
-    truth: 'Matches the blacked-out VIP SUVs — and speeds up crisis control.',
+    truth: 'Matches the blacked-out VIP SUVs, and speeds up crisis control.',
   },
 
   // ---- Sanctuary Themes ----
@@ -127,7 +127,7 @@ export const COSMETICS: CosmeticItem[] = [
     sku: 'np_theme_stained',
     perk: 'Faith decays 15% slower + +15% Charisma practice gain.',
     blurb: 'Deep cathedral sapphire & gilded trim.',
-    truth: 'Makes the strip mall feel vaguely European — and holds the room longer.',
+    truth: 'Makes the strip mall feel vaguely European, and holds the room longer.',
   },
   {
     id: 'theme-velvet',
@@ -234,7 +234,7 @@ class CosmeticsStore {
       this.s.plateShown = true;
       if (this.s.halo === 'classic') this.s.halo = 'neon';
       this.s.thankYouNote = paid
-        ? `Official All-Access Mega-Steward Receipt for ${pastorName || 'Beloved Pastor'}: Every Halo, Pitchfork, Sanctuary Theme, 1×/2× Speed, and QoL perk unlocked forever. Zero Grace, cash, or souls were sold — only earthly perks and genuine gratitude.`
+        ? `Official All-Access Mega-Steward Receipt for ${pastorName || 'Beloved Pastor'}: Every Halo, Pitchfork, Sanctuary Theme, 1×/2× Speed, and QoL perk unlocked forever. Zero Grace, cash, or souls were sold, only earthly perks and genuine gratitude.`
         : `Preview All-Access Mega-Steward Receipt for ${pastorName || 'Beloved Pastor'}: Every Halo, Pitchfork, Sanctuary Theme, 1×/2× Speed, and QoL perk unlocked for testing!`;
       if (added) {
         sound.buy();

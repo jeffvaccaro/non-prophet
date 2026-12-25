@@ -1030,7 +1030,7 @@ class Game {
     sound.buy();
     if (grantBoom) {
       this.triggerMiniBoom(10);
-      s.boomText = 'WELCOME BACK! The room erupted when you walked in — 10s Soul Boom!';
+      s.boomText = 'WELCOME BACK! The room erupted when you walked in! 10s Soul Boom!';
       sound.boom(s.buildingTier);
       native.boom();
       ui.jumpTo('pulpit');
@@ -1136,7 +1136,7 @@ class Game {
       if (s.bankruptSecs >= 2 && !this.warnedBankrupt) {
         this.warnedBankrupt = true;
         sound.warning();
-        this.post('🚨 Foreclosure notice! Cash is $0 and upkeep exceeds income — preach or cut expenses!', 'news', 'First National Bank', true, 'pulpit', true);
+        this.post('🚨 Foreclosure notice! Cash is $0 and upkeep exceeds income. Preach or cut expenses!', 'news', 'First National Bank', true, 'pulpit', true);
       }
       if (s.bankruptSecs >= FORECLOSURE_SECONDS) return this.lose('foreclosed');
     } else {
@@ -1397,7 +1397,7 @@ class Game {
           blessed: cosmetics.has('halo-crown'),
         });
         this.post(
-          `🏆 New Soul Boom Record! ${s.boomTaps} clicks (${(s.boomTaps / dur).toFixed(1)}/s) · +${Math.round(s.boomSouls).toLocaleString()} souls — posted to the ⚡ Boom Clicks Board!`,
+          `🏆 New Soul Boom Record! ${s.boomTaps} clicks (${(s.boomTaps / dur).toFixed(1)}/s) · +${Math.round(s.boomSouls).toLocaleString()} souls · posted to the ⚡ Boom Clicks Board!`,
           'note',
           undefined,
           true,
@@ -1709,21 +1709,21 @@ class Game {
   private computeCrowdVibe(): CrowdVibe {
     const s = this.s;
     if (s.heat >= 35) {
-      return { icon: '😒', label: 'Skeptical', hint: 'Cameras in the room — sincerity or fire lands better than flash.', favors: ['sincere', 'fear'] };
+      return { icon: '😒', label: 'Skeptical', hint: 'Cameras in the room: sincerity or fire lands better than flash.', favors: ['sincere', 'fear'] };
     }
     if (s.faith < 48) {
-      return { icon: '💛', label: 'Seeking Comfort', hint: 'People had a rough week — heartfelt or urgent words hit home.', favors: ['sincere', 'fear'] };
+      return { icon: '💛', label: 'Seeking Comfort', hint: 'People had a rough week; heartfelt or urgent words hit home.', favors: ['sincere', 'fear'] };
     }
     if (s.temptation >= 28) {
       return { icon: '💸', label: 'Hungry for Spectacle', hint: 'The room is buzzing for big asks and bigger promises.', favors: ['grift', 'show'] };
     }
     if (s.buzz >= 2) {
-      return { icon: '🔥', label: 'Fired Up', hint: 'Energy is sky-high — showmanship and bold wildcards shine.', favors: ['show', 'wild'] };
+      return { icon: '🔥', label: 'Fired Up', hint: 'Energy is sky-high: showmanship and bold wildcards shine.', favors: ['show', 'wild'] };
     }
     if (s.wallet >= 0.95 && s.faith >= 65) {
-      return { icon: '✨', label: 'Open-Handed', hint: 'Spirits and wallets are warm — almost any bold pitch lands well.', favors: ['show', 'grift', 'sincere'] };
+      return { icon: '✨', label: 'Open-Handed', hint: 'Spirits and wallets are warm, so almost any bold pitch lands well.', favors: ['show', 'grift', 'sincere'] };
     }
-    return { icon: '⚡', label: 'Restless', hint: 'Keep it fresh — a wildcard or heartfelt curveball wakes the back row.', favors: ['wild', 'sincere'] };
+    return { icon: '⚡', label: 'Restless', hint: 'Keep it fresh: a wildcard or heartfelt curveball wakes the back row.', favors: ['wild', 'sincere'] };
   }
 
   /** How the room's appetite meets the tone. Small nudges; the player feels them before they can name them. */
@@ -1952,7 +1952,7 @@ class Game {
       d.souls = (d.souls ?? 0) + st.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * (miracle ? 24 : 14) * soulsMult;
     }
 
-    // Track net positive sermon haul so "Press Your Luck — Encore!" can double it or risk it on a Whammy!
+    // Track net positive sermon haul so "Press Your Luck: Encore!" can double it or risk it on a Whammy!
     const beforeCash = s.cash;
     const beforeSouls = s.souls;
     const beforeCong = s.congregation;
@@ -1989,7 +1989,7 @@ class Game {
     } else if (easterEgg === 'patientzero' && quality !== 'flop') {
       const pzTag = 'became Patient Zero with a devil on your shoulder right under your halo';
       if (!s.deeds.choices.includes(pzTag)) s.deeds.choices.push(pzTag);
-      this.post('😈 Four rival pastors across town copied your exact pitch word-for-word by Tuesday. Congrats — you\'re Patient Zero.', 'gossip', 'the grapevine');
+      this.post('😈 Four rival pastors across town copied your exact pitch word-for-word by Tuesday. Congrats, you\'re Patient Zero.', 'gossip', 'the grapevine');
     }
 
     // Sundays are practice. Flops teach the most, if you survive them.
@@ -2001,7 +2001,7 @@ class Game {
     s.buzz = clamp(quality === 'hit' ? s.buzz + 1 : quality === 'flop' ? s.buzz - 1 : s.buzz * 0.5, -3, 3);
 
     const reaction = miracle
-      ? 'Absolute lightning in a bottle — the room is on its feet!'
+      ? 'Absolute lightning in a bottle! The room is on its feet!'
       : quality === 'flop'
         ? pick(FLOPS)
         : pick(REACTIONS[sermon.tone]);
@@ -2127,7 +2127,7 @@ class Game {
       return;
     }
 
-    // 2) Main Sunday / Encore spin just landed — apply any deferred Lost-Soul Redemption 1:1 with the UI!
+    // 2) Main Sunday / Encore spin just landed; apply any deferred Lost-Soul Redemption 1:1 with the UI!
     let updated = m;
     if (m.pendingReclaim && !m.whammyBusted) {
       const { pct, minRescue, label } = m.pendingReclaim;
@@ -2190,7 +2190,7 @@ class Game {
     };
   }
 
-  /** Press Your Luck — Go for an Encore! Double-or-nothing spin with rising Whammy tiles (up to 3×). */
+  /** Press Your Luck: Go for an Encore! Double-or-nothing spin with rising Whammy tiles (up to 3×). */
   pressYourLuckEncore() {
     const s = this.s;
     const m = s.modal;
@@ -2313,7 +2313,7 @@ class Game {
     const s = this.s;
     const dur = secs * this.speed;
     if (this.stats.booming) {
-      // Already in a Soul Boom — gently extend remaining time (cap 22s) instead of restarting a back-to-back boom!
+      // Already in a Soul Boom: gently extend remaining time (cap 22s) instead of restarting a back-to-back boom!
       const maxUntil = s.ageSeconds + 22 * this.speed;
       s.boomUntil = Math.min(maxUntil, Math.max(s.boomUntil + 4 * this.speed, s.ageSeconds + dur));
       return;
@@ -2650,7 +2650,7 @@ class Game {
     this.apply({ heat: -12, cashSeconds: -45 });
     native.success();
     sound.buy();
-    return pick(['"No further questions."', 'You buy lunch. It helps.', '"Off the record—"', 'She writes something down.']);
+    return pick(['"No further questions."', 'You buy lunch. It helps.', '"Off the record..."', 'She writes something down.']);
   }
 
   /** The plate passes. Catch it or it leaves half-full. */
@@ -2886,7 +2886,7 @@ class Game {
     const note = [summary, extra].filter(Boolean).join(' · ');
     msg.resolved = opt.result + (note ? ` (${note})` : '');
     s.inboxAnswered++;
-    this.post(`${msg.from} — ${msg.resolved}`, 'letter', msg.from, false);
+    this.post(`${msg.from}: ${msg.resolved}`, 'letter', msg.from, false);
   }
 
   private goalSnapshot(): GoalSnapshot {

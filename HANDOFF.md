@@ -421,7 +421,8 @@ Smaller polish follow-ups:
 ## Voice guide for new writing
 
 Short sentences. Deadpan. Specific nouns (a beagle, a popcorn machine, four guys
-named Josh). Every item has a public *blurb* and a *truth* line; the gap is the
+named Josh). **Never use em dashes in game copy, UI labels, or store listings**
+(use periods, commas, colons, parentheses, or middle dots `·` instead). Every item has a public *blurb* and a *truth* line; the gap is the
 joke. The good options are never preachy — they're quiet and usually cost
 money. The bad options are tempting and funny, and the consequence lands a beat
 later. Mrs. Alvarez, Ruth, the Joshes, Dale, Dwayne, Brother Sky, and the man in

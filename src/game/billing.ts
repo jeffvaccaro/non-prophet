@@ -149,7 +149,7 @@ export async function restorePurchases(pastorName: string): Promise<{ ok: boolea
     }
     return {
       ok: true,
-      msg: restored > 0 ? `✓ Restored ${restored} Blessing${restored === 1 ? '' : 's'}!` : '✓ Store checked — all owned Blessings are already active.',
+      msg: restored > 0 ? `✓ Restored ${restored} Blessing${restored === 1 ? '' : 's'}!` : '✓ Store checked: all owned Blessings are already active.',
     };
   }
 

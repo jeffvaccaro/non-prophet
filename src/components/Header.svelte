@@ -15,16 +15,16 @@
 
   const STAT_HELP: Record<StatHelpKey, { title: string; body: string; tone?: 'warn' }> = {
     faith: {
-      title: '✨ Faith — Room Devotion',
-      body: 'Boosts souls & keeps the crowd seated. Drop below 30% and souls start backsliding — preach or hit sermons to refill.',
+      title: '✨ Faith: Room Devotion',
+      body: 'Boosts souls & keeps the crowd seated. Drop below 30% and souls start backsliding. Preach or hit sermons to refill.',
     },
     heat: {
-      title: '🚨 Heat — Scandal Risk (Keep Low!)',
+      title: '🚨 Heat: Scandal Risk (Keep Low!)',
       body: 'Rises from flashy spending & greedy sermons. Hit 100% and a scandal hits! Cool it with Spend → Community or tapping PRESS on stage.',
       tone: 'warn',
     },
     oratory: {
-      title: '🎤 Charisma — Stage Command',
+      title: '🎤 Charisma: Stage Command',
       body: 'Improves Weekly Message odds & unlocks bigger venues. Preach personally or buy Staff → Training so it doesn’t rust.',
     },
     lost: {
@@ -114,7 +114,7 @@
   async function copyBackup() {
     const code = game.exportSaveCode();
     const ok = await copyText(code);
-    backupMsg = ok ? '✓ Backup copied to clipboard!' : '⚠️ Clipboard blocked — try again.';
+    backupMsg = ok ? '✓ Backup copied to clipboard!' : '⚠️ Clipboard blocked. Try again.';
     setTimeout(() => (backupMsg = ''), 2500);
   }
 
@@ -429,7 +429,7 @@
       <div class="stat-pop warn coach-pop" role="status">
         <div>
           <div class="cp-badge">🚨 NEW STAT · TOUR 3/7</div>
-          <b>👆 Watch 🚨 Heat — That's Scandal Risk!</b>
+          <b>👆 Watch 🚨 Heat: That's Scandal Risk!</b>
           <span>Keep it under <b>100%</b> or a scandal hits! Cool it with <b>Spend → Ministry</b> or tapping <b>PRESS</b> on stage.</span>
         </div>
         <div class="cp-acts">

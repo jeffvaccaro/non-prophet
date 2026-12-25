@@ -60,10 +60,10 @@
     <div class="b-kicker">
       Blessings Store · {mode === 'native' ? '📱 App Store / Google Play' : mode === 'stripe' ? '💳 Live Checkout' : '✨ Free Preview Mode'}
     </div>
-    <div class="b-title">Earthly Perks &amp; Cosmetics — Fair Leaderboards</div>
+    <div class="b-title">Earthly Perks &amp; Cosmetics · Fair Leaderboards</div>
     <p class="b-note">
       Every Blessing unlocks a <b>permanent quality-of-life perk</b> that stays active across all lives even if you
-      wear a different look — without ever selling raw Grace, cash, or souls.{#if mode === 'preview'} Free to unlock &amp; test in web preview!{/if}
+      wear a different look, without ever selling raw Grace, cash, or souls.{#if mode === 'preview'} Free to unlock &amp; test in web preview!{/if}
     </p>
   </div>
 
@@ -78,7 +78,7 @@
         <div class="bundle-kicker">🏆 Best Value · Save 70%</div>
         <div class="bundle-title">All-Access Mega-Steward Bundle</div>
         <div class="bundle-desc">
-          Unlocks <b>every Halo, Pitchfork, Theme, 1×/2× Speed toggle, 12h/80% Offline cap, Devil Mode instant unlock</b>, and your official Stewardship Certificate — forever.
+          Unlocks <b>every Halo, Pitchfork, Theme, 1×/2× Speed toggle, 12h/80% Offline cap, Devil Mode instant unlock</b>, and your official Stewardship Certificate, forever.
         </div>
       </div>
       {#if cosmetics.ownsAllPaid}
@@ -95,7 +95,7 @@
     </div>
   {:else}
     <div class="b-status">
-      ✨ Free Edition — all core styles are unlocked! Optional supporter perks will open once App Store / Google Play billing is enabled.
+      ✨ Free Edition: all core styles are unlocked! Optional supporter perks will open once App Store / Google Play billing is enabled.
     </div>
   {/if}
 
@@ -103,7 +103,7 @@
     <div class="certificate">
       <div class="cert-head">✉️ Official Stewardship Thank-You Note</div>
       <p>{cosmetics.s.thankYouNote}</p>
-      <div class="cert-sig">— The Non-Prophet Stewardship Committee (not tax-deductible)</div>
+      <div class="cert-sig">- The Non-Prophet Stewardship Committee (not tax-deductible)</div>
     </div>
   {/if}
 

@@ -81,21 +81,21 @@
     if (s.bankruptSecs >= 1) {
       return {
         title: `🚨 FORECLOSURE IN ${Math.ceil(Math.max(0, FORECLOSURE_SECONDS - s.bankruptSecs))}s`,
-        note: 'Cash is $0 and upkeep exceeds income — preach or cut expenses!',
+        note: 'Cash is $0 and upkeep exceeds income. Preach or cut expenses!',
         pct: Math.min(100, (s.bankruptSecs / FORECLOSURE_SECONDS) * 100),
       };
     }
     if (s.takeoverSecs >= 1) {
       return {
         title: `🔱 HOSTILE TAKEOVER IN ${Math.ceil(Math.max(0, TAKEOVER_SECONDS - s.takeoverSecs))}s`,
-        note: 'Temptation at 100% — tap the Adversary in the scene to Rebuke him!',
+        note: 'Temptation at 100%! Tap the Adversary in the scene to Rebuke him!',
         pct: Math.min(100, (s.takeoverSecs / TAKEOVER_SECONDS) * 100),
       };
     }
     if (s.emptySecs >= 1) {
       return {
         title: `🚪 LOCKS CHANGING IN ${Math.ceil(Math.max(0, EMPTY_ROOM_SECONDS - s.emptySecs))}s`,
-        note: 'Faith is 0% and the pews are empty — preach to bring people back!',
+        note: 'Faith is 0% and the pews are empty. Preach to bring people back!',
         pct: Math.min(100, (s.emptySecs / EMPTY_ROOM_SECONDS) * 100),
       };
     }
@@ -146,7 +146,7 @@
         {/if}
       {:else if tel}
         📺 PLEDGE!
-        <small>{tel.taps}/{tel.goal} — TAP FAST!</small>
+        <small>{tel.taps}/{tel.goal} · TAP FAST!</small>
       {:else}
         Preach
         <small>{st.booming ? 'TAP! TAP! TAP!' : hypeMult > 1 ? `FERVOR ×${hypeMult}!` : 'tap the pulpit'}</small>
@@ -164,7 +164,7 @@
   {#if st.booming}
     <div class="boom-banner compact">
       <div class="boom-top">
-        <b>⚡ SOUL BOOM — ×{BOOM_MULT}</b>
+        <b>⚡ SOUL BOOM · ×{BOOM_MULT}</b>
         <span class="boom-time">🔥 {s.boomTaps} · {(st.boomLeft / game.speed).toFixed(1)}s</span>
       </div>
       <div class="boom-track"><div style:width="{Math.min(100, (st.boomLeft / (game.boomDuration * game.speed)) * 100)}%"></div></div>
@@ -172,7 +172,7 @@
   {:else if tel}
     <div class="telethon-banner">
       <div class="boom-top">
-        <b>📺 LIVE TELETHON — PLEDGE MATCH!</b>
+        <b>📺 LIVE TELETHON · PLEDGE MATCH!</b>
         <span class="tel-cnt">{tel.taps} / {tel.goal} · {(st.telethonLeft / game.speed).toFixed(1)}s</span>
       </div>
       <span>Hit {tel.goal} preaches for Massive Cash · −18 Heat · 12s Soul Boom!</span>
@@ -182,19 +182,19 @@
   {:else if pev}
     <div class="trap-banner {pev.kind}" class:live={onAirLive}>
       <b>
-        {#if pev.kind === 'hotmic'}🔴 HOT MIC — DON'T TALK!
+        {#if pev.kind === 'hotmic'}🔴 HOT MIC! DON'T TALK!
         {:else if pev.kind === 'silence'}🕊️ MOMENT OF SILENCE
-        {:else if pev.kind === 'feedback'}🎸 MIC FEEDBACK — TAP ONCE!
-        {:else if pev.kind === 'ovation'}🔥 STANDING OVATION — TAP ×3!
+        {:else if pev.kind === 'feedback'}🎸 MIC FEEDBACK! TAP ONCE!
+        {:else if pev.kind === 'ovation'}🔥 STANDING OVATION! TAP ×3!
         {:else if onAirLive}🟢 ON AIR! SMASH PREACH ×4!
-        {:else}🔴 LIVE CUE — HOLD FOR GREEN…{/if}
+        {:else}🔴 LIVE CUE: HOLD FOR GREEN…{/if}
       </b>
       <span>{pev.text}</span>
       <div class="boom-track"><div style:width="{Math.min(100, (st.pulpitEventLeft / (pev.duration * game.speed)) * 100)}%"></div></div>
     </div>
   {:else if game.sermonReady}
     <button type="button" class="sermon-ready" onclick={() => game.deliverSermon()}>
-      📣 Weekly Message Ready — Deliver Sermon!
+      📣 Weekly Message Ready · Deliver Sermon!
     </button>
   {:else}
     <div class="hint">

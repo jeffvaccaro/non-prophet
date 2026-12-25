@@ -40,7 +40,7 @@ export async function shareOrCopy(text: string, title = 'Non-Prophet'): Promise<
       await nav.share({ title, text });
       return 'shared';
     } catch {
-      // User cancelled or share unsupported — fall back to clipboard
+      // User cancelled or share unsupported; fall back to clipboard
     }
   }
   return (await copyText(text)) ? 'copied' : 'failed';

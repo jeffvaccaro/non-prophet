@@ -93,7 +93,7 @@
       game.grantTourBonus(
         500,
         10,
-        '🎓 Guided Tour complete! +$500 & +10% Faith — tap ? anytime for the Field Guide or tap Faith/Heat/Charisma!'
+        '🎓 Guided Tour complete! +$500 & +10% Faith. Tap ? anytime for the Field Guide or tap Faith/Heat/Charisma!'
       );
     }
   }

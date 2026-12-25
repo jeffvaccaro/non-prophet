@@ -122,7 +122,7 @@
         {#if remote}
           {scope === 'group' && roomCode ? `👥 Private Group · ${roomCode}` : '🌐 Global Live Board'}
         {:else if isRemoteLeaderboardConfigured}
-          ⚠️ Offline — showing local &amp; seeded board
+          ⚠️ Offline: showing local &amp; seeded board
         {:else}
           🏛️ Local &amp; Seeded Board · Finish a run to rank
         {/if}

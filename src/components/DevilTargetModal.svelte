@@ -74,7 +74,7 @@
       <h2>Choose Your Mark.</h2>
       <p class="intro">
         Put on the very good suit and lean on their fence. You have a <b>2:00 timed heist</b> to push their
-        <b>Temptation</b> or <b>Heat</b> to 100% — or claim <b>25%+</b> of their souls to <b>🔱 Haunt their church on the Leaderboard for 24h!</b>
+        <b>Temptation</b> or <b>Heat</b> to 100%, or claim <b>25%+</b> of their souls to <b>🔱 Haunt their church on the Leaderboard for 24h!</b>
         <i>(Your main Pastor save stays paused and untouched.)</i>
       </p>
 

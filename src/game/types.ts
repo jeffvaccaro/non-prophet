@@ -150,7 +150,7 @@ export interface Sermon {
 export interface SundayOccasion {
   id: string;
   title: string;
-  /** Short hint shown on the Sunday header — flavor + mechanical stakes without raw %s. */
+  /** Short hint shown on the Sunday header: flavor + mechanical stakes without raw %s. */
   note: string;
   /** Preferred tone gets a mood lift; awkward tone takes a mood hit. */
   favors?: Tone[];
@@ -192,7 +192,7 @@ export interface Perk {
   blurb: string;
   truth: string;
   cost: number;
-  /** good / evil / neutral — the shop is sorted so the sins sit at the bottom, where you have to scroll to them. */
+  /** good / evil / neutral: the shop is sorted so the sins sit at the bottom, where you have to scroll to them. */
   side: 'good' | 'evil' | 'neutral';
 }
 

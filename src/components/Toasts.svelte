@@ -89,7 +89,7 @@
     if (/MIRACLE!/.test(t)) {
       const body = t.replace(/^[\d,]+ SOULS!\s*/, '').replace(/MIRACLE!\s*/, '').replace(/\s*Every preach counts.*$/, '');
       const ms = t.match(/^([\d,]+) SOULS!/);
-      return { kind: 'gold', icon: '✨', title: ms ? `${ms[1]} souls — a miracle` : 'Soul Boom — a miracle', body, ms: 6000 };
+      return { kind: 'gold', icon: '✨', title: ms ? `${ms[1]} souls · a miracle` : 'Soul Boom · a miracle', body, ms: 6000 };
     }
     if (SPLIT_ICONS.has(icon)) {
       const m = t.match(/^([^.!?]+[.!?])\s*(.*)$/);
@@ -152,7 +152,7 @@
       class="toast {t.kind}"
       class:actionable={Boolean(t.action)}
       onclick={() => tapToast(t)}
-      aria-label={t.action ? `${t.title} — jump to ${t.action}` : 'Dismiss'}
+      aria-label={t.action ? `${t.title}: jump to ${t.action}` : 'Dismiss'}
     >
       <span class="icon">{t.icon}</span>
       <span class="text">

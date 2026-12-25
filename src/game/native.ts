@@ -79,15 +79,15 @@ export const native = {
       const perm = await LocalNotifications.checkPermissions();
       if (perm.display !== 'granted') return;
       await LocalNotifications.cancel({ notifications: [{ id: OFFLINE_NOTIF_ID }] }).catch(() => {});
-      // Only ping when the offline vault is 100% FULL (8h default, 12h with Prism Halo) — never nag early!
+      // Only ping when the offline vault is 100% FULL (8h default, 12h with Prism Halo), never nag early!
       const delayHours = Math.max(4, Math.round(capHours));
       const at = new Date(Date.now() + delayHours * 3600 * 1000);
       await LocalNotifications.schedule({
         notifications: [
           {
             id: OFFLINE_NOTIF_ID,
-            title: `${churchName || 'Your Sanctuary'} — Vault is 100% full!`,
-            body: `Your ${delayHours}h offline collection is maxed out — tap to collect (or Press Your Luck for 2×) + grab your free Welcome-Back Soul Boom!`,
+            title: `${churchName || 'Your Sanctuary'}: Vault is 100% full!`,
+            body: `Your ${delayHours}h offline collection is maxed out! Tap to collect (or Press Your Luck for 2×) + grab your free Welcome-Back Soul Boom!`,
             schedule: { at },
           },
         ],

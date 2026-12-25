@@ -211,13 +211,13 @@
       return `Funded ${ministries} community programs (${Math.floor(s.lives).toLocaleString()} lives changed) on ${money(game.netWorth)} personal net worth.`;
     }
     if (s.bestBoomTaps >= 120) {
-      return `Strummed ${s.bestBoomTaps} clicks in a single Soul Boom — wrists still smoking.`;
+      return `Strummed ${s.bestBoomTaps} clicks in a single Soul Boom, wrists still smoking.`;
     }
     if (s.scandals >= 2) {
       return `Survived ${s.scandals} front-page scandals while the fog machine never stopped running.`;
     }
     if (s.cut === 0 && s.lifetimeCash >= 50_000) {
-      return `Raised ${money(s.lifetimeCash)} and took a 0% personal cut — your accountant still has questions.`;
+      return `Raised ${money(s.lifetimeCash)} and took a 0% personal cut. Your accountant still has questions.`;
     }
     return `Preached ${s.taps.toLocaleString()} times across ${Math.floor(game.stats.year)} years starting from 12 folding chairs.`;
   });
@@ -307,7 +307,7 @@
         <div class="kicker">Non-Prophet</div>
         <h2>You have a calling.</h2>
         <p class="welcome-sub">
-          Start with 12 folding chairs in a strip mall. Build a megachurch — without getting busted.
+          Start with 12 folding chairs in a strip mall. Build a megachurch without getting busted.
         </p>
         <div class="welcome-strip" aria-label="Core game loop">
           <div><span>🎤</span><b>Tap &amp; Build</b><small>Grow crowd &amp; cash</small></div>
@@ -360,7 +360,7 @@
           {#each Array(24) as _, i}<span style:animation-delay="{(i * 0.17) % 1.4}s"></span>{/each}
         </div>
         {#if !tutorial.d.skipped && !tutorial.d.doneSermonTip}
-          <div class="tut-tip">💡 Match the <b>Crowd Vibe</b> above for better odds — then cash out safe or risk an Encore!</div>
+          <div class="tut-tip">💡 Match the <b>Crowd Vibe</b> above for better odds, then cash out safe or risk an Encore!</div>
         {/if}
         <p class="tell">{m.tell}</p>
         <div class="choices sermons">
@@ -393,7 +393,7 @@
             <div class="rev-meta">
               <div class="kicker">
                 {#if rolling && m.miracleBonusPhase === 'spinning'}
-                  <span class="k-gold">★</span> FREE MIRACLE BONUS SPIN — ZERO WHAMMIES!
+                  <span class="k-gold">★</span> FREE MIRACLE BONUS SPIN · ZERO WHAMMIES!
                 {:else if rolling}
                   <span class="k-live">●</span> NO WHAMMIES… NO WHAMMIES…
                 {:else if m.whammyBusted}
@@ -531,7 +531,7 @@
                 <div class="bonus-launch">
                   <div class="bl-copy">
                     <b>🌟 FREE MIRACLE BONUS WHEEL UNLOCKED!</b>
-                    <span>Zero Whammies — guaranteed prize: 2× Pot, 16s Boom, +3% Charisma, Redemption Wave, or +Crowd!</span>
+                    <span>Zero Whammies! Guaranteed prize: 2× Pot, 16s Boom, +3% Charisma, Redemption Wave, or +Crowd!</span>
                   </div>
                 </div>
                 <div class="actions pyl-actions">
@@ -611,9 +611,9 @@
           </p>
           <p class="strike-warn">
             {#if game.s.forcedCollapses + 1 >= MAX_FORCED_STRIKES - 1}
-              ⚠️ <b>Strike {game.s.forcedCollapses + 1} of {MAX_FORCED_STRIKES} — Final warning.</b> Hit Heat 100 one more time and federal indictment ends your ministry.
+              ⚠️ <b>Strike {game.s.forcedCollapses + 1} of {MAX_FORCED_STRIKES}: Final warning.</b> Hit Heat 100 one more time and federal indictment ends your ministry.
             {:else}
-              ⚠️ <b>Strike {game.s.forcedCollapses + 1} of {MAX_FORCED_STRIKES}.</b> The public buys the tearful apology this time — at {MAX_FORCED_STRIKES} collapses, the feds won't wait for a rebrand.
+              ⚠️ <b>Strike {game.s.forcedCollapses + 1} of {MAX_FORCED_STRIKES}.</b> The public buys the tearful apology this time. At {MAX_FORCED_STRIKES} collapses, the feds won't wait for a rebrand.
             {/if}
           </p>
         {:else}
@@ -740,7 +740,7 @@
           </button>
           <button onclick={() => game.chooseFarewell('broadcast')}>
             <b>📺 One Last Global Stadium Broadcast</b>
-            <span>Rent every satellite uplink for a 3-hour farewell crusade — pyro, confetti, and one massive final plate.</span>
+            <span>Rent every satellite uplink for a 3-hour farewell crusade: pyro, confetti, and one massive final plate.</span>
           </button>
           <button class="belize" onclick={() => game.chooseFarewell('belize')}>
             <b>✈️ Liquidate &amp; Catch a Charter to Belize</b>
@@ -768,13 +768,13 @@
         {#if billingMode === 'preview'}
           <p>
             In the full store, we ask once here to <b>plant a seed of $0.99</b>. In this web preview, it's
-            <b>$0.00 today</b> — unlocking the <b>Megachurch Neon Halo</b> (20% slower Doves/Drones + bigger hitbox),
+            <b>$0.00 today</b>, unlocking the <b>Megachurch Neon Halo</b> (20% slower Doves/Drones + bigger hitbox),
             the <b>1× / 2× Speed toggle</b>, and your official Stewardship Thank-You Note.
           </p>
         {:else}
           <p>
             If you're enjoying the ride, you can plant a one-time <b>$0.99 seed</b> for the
-            <b>Megachurch Neon Halo</b> (20% slower Doves/Drones + bigger hitbox) — or explore the Blessings Store any time.
+            <b>Megachurch Neon Halo</b> (20% slower Doves/Drones + bigger hitbox), or explore the Blessings Store any time.
           </p>
         {/if}
         <div class="actions">
@@ -891,7 +891,7 @@
                     <b>{teaser.unlocked} / {teaser.total} Endings Unlocked</b>
                   </div>
                   <div class="tt-hint">
-                    Next ending to chase — <b>{teaser.title}</b>: <i>{teaser.hint}</i>
+                    Next ending to chase: <b>{teaser.title}</b>: <i>{teaser.hint}</i>
                   </div>
                 </div>
               {/if}

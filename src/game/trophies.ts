@@ -169,6 +169,6 @@ export const TROPHY_META: Record<EndingId, TrophyMeta> = {
     verdict: 'ADMITTED · GATES SWUNG WIDE OPEN',
     verdictTone: 'admitted',
     teaser: 'Flip the devil’s franchise',
-    clue: 'Sign up for The Other Side — then secretly run an honest, charitable ministry.',
+    clue: 'Sign up for The Other Side, then secretly run an honest, charitable ministry.',
   },
 };

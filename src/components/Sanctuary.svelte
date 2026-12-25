@@ -70,7 +70,7 @@
   const panic = $derived(s.heat >= 85);
   const devil = $derived(game.spotlightUnlocked && s.temptation >= 10 ? 0.8 + (s.temptation / 100) * 0.55 : 0);
 
-  // ---- Dynamic growing seating rows (3 perspective rows × 4 seats left & right of center aisle — 1:1 aligned to painted 4-seat rows!)
+  // ---- Dynamic growing seating rows (3 perspective rows × 4 seats left & right of center aisle, 1:1 aligned to painted 4-seat rows!)
   const seatRows = [
     { y: 157, scale: 0.8, lx: 40, lw: 96, rx: 224, rw: 96, slots: 4 },
     { y: 175, scale: 0.96, lx: 18, lw: 112, rx: 230, rw: 112, slots: 4 },
@@ -562,7 +562,7 @@
   const stageTip = $derived.by(() => {
     if (s.modal || s.ended || tutorial.d.skipped) return null;
     if (st.booming && tutorial.shouldShowTip('boom')) {
-      return { text: '⚡ STRUM PREACH FAST — 5× Souls while the Boom lasts!', tone: 'gold' as const };
+      return { text: '⚡ STRUM PREACH FAST! 5× Souls while the Boom lasts!', tone: 'gold' as const };
     }
     if (flyer && tutorial.shouldShowTip('swooper')) {
       return { text: '👆 Tap the flying prize for bonus cash, souls, or −🚨 Heat!', tone: 'gold' as const };
@@ -1025,7 +1025,7 @@
   {:else if tel}
     <div class="stage-hud tel-hud" aria-live="polite">
       <div class="sh-top">
-        <b>📺 LIVE TELETHON — PLEDGE MATCH!</b>
+        <b>📺 LIVE TELETHON · PLEDGE MATCH!</b>
         <span class="sh-time">{tel.taps}/{tel.goal} · {(st.telethonLeft / game.speed).toFixed(1)}s</span>
       </div>
       <div class="sh-bar tel"><div style:width="{Math.min(100, (tel.taps / Math.max(1, tel.goal)) * 100)}%"></div></div>

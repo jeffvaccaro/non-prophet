@@ -5,31 +5,31 @@ export const CHAPTERS: ChapterInfo[] = [
     num: 1,
     title: 'The Storefront',
     nextHint: 'Reach 16 members or set out 2 Folding Chairs to unlock Outreach & Gatherings.',
-    toast: '📖 Chapter I: The Storefront — Twelve folding chairs and a big dream.',
+    toast: '📖 Chapter I: The Storefront: Twelve folding chairs and a big dream.',
   },
   {
     num: 2,
     title: 'Word Gets Out',
     nextHint: 'Reach 28 members (or 4 Folding Chairs) to unlock Charisma, Staff & your Inbox.',
-    toast: '📖 Chapter II: Word Gets Out — Outreach, Heat, and Weekly Gatherings unlocked!',
+    toast: '📖 Chapter II: Word Gets Out: Outreach, Heat, and Weekly Gatherings unlocked!',
   },
   {
     num: 3,
     title: 'Finding Your Voice',
     nextHint: 'Reach 40 members or upgrade to a Chapel to unlock Spend, Board, Blessings & Swoopers.',
-    toast: '📖 Chapter III: Finding Your Voice — Charisma, Staff & Training, and your Inbox unlocked!',
+    toast: '📖 Chapter III: Finding Your Voice: Charisma, Staff & Training, and your Inbox unlocked!',
   },
   {
     num: 4,
     title: 'A Real Sanctuary',
     nextHint: 'Reach 120 members or Tier 2 Venue to step into The Spotlight.',
-    toast: '📖 Chapter IV: A Real Sanctuary — Spend (Community & Lifestyle), Profile/Board/Blessings, and Sky Swoopers unlocked!',
+    toast: '📖 Chapter IV: A Real Sanctuary: Spend (Community & Lifestyle), Profile/Board/Blessings, and Sky Swoopers unlocked!',
   },
   {
     num: 5,
     title: 'The Spotlight',
-    nextHint: 'Every system unlocked. Build your spiritual empire — or lose your soul trying.',
-    toast: '📖 Chapter V: The Spotlight — A man in a very good suit just leaned on the fence. Pulpit Traps & Passing Events unlocked!',
+    nextHint: 'Every system unlocked. Build your spiritual empire, or lose your soul trying.',
+    toast: '📖 Chapter V: The Spotlight: A man in a very good suit just leaned on the fence. Pulpit Traps & Passing Events unlocked!',
   },
 ];
 
@@ -183,7 +183,7 @@ export const ITEMS: Item[] = [
     unlock: { souls: 50000 },
     name: 'Book Deal',
     icon: '📖',
-    blurb: '"Your Best Life, Eventually" — now in paperback.',
+    blurb: '"Your Best Life, Eventually", now in paperback.',
     truth: 'Ghostwritten. Bulk-purchased by the church to hit the bestseller list.',
     baseCost: 12000,
     growth: 1.25,
@@ -295,7 +295,7 @@ export const ITEMS: Item[] = [
     unlock: { congregation: 80 },
     name: 'Airport Hotel Seminar',
     icon: '🏨',
-    blurb: '"Communicate with Power!" — two-day intensive.',
+    blurb: '"Communicate with Power!" Two-day intensive.',
     truth: 'Continental breakfast, a lanyard, and a man named Chad who teaches you to point with your thumb.',
     baseCost: 1200,
     growth: 1.65,
@@ -715,11 +715,11 @@ export const SERMONS: Sermon[] = [
   { id: 'comfort', tone: 'sincere', title: 'Sit With Them', text: 'The Quiet Hour', line: '"I don\'t have a verse for this one. I\'m just going to sit here with you for a while."', delta: { faith: 8, ledger: 5, loyaltyYears: 1 } },
   { id: 'doubt', tone: 'sincere', title: 'Honest Doubt', text: 'Unscripted', line: '"I don\'t know. I\'ve never known. I think maybe that\'s the point."', delta: { faith: -10, ledger: 8, loyaltyYears: 2 } },
   { id: 'forgive', tone: 'sincere', title: 'Seventy Times Seven', text: 'The Forgiveness Rule', line: '"Somebody here needs to make a phone call this week. You know who you are. So does the person you need to call."', delta: { faith: 10, heat: -4, ledger: 6 } },
-  { id: 'widowsmite', tone: 'sincere', title: "The Widow's Mite", text: 'Enough Is Enough', line: '"If you gave until it hurt this month — stop. That\'s not what this is. Keep your rent."', delta: { wallet: 0.1, cashSeconds: -20, faith: 10, ledger: 8, lives: 3 } },
+  { id: 'widowsmite', tone: 'sincere', title: "The Widow's Mite", text: 'Enough Is Enough', line: '"If you gave until it hurt this month, stop. That\'s not what this is. Keep your rent."', delta: { wallet: 0.1, cashSeconds: -20, faith: 10, ledger: 8, lives: 3 } },
   { id: 'sabbath', tone: 'sincere', title: 'Rest', text: 'Day of Rest', line: '"Go home. Take a nap. That\'s the sermon. That\'s the whole sermon."', delta: { faith: 6, congregation: 3, ledger: 3 } },
   { id: 'camel', tone: 'sincere', title: 'The Camel and the Needle', text: 'The Hard Truth', line: 'You preach it straight. The donors in the front row shift in their seats. You do not look away from them.', delta: { faith: 8, cashSeconds: -30, heat: -6, ledger: 12 } },
   { id: 'samaritan', tone: 'sincere', title: 'Who Is My Neighbor?', text: 'Across the Street', line: 'You name the shelter across town. You name the people sleeping under the overpass. Nobody claps. Everyone listens.', delta: { faith: 10, cashSeconds: -15, ledger: 10, lives: 4 } },
-  { id: 'prodigal', tone: 'sincere', title: 'The Porch Light', text: 'Open Door Policy', line: '"Whatever you did, whoever told you not to come back — they were wrong. There is a chair for you."', delta: { faith: 12, congregation: 6, ledger: 8, lives: 2 } },
+  { id: 'prodigal', tone: 'sincere', title: 'The Porch Light', text: 'Open Door Policy', line: '"Whatever you did, whoever told you not to come back, they were wrong. There is a chair for you."', delta: { faith: 12, congregation: 6, ledger: 8, lives: 2 } },
   { id: 'moneychangers', tone: 'sincere', title: 'The Tables in the Courtyard', text: 'Housekeeping', line: 'You talk about what happens when a house of prayer turns into a business. The bookstore closes early.', delta: { faith: 9, cashSeconds: -25, heat: -8, ledger: 14 } },
   { id: 'jobsfriends', tone: 'sincere', title: 'Bad Advice for Good People', text: 'No Easy Answers', line: '"Sometimes things fall apart and it isn\'t a lesson. Stop telling grieving people it\'s part of a plan."', delta: { faith: 7, ledger: 9, loyaltyYears: 2, lives: 3 } },
   { id: 'salt', tone: 'sincere', title: 'Small Things', text: 'Quiet Work', line: '"Nobody is going to write a book about driving your neighbor to chemo. Do it anyway."', delta: { faith: 10, ledger: 8, lives: 5 } },
@@ -727,7 +727,7 @@ export const SERMONS: Sermon[] = [
   // ---- wildcards ----
   { id: 'rambling', tone: 'wild', title: 'The One About the Boat', text: 'Off the Notes', line: 'You lose the thread around minute twelve. You find a different thread. It\'s about your father. Nobody is sure how it ended, but three people are crying.', delta: { faith: 5, souls: 100, congregation: 2 } },
   { id: 'guestpreach', tone: 'wild', title: 'Hand It Off', text: 'Passing the Mic', line: 'You give the pulpit to a volunteer. She\'s nervous. She\'s better than you. People notice both.', delta: { faith: 12, ledger: 4, congregation: 4 } },
-  { id: 'politics', tone: 'wild', title: 'The Election Sermon', text: 'Tax-Exempt Tightrope', line: '"I\'m not allowed to tell you who to vote for. But I can tell you who God would vote for. It rhymes with—"', delta: { faith: 15, cashSeconds: 60, heat: 15, congregationPct: -0.04, ledger: -8 } },
+  { id: 'politics', tone: 'wild', title: 'The Election Sermon', text: 'Tax-Exempt Tightrope', line: '"I\'m not allowed to tell you who to vote for. But I can tell you who God would vote for. It rhymes with..."', delta: { faith: 15, cashSeconds: 60, heat: 15, congregationPct: -0.04, ledger: -8 } },
   { id: 'qa', tone: 'wild', title: 'Open Mic Q&A', text: 'Unfiltered', line: 'You put a microphone in the aisle. Question one is about grace. Question two is about dinosaurs. Question three is forty minutes long.', delta: { faith: 8, congregation: 5, souls: 200, ledger: 3 } },
   { id: 'figtree', tone: 'wild', title: 'The Fig Tree Incident', text: 'Deep Tangent', line: 'You spend thirty minutes defending a tree that wasn\'t even in season. Half the room thinks it\'s profound. The other half thinks you\'re tired.', delta: { faith: 6, souls: 180, ledger: 2 } },
   { id: 'parkingsermon', tone: 'wild', title: 'The Merger Lane', text: 'Civic Duty', line: 'You gently address the Sunday-morning traffic jam on Oak Street. Four deacons visibly repent.', delta: { faith: 10, congregation: 4, heat: -3, ledger: 4 }, requires: { owned: 'parking' } },
@@ -735,8 +735,8 @@ export const SERMONS: Sermon[] = [
   { id: 'powerout', tone: 'wild', title: 'No Mic, No Slides', text: 'Unplugged', line: 'The breaker trips before the first hymn. You step down from the stage and just talk. Nobody checks the time once.', delta: { faith: 14, ledger: 8, loyaltyYears: 1, congregation: 4 } },
   { id: 'wrestling', tone: 'wild', title: 'Body-Slamming Doubt', text: 'Live Demonstration', line: 'A semi-pro wrestler in gold spandex suplexes a volunteer dressed as "LUKEWARM FAITH" onto a gym mat beside the lectern. Nobody knows what to do with their hands.', delta: { faith: 14, souls: 850, congregation: 10, heat: 5, ledger: -2 } },
   { id: 'rapvideo', tone: 'wild', title: 'The Music Video Premiere', text: 'Viral Outreach', line: 'You debut a four-minute hip-hop video shot in the parking lot with a rented Lamborghini. The choir does the hook. Your youth pastor produced the beat.', delta: { faith: 11, souls: 1200, cashSeconds: 40, heat: 9, ledger: -5 }, requires: { owned: 'youthpastor' } },
-  { id: 'tribute', tone: 'wild', title: 'Just a Tribute', text: 'Couldn\'t Remember the Greatest Sermon in the World', line: 'You toss the binder aside, grab an acoustic guitar, and preach the first thing that comes to your head. Honestly, it didn\'t even sound like the greatest sermon in the world — this is just a tribute.', delta: { faith: 16, souls: 1600, congregation: 14, cashSeconds: 65, ledger: 6 } },
-  { id: 'patientzero', tone: 'grift', title: 'Patient Zero', text: 'Devil on Your Shoulder, Right Under Your Halo', line: 'The stage spotlight hits your golden halo at the exact right angle—nobody in row one sees the devil perched comfortably on your shoulder underneath it, signing off on the love-gift invoice.', delta: { faith: 10, souls: 1400, cashSeconds: 110, temptation: 8, heat: 6, ledger: -10 }, requires: { temptationMin: 18 } },
+  { id: 'tribute', tone: 'wild', title: 'Just a Tribute', text: 'Couldn\'t Remember the Greatest Sermon in the World', line: 'You toss the binder aside, grab an acoustic guitar, and preach the first thing that comes to your head. Honestly, it didn\'t even sound like the greatest sermon in the world. This is just a tribute.', delta: { faith: 16, souls: 1600, congregation: 14, cashSeconds: 65, ledger: 6 } },
+  { id: 'patientzero', tone: 'grift', title: 'Patient Zero', text: 'Devil on Your Shoulder, Right Under Your Halo', line: 'The stage spotlight hits your golden halo at the exact right angle, so nobody in row one sees the devil perched comfortably on your shoulder underneath it, signing off on the love-gift invoice.', delta: { faith: 10, souls: 1400, cashSeconds: 110, temptation: 8, heat: 6, ledger: -10 }, requires: { temptationMin: 18 } },
 ];
 
 export const SUNDAY_OCCASIONS: SundayOccasion[] = [
@@ -1096,7 +1096,7 @@ export const DILEMMAS: Dilemma[] = [
         delta: { congregation: 25, faith: 10, ledger: 25, lives: 8 },
       },
       {
-        label: 'Let her "share a testimony" — not a sermon, officially',
+        label: 'Let her "share a testimony", not a sermon, officially',
         result: 'She shares a testimony. It has three points and an altar call. Everyone knows. Nobody says it.',
         delta: { congregation: 5, ledger: 5 },
       },
@@ -1470,7 +1470,7 @@ export const DILEMMAS: Dilemma[] = [
     id: 'museum',
     minYear: 42,
     title: 'The Heritage Wing',
-    text: 'Your senior staff proposes turning the original twelve folding chairs from Year 1 into a velvet-roped Heritage Wing — complete with an audio tour, a gift shop, and commemorative miniature chairs.',
+    text: 'Your senior staff proposes turning the original twelve folding chairs from Year 1 into a velvet-roped Heritage Wing, complete with an audio tour, a gift shop, and commemorative miniature chairs.',
     options: [
       {
         label: 'Build the wing (and the gift shop)',
@@ -1509,7 +1509,7 @@ export const DILEMMAS: Dilemma[] = [
     text: 'A candid high-res photo from Sunday\'s broadcast just hit 2 million views: the golden stage light crowns you with a radiant halo, while a glowing crimson exit sign right behind your shoulder looks uncannily like a tiny devil whispering in your ear.',
     options: [
       {
-        label: 'Lean into it — drop "Patient Zero" merch before noon',
+        label: 'Lean into it: drop "Patient Zero" merch before noon',
         result: 'Your branding team calls it "magnetic duality." By Tuesday, four rival founders across town are copying the exact pose. Hypocrisy is contagious, and you\'re Patient Zero.',
         delta: { cashSeconds: 320, souls: 3200, congregation: 24, temptation: 10, heat: 10, ledger: -15 },
       },
@@ -2056,7 +2056,7 @@ export const LEAKS = {
     'A kid\'s drawing taped to the office door. It\'s you. You have a cape.',
     'The AA group left a thank-you card. Forty signatures. Some first names only.',
     'Mrs. Alvarez brought tamales for the whole staff. Again.',
-    'A nurse from County stops you in the parking lot. "Whatever you\'re doing with those families — keep doing it."',
+    'A nurse from County stops you in the parking lot. "Whatever you\'re doing with those families, keep doing it."',
   ],
   bad: [
     'Local news: "Area family files for bankruptcy after \'seed faith\' donations."',
@@ -2064,7 +2064,7 @@ export const LEAKS = {
     'Someone keyed "WHO PAID FOR THIS?" into the side of the car.',
     'A former member\'s obituary. You recognize the name. You don\'t remember the face.',
     'A kid in the lobby asks his mom why the pastor\'s watch costs more than their house.',
-    'The soup kitchen downtown — the other one — put up a sign: "No, we are not affiliated."',
+    'The soup kitchen downtown (the other one) put up a sign: "No, we are not affiliated."',
   ],
   neutral: [
     'The Sunday bulletin has a typo. Nobody notices. Nobody reads the bulletin.',
@@ -2094,7 +2094,7 @@ export const ENDINGS: Ending[] = [
     lines: [
       'The Gatekeeper opens the Ledger. He reads. At one point he takes off his glasses and rubs his eyes.',
       '"Soup kitchen. Shelter. Drove the Okafor kid to the hospital yourself."',
-      '"You never had a building worth photographing. You never had a jet. You died with" — he checks — "basically nothing."',
+      '"You never had a building worth photographing. You never had a jet. You died with," he checks, "basically nothing."',
       '"That was the assignment. Most people miss it." He is genuinely moved. He is also, visibly, slightly surprised.',
       '"Go on in. Somebody\'s been saving you a seat. Folding chair, I\'m afraid."',
     ],
@@ -2126,7 +2126,7 @@ export const ENDINGS: Ending[] = [
   {
     id: 'mediocrity',
     title: 'The Mediocrity',
-    hint: 'Play it safe right down the middle — neither saint nor scandal.',
+    hint: 'Play it safe right down the middle, neither saint nor scandal.',
     lines: [
       'The Gatekeeper opens the Ledger. He turns a few pages. He turns a few more.',
       '"You... had a church."',
@@ -2142,7 +2142,7 @@ export const ENDINGS: Ending[] = [
     lines: [
       'The Gatekeeper puts on a second pair of reading glasses. Half the page is glowing gold. The other half smells faintly of sulfur.',
       '"You actually helped real people," they say slowly, "while keeping a devil perched comfortably on your shoulder right under your halo."',
-      '"Fourteen other leaders copied your exact formula before you even retired. Congratulations — you are Patient Zero."',
+      '"Fourteen other leaders copied your exact formula before you even retired. Congratulations. You are Patient Zero."',
       'Two doors open at the exact same time. Both doorkeepers look confused.',
     ],
   },
@@ -2153,7 +2153,7 @@ export const ENDINGS: Ending[] = [
     lines: [
       'The Gatekeeper flips through the Ledger and stops at a setlist taped inside the back cover.',
       '"Stage lighting. Pyro fountains. Four guys named Josh on acoustic guitars. Nobody in row twelve remembers a single point of doctrine, yet everyone bought the tour shirt."',
-      '"And apparently on one lonesome highway night you preached the greatest sermon in the world — then immediately forgot every word of it."',
+      '"And apparently on one lonesome highway night you preached the greatest sermon in the world, then immediately forgot every word of it."',
       'The Gatekeeper shakes their head with a quiet grin. "Fine. Backstage pass. Keep the fog machine off."',
     ],
   },
@@ -2195,7 +2195,7 @@ export const ENDINGS: Ending[] = [
     lines: [
       'The Gatekeeper opens your Sunday folder and a handful of golden confetti falls onto the desk.',
       '"You passed the plate a second time. Then a third. Then a fourth. With the Adversary literally standing in the aisle."',
-      '"Statistically you should have busted in Year 14. Go on in — and please do not start a raffle in the lobby."',
+      '"Statistically you should have busted in Year 14. Go on in, and please do not start a raffle in the lobby."',
     ],
   },
   {
@@ -2203,7 +2203,7 @@ export const ENDINGS: Ending[] = [
     title: 'Left at the Peak',
     hint: 'Retire early (before Year 36) with 85+ Charisma and a 0% personal cut.',
     lines: [
-      'The Gatekeeper blinks in surprise. "You\'re here early. No indictment, no scandal, zero percent personal cut — you just handed the keys over at the height of your fame?"',
+      'The Gatekeeper blinks in surprise. "You\'re here early. No indictment, no scandal, zero percent personal cut. You just handed the keys over at the height of your fame?"',
       '"Nobody leaves at the peak," they murmur, stamping the Ledger in bright gold ink.',
       '"Come on in. We put your folding chair right up front."',
     ],
@@ -2213,9 +2213,9 @@ export const ENDINGS: Ending[] = [
     title: 'One-Person Revival',
     hint: 'Reach Megachurch Arena (Tier 3+) and hit ×5 Fervor while relying mostly on your own preaching (≤1 staff hired).',
     lines: [
-      'The Gatekeeper inspects your hands before opening the book. "Wait — you packed an arena almost entirely by yourself?"',
+      'The Gatekeeper inspects your hands before opening the book. "Wait, you packed an arena almost entirely by yourself?"',
       '"No army of associate speakers, no ghostwriters, just sheer caffeinated willpower and a microphone begging for mercy."',
-      '"Respect. Take a seat — and maybe ice your wrists."',
+      '"Respect. Take a seat, and maybe ice your wrists."',
     ],
   },
   {
@@ -2224,7 +2224,7 @@ export const ENDINGS: Ending[] = [
     hint: 'Push Heat to 100 three times in one career until the feds show up with boxes.',
     loss: true,
     lines: [
-      'Three collapses. Two tearful apologies. On the third, nobody brings a tissue box — they bring six cardboard banker\'s boxes and a federal warrant.',
+      'Three collapses. Two tearful apologies. On the third, nobody brings a tissue box. They bring six cardboard banker\'s boxes and a federal warrant.',
       'The wire-fraud counts take twenty minutes just to read aloud. The judge does not seem moved by your opening scripture.',
       'The watch, the jet, and the "relief fund" all get numbered evidence stickers. Your mugshot trends higher than any Sunday broadcast ever did.',
       'In the back of the courtroom, The Gatekeeper closes a small notebook and quietly leaves before sentencing.',
@@ -2263,7 +2263,7 @@ export const ENDINGS: Ending[] = [
       'You step up to the pulpit, tap the microphone, and hear nothing but the hum of the vending machine in the lobby.',
       'Even Mrs. Alvarez finally switched to the quiet fellowship across town. Word is they have better coffee and a pastor who shows up.',
       'The landlord changes the locks on Tuesday. Nobody asks where the folding chairs went.',
-      'No scandal, no headline, no choir — just an empty strip-mall storefront with a faded "ALL WELCOME" decal peeling off the glass.',
+      'No scandal, no headline, no choir. Just an empty strip-mall storefront with a faded "ALL WELCOME" decal peeling off the glass.',
     ],
   },
   {
@@ -2379,17 +2379,17 @@ export const SILENCES = [
 ];
 
 export const OVATIONS = [
-  'The front three rows are on their feet — ride the wave! Tap fast for ×3!',
+  'The front three rows are on their feet! Ride the wave! Tap fast for ×3!',
   'Standing ovation! Drum the pulpit while the room is electric!',
-  'The choir kicked into double-time — preach fast for ×3 surge!',
+  'The choir kicked into double-time! Preach fast for ×3 surge!',
   'Hands in the air from lobby to balcony! Tap fast while it lasts!',
 ];
 
 export const FEEDBACKS = [
-  'SCREEEECH! The mic is feeding back — tap Preach ONCE to smack it back in line!',
-  'The teleprompter just froze mid-sentence — tap ONCE to improvise a save!',
-  'The spotlight snapped off — tap ONCE to own the room in the dark!',
-  'Your binder slid off the lectern — tap ONCE cleanly to turn it into a laugh!',
+  'SCREEEECH! The mic is feeding back! Tap Preach ONCE to smack it back in line!',
+  'The teleprompter just froze mid-sentence! Tap ONCE to improvise a save!',
+  'The spotlight snapped off! Tap ONCE to own the room in the dark!',
+  'Your binder slid off the lectern! Tap ONCE cleanly to turn it into a laugh!',
 ];
 
 export const ONAIRS = [
@@ -2487,7 +2487,7 @@ export const INBOX_TEMPLATES: InboxTemplate[] = [
         oratory: 0.6,
       },
       {
-        label: 'Pass — prep Sunday instead',
+        label: 'Pass, prep Sunday instead',
         result: 'Quiet Tuesday. You polish the sermon instead of chasing airtime.',
         delta: { ledger: 4, faith: 3 },
         oratory: 0.8,
@@ -2553,7 +2553,7 @@ export const INBOX_TEMPLATES: InboxTemplate[] = [
   {
     id: 'foodpallets',
     from: 'County Food Bank',
-    subject: 'Overflow delivery — need floor space',
+    subject: 'Overflow delivery: need floor space',
     text: 'A grocery chain donated six pallets of produce. If we can\'t stage them somewhere by tonight, they spoil.',
     requires: { congregationMin: 40 },
     options: [
@@ -2648,7 +2648,7 @@ export const INBOX_TEMPLATES: InboxTemplate[] = [
     id: 'thankyou',
     from: 'A note folded in the plate',
     subject: '"Thank you for last Sunday"',
-    text: 'No dollar bill inside — just a lined index card saying they almost didn\'t walk in, and they\'re glad they did.',
+    text: 'No dollar bill inside, just a lined index card saying they almost didn\'t walk in, and they\'re glad they did.',
     options: [
       {
         label: 'Write back and leave it at the door',
@@ -2688,7 +2688,7 @@ export const INBOX_TEMPLATES: InboxTemplate[] = [
     requires: { congregationMin: 80 },
     options: [
       {
-        label: 'Order it — add the matching boots',
+        label: 'Order it, and add the matching boots',
         result: 'Camera two has to adjust exposure when you turn toward the lights. The offering plate jumps.',
         delta: { cashSeconds: 85, heat: 8, ledger: -12, temptation: 3 },
       },
@@ -2776,7 +2776,7 @@ export function composeReckoningLines(input: ReckoningInput): string[] {
       ? `${joinList(toys).replace(/^[a-z]/, (c) => c.toUpperCase())} all received numbered evidence stickers.`
       : 'Even without a fleet of luxury toys, the wire-fraud counts still took twenty minutes to read aloud.';
     lines.push(
-      `${scandals} major scandal${scandals === 1 ? '' : 's'}. ${deeds.apologies} tearful apolog${deeds.apologies === 1 ? 'y' : 'ies'}. By the final collapse, nobody brought tissues — they brought six banker's boxes and a federal warrant.`,
+      `${scandals} major scandal${scandals === 1 ? '' : 's'}. ${deeds.apologies} tearful apolog${deeds.apologies === 1 ? 'y' : 'ies'}. By the final collapse, nobody brought tissues. They brought six banker's boxes and a federal warrant.`,
       toyNote,
       `Your run ended in Year ${years} after reaching ${peakVenue}. In the back of the courtroom, the Gatekeeper closes a small notebook and quietly leaves before sentencing.`
     );
@@ -2798,14 +2798,14 @@ export function composeReckoningLines(input: ReckoningInput): string[] {
     lines.push(
       `You step onto the stage of your ${peakVenue}, tap the microphone, and hear nothing but the hum of the lobby vending machine.`,
       'Even Mrs. Alvarez finally switched to the quiet fellowship across town. Word is they have better coffee and a leader who shows up.',
-      'No scandal, no headline, no crowd — just a faded "ALL WELCOME" decal peeling off the glass.'
+      'No scandal, no headline, no crowd. Just a faded "ALL WELCOME" decal peeling off the glass.'
     );
   } else if (ending === 'realdeal') {
     lines.push(
       'The Gatekeeper opens the Ledger. They read for a long time, flip back a few pages, and read a section twice.',
       `"You built all the way to ${peakVenue}, raised $${Math.round(lifetimeCash).toLocaleString()}, and still kept your personal take to $${Math.round(netWorth).toLocaleString()}."`,
       community.length
-        ? `"You actually funded ${joinList(community.slice(0, 4))} — ${lives.toLocaleString()} real ${lives === 1 ? 'life' : 'lives'} genuinely changed."`
+        ? `"You actually funded ${joinList(community.slice(0, 4))}, with ${lives.toLocaleString()} real ${lives === 1 ? 'life' : 'lives'} genuinely changed."`
         : `"${lives.toLocaleString()} real ${lives === 1 ? 'life' : 'lives'} genuinely changed, and not a single luxury toy on the invoice."`,
       '"I will be honest with you. Hardly anyone finds this door." The Gatekeeper holds it open.'
     );
@@ -2813,7 +2813,7 @@ export function composeReckoningLines(input: ReckoningInput): string[] {
     lines.push(
       'The Gatekeeper opens the Ledger and reads quietly. At one point they take off their glasses and rub their eyes.',
       community.length
-        ? `"You put the collection straight into ${joinList(community.slice(0, 4))} — changing ${lives.toLocaleString()} real ${lives === 1 ? 'life' : 'lives'}."`
+        ? `"You put the collection straight into ${joinList(community.slice(0, 4))}, changing ${lives.toLocaleString()} real ${lives === 1 ? 'life' : 'lives'}."`
         : `"You stayed humble through ${years} years at ${peakVenue} and left with almost nothing in your own pocket."`,
       toys.length
         ? `"You did buy ${joinList(toys)}, which we are going to pretend not to notice given the rest of the book."`
@@ -2825,7 +2825,7 @@ export function composeReckoningLines(input: ReckoningInput): string[] {
       'The Gatekeeper does not need to search for your page. It already has colored tabs sticking out of it.',
       `"${scandals} scandal${scandals === 1 ? '' : 's'}, ${deeds.apologies} public apolog${deeds.apologies === 1 ? 'y' : 'ies'}, and ${churches} different building name${churches === 1 ? '' : 's'}. Every time you said you were forgiven. By whom, exactly?"`,
       toys.length
-        ? `"Meanwhile the receipts show ${joinList(toys)} — and ${harmed.toLocaleString()} real people hurt along the way."`
+        ? `"Meanwhile the receipts show ${joinList(toys)}, and ${harmed.toLocaleString()} real people hurt along the way."`
         : `"${harmed.toLocaleString()} real people hurt while you chased the crowd numbers."`,
       'The Gatekeeper gestures politely toward the escalator. It goes down.'
     );
@@ -2845,17 +2845,17 @@ export function composeReckoningLines(input: ReckoningInput): string[] {
   } else if (ending === 'patient_zero') {
     lines.push(
       'The Gatekeeper puts on a second pair of glasses. Half your page glows gold; the other half smells faintly of sulfur.',
-      `"You actually changed ${lives.toLocaleString()} real lives${community.length ? ` through ${joinList(community.slice(0, 3))}` : ''} — while keeping a devil perched comfortably on your shoulder right under your halo."`,
+      `"You actually changed ${lives.toLocaleString()} real lives${community.length ? ` through ${joinList(community.slice(0, 3))}` : ''}, while keeping a devil perched comfortably on your shoulder right under your halo."`,
       toys.length
-        ? `"You even pulled off ${joinList(toys)} without losing the room. Fourteen rival founders copied your exact playbook. Congratulations — you are Patient Zero."`
+        ? `"You even pulled off ${joinList(toys)} without losing the room. Fourteen rival founders copied your exact playbook. Congratulations. You are Patient Zero."`
         : `"You walked away with ${Math.round(netWorth).toLocaleString()} while the crowd cheered your saintliness. Hypocrisy is contagious, and you are Patient Zero."`,
       'Two different doors swing open at once. Neither doorkeeper looks sure which line you belong in.'
     );
   } else if (ending === 'headliner') {
     lines.push(
       'The Gatekeeper opens the Ledger and finds a laminated backstage pass taped over the footnotes.',
-      `"You turned ${peakVenue} into the loudest ticket in town for ${years} years — lights, pyro, and a congregation that still hums the encore."`,
-      '"Nobody in row twelve remembers a single chapter of doctrine, but everyone bought the tour shirt — and one highway night you preached the greatest sermon in the world, then forgot every word of it."',
+      `"You turned ${peakVenue} into the loudest ticket in town for ${years} years: lights, pyro, and a congregation that still hums the encore."`,
+      '"Nobody in row twelve remembers a single chapter of doctrine, but everyone bought the tour shirt, and one highway night you preached the greatest sermon in the world, then forgot every word of it."',
       'The Gatekeeper shakes their head with a quiet grin. "Go on in. Keep the fog machine off."'
     );
   } else if (ending === 'comeback_kid') {
@@ -2877,29 +2877,29 @@ export function composeReckoningLines(input: ReckoningInput): string[] {
   } else if (ending === 'neighborhood_miracle') {
     lines.push(
       'The Gatekeeper sets your Souls Saved sticky note aside without even reading the number.',
-      `"You never chased a Megachurch or a Jumbotron — you stayed at ${peakVenue} and poured the plate straight into ${joinList(community.slice(0, 5))}."`,
+      `"You never chased a Megachurch or a Jumbotron. You stayed at ${peakVenue} and poured the plate straight into ${joinList(community.slice(0, 5))}."`,
       `"${lives.toLocaleString()} real people fed, sheltered, and cared for. Mrs. Alvarez put in a very strong word for you."`,
       '"Straight through the front door. Somebody saved you a warm cup of coffee."'
     );
   } else if (ending === 'no_whammies') {
     lines.push(
       'The Gatekeeper opens your Sunday folder and a shower of golden game-show confetti spills across the desk.',
-      `"You pressed your luck on Sunday Encores over and over across ${years} years — with the Adversary literally pacing the aisle with a leaf blower."`,
+      `"You pressed your luck on Sunday Encores over and over across ${years} years, with the Adversary literally pacing the aisle with a leaf blower."`,
       `"Statistically you should have busted at ${peakVenue}, yet here you stand with ${Math.round(lifetimeCash).toLocaleString()} raised."`,
-      '"Go on in — and please do not start a 50/50 raffle in the waiting room."'
+      '"Go on in, and please do not start a 50/50 raffle in the waiting room."'
     );
   } else if (ending === 'left_at_peak') {
     lines.push(
       `The Gatekeeper checks the calendar twice. "Year ${years}? Zero percent personal cut? You walked away at the absolute height of your charisma?"`,
       `"Most founders cling to the microphone at ${peakVenue} until the federal marshals pry it loose."`,
-      '"Nobody leaves at the peak. Come on in — we put your folding chair right up front."'
+      '"Nobody leaves at the peak. Come on in, we put your folding chair right up front."'
     );
   } else if (ending === 'one_person_revival') {
     lines.push(
       'The Gatekeeper inspects your hands before even opening the Ledger.',
-      `"You built all the way to ${peakVenue} and hit ×5 Fervor almost completely solo — no army of associate speakers, just pure relentless preaching."`,
+      `"You built all the way to ${peakVenue} and hit ×5 Fervor almost completely solo. No army of associate speakers, just pure relentless preaching."`,
       `"${years} years, ${Math.round(lifetimeCash).toLocaleString()} raised, and one microphone begging for mercy."`,
-      '"Respect. Step right inside — and maybe ice your wrists."'
+      '"Respect. Step right inside, and maybe ice your wrists."'
     );
   } else {
     // mediocrity / fallback
@@ -2919,7 +2919,7 @@ export function composeReckoningLines(input: ReckoningInput): string[] {
     lines.push(
       picked.length === 1
         ? `The Gatekeeper taps one underlined margin note: ${picked[0]}.`
-        : `The Gatekeeper pauses at two underlined margin notes: ${picked[0]} — and ${picked[1]}.`
+        : `The Gatekeeper pauses at two underlined margin notes: ${picked[0]}, and ${picked[1]}.`
     );
   }
 

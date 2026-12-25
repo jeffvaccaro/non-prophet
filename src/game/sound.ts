@@ -61,7 +61,7 @@ const PRELOAD_SAMPLES: SampleId[] = [
 export interface AudioPrefs {
   muted: boolean;
   volume: number; // 0..1
-  clicks: boolean; // default OFF — rapid clicker tapping is quieter without per-click sound
+  clicks: boolean; // default OFF: rapid clicker tapping is quieter without per-click sound
   organ: boolean; // Sunday sermons, Soul Booms, musical stingers
   crowd: boolean; // Applause, cheering, awkward cough & crickets
   bells: boolean; // Steeple bells, coins, inbox, pulpit events
@@ -788,7 +788,7 @@ class SoundEngine {
    * - HIT: Distinct musical stinger per tone (Sincere choir, Fire triumphant brass, Prosperity fanfare+coins,
    *        Hip guitar riff) + venue-scaled cheering crowd (small room clap -> arena roar).
    * - FINE: Warm 3-chord sanctuary lift + polite applause (or a single awkward clap in the Strip Mall!).
-   * - FLOP: Rotates between comedic & dark reveals — awkward throat-clear + crickets, sad trombone + cough,
+   * - FLOP: Rotates between comedic & dark reveals: awkward throat-clear + crickets, sad trombone + cough,
    *        or heavy gothic lament + single lonely clap!
    * - STOLEN HIT: Starts the celebratory cheer, then a vinyl record scratch cuts the crowd dead into a sinister toll!
    */
@@ -1232,7 +1232,7 @@ class SoundEngine {
   }
 
   /**
-   * Tenacious D "Tribute" Vibe Stinger (PURE ROCK — ZERO choir, ZERO church bells!):
+   * Tenacious D "Tribute" Vibe Stinger (PURE ROCK, ZERO choir, ZERO church bells!):
    * Driving solo acoustic strums -> snare crack -> blazing electric guitar riff + power chord + stadium crowd!
    */
   tributeStinger(tier = 2) {
@@ -1263,7 +1263,7 @@ class SoundEngine {
   }
 
   /**
-   * Taylor Swift "Patient Zero" Vibe Stinger (PURE MODERN SYNTH-POP -> DARK 808 DROP — ZERO choir, ZERO guitars, ZERO church bells!):
+   * Taylor Swift "Patient Zero" Vibe Stinger (PURE MODERN SYNTH-POP -> DARK 808 DROP, ZERO choir, ZERO guitars, ZERO church bells!):
    * Bouncy glassy pop plucks + finger snaps -> vinyl glitch -> heavy 808 bass drop + moody dark pop synth + hi-hats!
    */
   patientZeroStinger(_tier = 2) {
@@ -1286,7 +1286,7 @@ class SoundEngine {
       this.popSnap(0.28, 0.13);
       this.popSnap(0.78, 0.13);
 
-      // Phase 2: DARK POP TWIST — "devil on his shoulder under his halo" (1.16s+)
+      // Phase 2: DARK POP TWIST: "devil on his shoulder under his halo" (1.16s+)
       this.playSample('scratch', { delay: 1.12, gain: 0.26, maxDur: 0.18, fadeOut: 0.06, trackAsSting: true });
       // Heavy 808 sub-bass drops (A1 -> A1 -> F1 -> E1)
       this.kick808(1.24, 130, 55.0, 0.72, 0.32);
@@ -1320,7 +1320,7 @@ class SoundEngine {
     }
   }
 
-  /** Glitzy empire / showbiz brass fanfare + stadium roar (PURE BRASS — ZERO choir, ZERO organ!). */
+  /** Glitzy empire / showbiz brass fanfare + stadium roar (PURE BRASS, ZERO choir, ZERO organ!). */
   showbizEnding() {
     this.stopStings();
     if (this.prefs.organ) {

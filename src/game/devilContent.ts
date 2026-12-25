@@ -367,7 +367,7 @@ export const DEVIL_DILEMMAS: DevilDilemma[] = [
   {
     id: 'influencer',
     title: 'The Wellness Collab',
-    text: 'A mega-popular lifestyle influencer wants to film a "Manifesting Abundance" livestream from their sanctuary lobby — complete with promo codes for $90 electrolyte crystals.',
+    text: 'A mega-popular lifestyle influencer wants to film a "Manifesting Abundance" livestream from their sanctuary lobby, complete with promo codes for $90 electrolyte crystals.',
     options: [
       {
         label: 'Broker the deal and take a silent cut',
@@ -392,7 +392,7 @@ export const DEVIL_DILEMMAS: DevilDilemma[] = [
     text: 'The county zoning chief owes you a favor from a charity golf outing in 2019. The target church\'s parking-lot expansion permit comes up for a vote Thursday.',
     options: [
       {
-        label: 'Approve it — plus a VIP valet lane',
+        label: 'Approve it, plus a VIP valet lane',
         result: 'Nothing corrupts a humble room faster than velvet ropes in the parking lot.',
         tempt: 13,
         heat: 9,
@@ -410,7 +410,7 @@ export const DEVIL_DILEMMAS: DevilDilemma[] = [
   {
     id: 'slack',
     title: 'The Leaked Group Chat',
-    text: 'An intern accidentally CC\'d you on 400 screenshots of the staff group chat — including a running poll on how much the pastor\'s sneakers cost.',
+    text: 'An intern accidentally CC\'d you on 400 screenshots of the staff group chat, including a running poll on how much the pastor\'s sneakers cost.',
     options: [
       {
         label: 'Print the highlights and tuck them under windshield wipers',
@@ -454,7 +454,7 @@ export const DEVIL_DILEMMAS: DevilDilemma[] = [
     options: [
       {
         label: 'Replace the welcome slide with a flashy VIP Donor Leaderboard',
-        result: 'Competitive giving shoots through the roof — and the soul of the room quietly packs its bags.',
+        result: 'Competitive giving shoots through the roof, and the soul of the room quietly packs its bags.',
         tempt: 15,
         faith: -14,
         influenceSecs: 16,
@@ -473,7 +473,7 @@ export const DEVIL_DILEMMAS: DevilDilemma[] = [
     text: 'A hip sourdough-and-mimosa brunch spot is choosing between two leases: downtown, or directly across the street from your mark\'s front doors.',
     options: [
       {
-        label: 'Subsidize their rent across the street — with 10 AM bottomless deals',
+        label: 'Subsidize their rent across the street, with 10 AM bottomless deals',
         result: 'Half the back row discovers brioche French toast. They never make it across the crosswalk.',
         faith: -18,
         claimPct: 0.08,
@@ -490,7 +490,7 @@ export const DEVIL_DILEMMAS: DevilDilemma[] = [
   {
     id: 'memoir',
     title: 'The Ghostwriter\'s Advance',
-    text: 'A major publisher wants to dangle a $400,000 advance for a leadership book titled "Humble & Unstoppable" — ghostwritten in six weeks.',
+    text: 'A major publisher wants to dangle a $400,000 advance for a leadership book titled "Humble & Unstoppable", ghostwritten in six weeks.',
     options: [
       {
         label: 'Double the advance and insist on a giant cardboard cutout in the lobby',
@@ -511,7 +511,7 @@ export const DEVIL_DILEMMAS: DevilDilemma[] = [
   {
     id: 'shell_gift',
     title: 'The Restricted Mega-Gift',
-    text: 'One of your shell LLCs can drop a massive donation into their collection — legally restricted to gold-leaf lobby trim and heated marble floors.',
+    text: 'One of your shell LLCs can drop a massive donation into their collection, legally restricted to gold-leaf lobby trim and heated marble floors.',
     options: [
       {
         label: 'Send the wire transfer',
@@ -556,7 +556,7 @@ export const DEVIL_ENDINGS: Record<DevilOutcome, DevilEnding> = {
     title: 'Rebuked at the Fence',
     won: false,
     lines: [
-      'Ten years of watch catalogs, crypto pitches, and fog machines — and the pastor never took the pen.',
+      'Ten years of watch catalogs, crypto pitches, and fog machines, and the pastor never took the pen.',
       'Mrs. Alvarez walked out to the fence with a folding chair and offered you a cup of lukewarm Folgers. You decided it was time to try another zip code.',
       'Somewhere upstairs, the Gatekeeper smiles without looking up from the book.',
     ],

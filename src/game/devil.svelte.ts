@@ -261,7 +261,7 @@ class DevilGame {
     });
     this.whisperAccum = 0;
     this.warnedUrgent = false;
-    this.log(`🔱 2:00 Heist opened on ${target.name} of ${target.church}! Hit 100% Temptation or Heat — or siphon 25%+ souls before time runs out to HAUNT them on the Leaderboard!`, 'devil');
+    this.log(`🔱 2:00 Heist opened on ${target.name} of ${target.church}! Hit 100% Temptation or Heat, or siphon 25%+ souls before time runs out to HAUNT them on the Leaderboard!`, 'devil');
     sound.scandal();
     this.save();
     this.ensureLoop();
@@ -350,7 +350,7 @@ class DevilGame {
       s.prayerOrb = null;
       s.faith = clamp(s.faith + orb.heal, 0, 100);
       this.showCallout(`🕊️ +${orb.heal} FAITH!`, 'gold');
-      this.log(`🕊️ A golden prayer wave reached ${s.target.church} (+${orb.heal} Faith — tap orbs before they land!)`, 'pastor');
+      this.log(`🕊️ A golden prayer wave reached ${s.target.church} (+${orb.heal} Faith; tap orbs before they land!)`, 'pastor');
     } else if (!s.prayerOrb && s.ageSeconds >= s.nextOrbAt) {
       this.spawnPrayerOrb();
     }
@@ -596,12 +596,12 @@ class DevilGame {
     s.nextCounterAt = s.ageSeconds + mods.counterMin + Math.random() * mods.counterSpan;
     s.countersFaced++;
 
-    // Televangelists at high Heat sometimes do a tearful apology — lowers Heat, spikes Temptation!
+    // Televangelists at high Heat sometimes do a tearful apology: lowers Heat, spikes Temptation!
     if (s.target.archetype !== 'saint' && s.heat >= 62 && Math.random() < 0.45) {
       s.heat = clamp(s.heat - 18, 0, 100);
       s.temptation = clamp(s.temptation + 10, 0, 100);
       this.showCallout('😢 "I AM ONLY HUMAN!"', 'crimson');
-      this.log(`😢 ${s.target.name} held a tearful apology special! (−18 Heat, but +10 Temptation — they bought it!)`, 'pastor');
+      this.log(`😢 ${s.target.name} held a tearful apology special! (−18 Heat, but +10 Temptation, they bought it!)`, 'pastor');
       return;
     }
 
@@ -697,7 +697,7 @@ class DevilGame {
           ? `Hollowed out ${t?.name ?? 'the pastor'}'s flock (${pct}% claimed)!`
           : `Got rebuked at the fence by ${t?.name ?? 'the pastor'}!`;
     return [
-      `🔱 Non-Prophet [Devil Mode] — ${end?.title ?? 'Contract Complete'}`,
+      `🔱 Non-Prophet [Devil Mode] · ${end?.title ?? 'Contract Complete'}`,
       verb,
       `🔥 ${fmtN(s.soulsClaimed)} souls claimed (${pct}%) · ${s.strikesFired} Exodus strikes`,
       `Play: https://jeffvaccaro.github.io/non-prophet/`,

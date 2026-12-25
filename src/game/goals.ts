@@ -200,7 +200,7 @@ export const ACTION_GOALS: BoardGoal[] = [
 ];
 
 // Track 1: Empire, Stage Tech, Staff & Earned Building Tiers
-// Strict frontier MILESTONES — when advancing, any already-passed milestone auto-skips to your real next frontier!
+// Strict frontier MILESTONES: when advancing, any already-passed milestone auto-skips to your real next frontier!
 export const GROWTH_GOALS: BoardGoal[] = [
   {
     id: 'g_lights2',
