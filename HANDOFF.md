@@ -374,7 +374,7 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
 ### Planned Post-Launch Multi-Version Roadmap
 1. **Update 1 — `v3.12.2` (First Post-Approval Store Update + Apple Day-1 Launch):**
    - Already built in `v3.12.1`: 7-Step Rewarded Guided Tour, `🚨 Heat` clarity & tappable stat explainers, `?` Field Guide, scannable upgrade chips, and **Visual Ending Trophy Shelf** (Collector Hook).
-   - **Next polish (`v3.12.2`):** Redesign the Final Audit **yellow sticky note + Ledger** block in `src/components/Modal.svelte` so it matches the painted celestial artwork and Trophy Medallion aesthetic cleanly (pending Jeff's choice: Open Art Deco Ledger vs. Form 1040-G Audit Slip vs. Embossed Book + Corner Slip).
+   - **Built (`v3.12.2`):** Unified Art Deco **Celestial Stewardship Audit (Form 1040-G)** folio replacing the legacy yellow sticky note + dark box in `src/components/Modal.svelte`, with a deadpan crimson **`NOTED`** rubber stamp over Line 1 (*Claimed Souls*), embossed Official Ledger score, side-by-side *Lives Changed / People Harmed* tiles, 4-tile *Schedule A* summary, and Trophy tier medallion header!
    - **Post-approval Play Console metadata update:** Switch Privacy Policy URL to `https://webdad3solutions.com/privacy` and Website URL to `https://webdad3solutions.com` (HTTPS).
 2. **Update 2 — `v3.13.0` (Recurring Mini-Storylines):**
    - 3 connected, punchy 3-part storylines woven into the existing Mail / Dilemma system (zero new menus):

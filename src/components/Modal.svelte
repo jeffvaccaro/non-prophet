@@ -6,6 +6,7 @@
   import { buildShareText } from '../game/leaderboard';
   import { ui } from '../game/ui.svelte';
   import { tutorial } from '../game/tutorial.svelte';
+  import { TROPHY_META } from '../game/trophies';
   import { shareOrCopy } from '../game/share';
   import { getBillingMode, purchaseSku } from '../game/billing';
   import { money, whole } from '../game/format';
@@ -674,6 +675,7 @@
       {:else if m.kind === 'reckoning'}
         {@const e = game.endingData!}
         {@const s = game.s}
+        {@const meta = TROPHY_META[e.id]}
         {@const darkAudit = Boolean(e.loss || e.id === 'fraud' || e.id === 'overlord')}
         {@const teaser = game.nextEndingTeaser}
         <div class="reckon-wrap" onclick={() => { if (reckonBeat < 3) reckonBeat = 3; }} role="presentation">
@@ -684,7 +686,8 @@
               Year {Math.floor(game.stats.year)} · {e.loss ? 'Movement Ended' : 'The Gatekeeper’s Final Audit'}
             </div>
             {#if reckonBeat >= 3}
-              <div class="verdict-stamp" class:bad={darkAudit}>
+              <div class="verdict-stamp tier-{meta.tier}" class:bad={darkAudit}>
+                <small class="vs-tier">{meta.icon} {meta.tierLabel} Ending</small>
                 <span>{e.title}</span>
               </div>
             {:else}
@@ -692,26 +695,61 @@
             {/if}
           </div>
 
-          <div class="book">
-            <div class="sticky">
-              Souls Saved:<br />
-              <b>{whole(s.souls)}</b><br />
-              <small>(per the pastor)</small>
-              {#if s.soulsLost >= 1}<br /><small style="color:#a33">lost: {whole(s.soulsLost)}</small>{/if}
+          <!-- Unified Art Deco Celestial Audit Folio (Form 1040-G) -->
+          <div class="audit-folio" class:dark={darkAudit}>
+            <div class="af-head">
+              <span>✦ CELESTIAL STEWARDSHIP AUDIT</span>
+              <span class="af-form">FORM 1040-G</span>
             </div>
-            <div class="tome" class:beat-show={reckonBeat >= 2}>
-              The Ledger
-              <b>{s.ledger >= 0 ? '+' : ''}{Math.round(s.ledger)}</b>
-              <span class="real">{Math.floor(s.lives).toLocaleString()} {Math.floor(s.lives) === 1 ? 'life' : 'lives'} changed</span>
-              <span class="real harm">{Math.floor(s.harmed).toLocaleString()} {Math.floor(s.harmed) === 1 ? 'person' : 'people'} harmed</span>
-              {money(s.lifetimeCash)} raised · {money(game.netWorth)} kept · {s.scandals} scandal{s.scandals === 1 ? '' : 's'} ·
-              {s.pastNames.length + 1} church{s.pastNames.length ? 'es' : ''}
+
+            <!-- Line 1: Self-Reported Jumbotron Numbers + Deadpan "NOTED" Rubber Stamp -->
+            <div class="af-line1">
+              <div class="af-l1-left">
+                <div class="af-label">Line 1 · Claimed Souls (Per Pastor)</div>
+                <div class="af-claimed">
+                  <b>{whole(s.souls)}</b> saved{#if s.soulsLost >= 1} <span class="af-lost">· {whole(s.soulsLost)} lost</span>{/if}
+                </div>
+              </div>
+              <div class="af-stamp" aria-label="Stamped: Noted">NOTED</div>
+            </div>
+
+            <div class="af-rule" aria-hidden="true"><span>✦</span></div>
+
+            <!-- Lines 2–4: Audited Official Ledger (Reveals on Beat 2) -->
+            <div class="af-audited" class:beat-show={reckonBeat >= 2}>
+              <div class="af-ledger-row">
+                <div>
+                  <div class="af-label">Line 2 · Official Ledger Score</div>
+                  <div class="af-ledger-sub">Weighed, audited &amp; non-negotiable</div>
+                </div>
+                <div class="af-score" class:neg={s.ledger < 0}>
+                  {s.ledger >= 0 ? '+' : ''}{Math.round(s.ledger)}
+                </div>
+              </div>
+
+              <div class="af-truth-grid">
+                <div class="af-truth good">
+                  <span>🕊️ Actual Lives Changed</span>
+                  <b>{Math.floor(s.lives).toLocaleString()}</b>
+                </div>
+                <div class="af-truth harm">
+                  <span>⚠️ People Harmed</span>
+                  <b>{Math.floor(s.harmed).toLocaleString()}</b>
+                </div>
+              </div>
+
+              <div class="af-sched">
+                <div><span>Raised</span><b>{money(s.lifetimeCash)}</b></div>
+                <div><span>Kept</span><b>{money(game.netWorth)}</b></div>
+                <div><span>Scandals</span><b>{s.scandals}</b></div>
+                <div><span>Churches</span><b>{s.pastNames.length + 1}</b></div>
+              </div>
             </div>
           </div>
 
           {#if reckonBeat >= 3}
             <div class="beat-final">
-              <p class="sub">{#if e.loss}Your Spiritual Gifts carry into the next life.{:else}The Gatekeeper sets the yellow sticky note down without comment, and reads the heavy book twice.{/if}</p>
+              <p class="sub">{#if e.loss}Your Spiritual Gifts carry into the next life.{:else}The Gatekeeper stamps Line 1 "NOTED" without looking up, and reads the heavy Ledger twice.{/if}</p>
               <div class="lines">
                 {#each game.reckoningLines as line}<p>{line}</p>{/each}
               </div>
@@ -974,30 +1012,246 @@
     text-align: center;
   }
   .verdict-stamp span {
-    font-size: 1.15rem;
+    display: block;
+    font-size: 1.08rem;
     font-weight: 900;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: #fff2be;
+    line-height: 1.15;
+  }
+  .vs-tier {
+    display: block;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #f6d57a;
+    margin-bottom: 2px;
+  }
+  .verdict-stamp.tier-secret {
+    border-color: #d6b4ff;
+    box-shadow: 0 0 24px rgba(185, 130, 255, 0.55), 0 6px 18px rgba(0, 0, 0, 0.7);
+  }
+  .verdict-stamp.tier-secret .vs-tier {
+    color: #e3ccff;
   }
   .verdict-stamp.bad {
     border-color: #ff6a57;
     background: rgba(48, 10, 12, 0.9);
     box-shadow: 0 0 24px rgba(255, 82, 71, 0.6), 0 6px 18px rgba(0, 0, 0, 0.7);
   }
+  .verdict-stamp.bad .vs-tier { color: #ff9c8e; }
   .verdict-stamp.bad span { color: #ffd4cc; }
   @keyframes stampSlam {
     0% { transform: translateX(-50%) scale(1.9) rotate(-8deg); opacity: 0; }
     100% { transform: translateX(-50%) scale(1) rotate(-2deg); opacity: 1; }
   }
-  .reckon-wrap .tome {
+
+  /* ---- Unified Art Deco Celestial Audit Folio (Form 1040-G) ---- */
+  .audit-folio {
+    margin: 0 0 10px;
+    padding: 11px 12px 10px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(44, 34, 21, 0.96), rgba(24, 18, 12, 0.98));
+    border: 1.5px solid rgba(235, 192, 86, 0.58);
+    box-shadow: inset 0 0 0 3px rgba(14, 10, 7, 0.65), inset 0 0 0 4px rgba(235, 192, 86, 0.2), 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .audit-folio.dark {
+    background: linear-gradient(180deg, rgba(48, 17, 17, 0.96), rgba(24, 10, 11, 0.98));
+    border-color: rgba(232, 92, 82, 0.6);
+    box-shadow: inset 0 0 0 3px rgba(16, 6, 7, 0.7), inset 0 0 0 4px rgba(232, 92, 82, 0.22), 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+  .af-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    color: #e6bf5e;
+    padding-bottom: 7px;
+    border-bottom: 1px solid rgba(235, 192, 86, 0.25);
+  }
+  .audit-folio.dark .af-head {
+    color: #ff9c8e;
+    border-bottom-color: rgba(232, 92, 82, 0.28);
+  }
+  .af-form {
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(235, 192, 86, 0.35);
+    background: rgba(235, 192, 86, 0.08);
+    font-size: 0.56rem;
+    letter-spacing: 0.1em;
+  }
+  .af-line1 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0 4px;
+  }
+  .af-l1-left {
+    min-width: 0;
+  }
+  .af-label {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: #b5a287;
+    font-weight: 700;
+  }
+  .af-claimed {
+    margin-top: 2px;
+    font-size: 0.86rem;
+    color: #d9cbb5;
+  }
+  .af-claimed b {
+    font-size: 1.05rem;
+    color: #f6e7c8;
+    font-variant-numeric: tabular-nums;
+  }
+  .af-lost {
+    font-size: 0.74rem;
+    color: #e88a7f;
+  }
+  .af-stamp {
+    flex: none;
+    transform: rotate(-7deg);
+    padding: 3px 9px;
+    border-radius: 4px;
+    border: 1.8px solid rgba(224, 98, 84, 0.82);
+    color: #ff9487;
+    background: rgba(140, 28, 24, 0.22);
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    box-shadow: inset 0 0 6px rgba(224, 98, 84, 0.2);
+  }
+  .af-rule {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 7px 0;
+  }
+  .af-rule::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(235, 192, 86, 0.45), transparent);
+  }
+  .af-rule span {
+    position: relative;
+    padding: 0 8px;
+    font-size: 0.68rem;
+    color: #e3b341;
+    background: #201811;
+  }
+  .audit-folio.dark .af-rule span {
+    color: #e8776c;
+    background: #231011;
+  }
+  .af-audited {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
     transition: opacity 0.45s ease, transform 0.45s ease;
   }
-  .reckon-wrap .tome.beat-show {
+  .af-audited.beat-show {
     opacity: 1;
     transform: none;
+  }
+  .af-ledger-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .af-ledger-sub {
+    font-size: 0.68rem;
+    color: #8f7e69;
+    font-style: italic;
+  }
+  .af-score {
+    font-size: 1.55rem;
+    font-weight: 900;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #ffe28a;
+    text-shadow: 0 0 12px rgba(246, 213, 122, 0.35);
+  }
+  .af-score.neg {
+    color: #ff8070;
+    text-shadow: 0 0 12px rgba(255, 100, 88, 0.35);
+  }
+  .af-truth-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+  .af-truth {
+    padding: 7px 9px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .af-truth span {
+    font-size: 0.63rem;
+    font-weight: 700;
+    color: #cfc1ae;
+  }
+  .af-truth b {
+    font-size: 1.02rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .af-truth.good {
+    background: rgba(111, 191, 115, 0.12);
+    border: 1px solid rgba(111, 191, 115, 0.34);
+  }
+  .af-truth.good b { color: #8fe396; }
+  .af-truth.harm {
+    background: rgba(224, 86, 75, 0.12);
+    border: 1px solid rgba(224, 86, 75, 0.34);
+  }
+  .af-truth.harm b { color: #ff9c8e; }
+  .af-sched {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .af-sched > div {
+    min-width: 0;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 6px;
+    padding: 5px 4px;
+    text-align: center;
+  }
+  .af-sched span {
+    display: block;
+    font-size: 0.56rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #9e8d77;
+  }
+  .af-sched b {
+    display: block;
+    font-size: 0.74rem;
+    color: #f4e6cf;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .beat-final {
     animation: fadeUp 0.4s ease-out;
