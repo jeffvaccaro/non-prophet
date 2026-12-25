@@ -4,6 +4,7 @@
   import { BOOM_MULT, SERMON_IDLE_SECONDS, TAPS_PER_SERMON } from '../game/content';
   import { fmt } from '../game/format';
   import { tutorial } from '../game/tutorial.svelte';
+  import { ui } from '../game/ui.svelte';
 
   let floats = $state<{ id: number; x: number; y: number; text: string; staff?: boolean; bad?: boolean }[]>([]);
   let nextId = 0;
@@ -76,12 +77,20 @@
   const hype = $derived(game.hype);
   const hypeMult = $derived(game.hypeMult);
   const preachCoachActive = $derived(!tutorial.d.skipped && !tutorial.d.donePreach && !s.modal && !s.ended);
+  const chairsCoachActive = $derived(
+    !tutorial.d.skipped && tutorial.d.donePreach && !tutorial.d.doneChairs && !s.modal && !s.ended
+  );
   const preachTapsDone = $derived(Math.min(5, Math.max(0, s.taps - tutorial.preachBaseline)));
   $effect(() => {
     if (preachCoachActive && s.taps - tutorial.preachBaseline >= 5) {
       tutorial.completePreach();
     }
   });
+  function showChairs() {
+    ui.show('church');
+    const el = document.querySelector('.item.coach-glow');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   const danger = $derived.by(() => {
     if (s.ended) return null;
     if (s.bankruptSecs >= 1) {
@@ -165,9 +174,26 @@
   </div>
 
   {#if preachCoachActive}
-    <div class="coach-pill" role="status">
-      <span>👆 <b>Tap PREACH fast</b> to earn cash &amp; build 🔥 Fervor! <b>({preachTapsDone}/5)</b></span>
-      <button type="button" class="coach-skip" onclick={() => tutorial.skipAll()}>Skip</button>
+    <div class="coach-card" role="status">
+      <div class="cc-top">
+        <span class="cc-step">STEP 1 OF 3</span>
+        <span class="cc-pips" aria-label="{preachTapsDone} of 5 taps">
+          {#each Array(5) as _, i}<span class:lit={i < preachTapsDone}></span>{/each}
+        </span>
+        <button type="button" class="coach-skip" onclick={() => tutorial.skipAll()}>Skip</button>
+      </div>
+      <div class="cc-msg">👆 <b>Tap PREACH above 5 times</b> to earn cash &amp; build 🔥 Fervor!</div>
+    </div>
+  {:else if chairsCoachActive}
+    <div class="coach-card" role="status">
+      <div class="cc-top">
+        <span class="cc-step">STEP 2 OF 3</span>
+        <button type="button" class="coach-skip" onclick={() => tutorial.skipAll()}>Skip</button>
+      </div>
+      <div class="cc-row">
+        <div class="cc-msg">🪑 <b>Buy Folding Chairs</b> below to grow your crowd &amp; passive cash!</div>
+        <button type="button" class="cc-go" onclick={showChairs}>Show me ↓</button>
+      </div>
     </div>
   {/if}
 
@@ -243,29 +269,80 @@
     0%, 100% { box-shadow: 0 0 0 0 rgba(246, 213, 122, 0.55), 0 6px 20px rgba(0, 0, 0, 0.45); }
     50% { box-shadow: 0 0 0 6px rgba(246, 213, 122, 0.28), 0 0 26px rgba(246, 213, 122, 0.65); }
   }
-  .coach-pill {
-    margin-top: 8px;
-    padding: 7px 10px;
-    border-radius: 9px;
-    background: rgba(38, 29, 14, 0.94);
-    border: 1px solid rgba(227, 179, 65, 0.6);
+  .coach-card {
+    width: 100%;
+    margin-top: 6px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(66, 48, 16, 0.96), rgba(38, 27, 12, 0.98));
+    border: 1.5px solid #f6d57a;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(246, 213, 122, 0.2);
+    text-align: left;
+  }
+  .cc-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .cc-step {
+    font-size: 0.6rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #1a1106;
+    background: #f6d57a;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .cc-pips {
+    display: inline-flex;
+    gap: 4px;
+    margin-right: auto;
+  }
+  .cc-pips span {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(246, 213, 122, 0.4);
+  }
+  .cc-pips span.lit {
+    background: #fae094;
+    box-shadow: 0 0 6px #fae094;
+  }
+  .cc-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    font-size: 0.74rem;
-    color: #f6ead4;
-    text-align: left;
   }
-  .coach-pill b {
-    color: #fae094;
+  .cc-msg {
+    font-size: 0.78rem;
+    line-height: 1.3;
+    color: #fff6e0;
+  }
+  .cc-msg b {
+    color: #ffe28a;
+  }
+  .cc-go {
+    background: linear-gradient(180deg, #f3ca60, #c89427);
+    border: 0;
+    color: #1a1106;
+    font-weight: 800;
+    font-size: 0.72rem;
+    padding: 5px 10px;
+    border-radius: 7px;
+    white-space: nowrap;
+    flex: none;
   }
   .coach-skip {
+    margin-left: auto;
     background: transparent;
     border: 0;
-    color: var(--muted);
+    color: #cdbda7;
     font-size: 0.66rem;
     text-decoration: underline;
+    padding: 2px 4px;
     cursor: pointer;
     flex: none;
   }

@@ -230,6 +230,7 @@
         <div class="actions">
           <button class="primary" disabled={!name.trim()} onclick={submitWelcome}>Open the doors</button>
         </div>
+        <div class="welcome-note">✨ A quick 3-step interactive coach walks you through your first minute (skip anytime).</div>
 
       {:else if m.kind === 'sermon'}
         {@const occ = m.occasion ? occasionById(m.occasion) : undefined}
@@ -1571,6 +1572,12 @@
     margin: 0 0 8px;
     font-weight: 600;
     font-size: 0.86rem;
+  }
+  .welcome-note {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 0.68rem;
+    color: var(--muted);
   }
   .tut-tip {
     margin: 6px 0 8px;

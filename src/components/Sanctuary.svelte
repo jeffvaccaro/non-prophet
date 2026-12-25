@@ -1071,13 +1071,12 @@
     z-index: 6;
     padding: 4px 10px;
     border-radius: 999px;
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     font-weight: 700;
+    line-height: 1.25;
     text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    background: rgba(20, 15, 10, 0.9);
+    white-space: normal;
+    background: rgba(20, 15, 10, 0.92);
     border: 1px solid rgba(246, 213, 122, 0.75);
     color: #fff3cf;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);

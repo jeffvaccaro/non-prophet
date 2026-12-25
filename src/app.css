@@ -28,6 +28,8 @@ html,
 body {
   margin: 0;
   height: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   overscroll-behavior: none;
 }
 
@@ -97,12 +99,14 @@ button.primary {
 }
 
 .app {
+  width: 100%;
   max-width: 480px;
   margin: 0 auto;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
   padding-top: env(safe-area-inset-top);
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
@@ -180,14 +184,15 @@ button.primary {
 }
 .bars {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
   margin-top: 8px;
 }
 .bar {
-  font-size: 0.65rem;
+  min-width: 0;
+  font-size: 0.62rem;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.04em;
   color: var(--muted);
 }
 .bar .track {
@@ -214,7 +219,7 @@ button.primary {
   grid-template-columns: 1fr;
 }
 .bars.three {
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .ledger {
   margin-top: 8px;

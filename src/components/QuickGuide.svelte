@@ -102,14 +102,16 @@
     padding: 14px;
   }
   .qg-card {
+    box-sizing: border-box;
     width: 100%;
-    max-width: 440px;
-    max-height: 90vh;
+    max-width: min(440px, 100%);
+    max-height: 88dvh;
     overflow-y: auto;
+    overflow-x: hidden;
     background: var(--panel, #1b1612);
     border: 1px solid rgba(227, 179, 65, 0.45);
     border-radius: 14px;
-    padding: 16px;
+    padding: 14px;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
     color: var(--ink, #f1e9dc);
   }
@@ -152,11 +154,15 @@
   .qg-row {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
-    padding: 9px 10px;
+    gap: 9px;
+    padding: 8px 9px;
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .qg-row > div {
+    min-width: 0;
+    flex: 1;
   }
   .qg-row.warn {
     background: rgba(224, 86, 75, 0.11);

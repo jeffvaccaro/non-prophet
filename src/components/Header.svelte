@@ -6,6 +6,7 @@
   import { copyText } from '../game/share';
   import { getNotifEnabled, isNative, setNotifEnabled } from '../game/native';
   import { tutorial } from '../game/tutorial.svelte';
+  import { ui } from '../game/ui.svelte';
   import { VERSION_LABEL } from '../game/version';
 
   type StatHelpKey = 'faith' | 'heat' | 'oratory' | 'lost';
@@ -46,6 +47,16 @@
       !game.s.modal &&
       !game.s.ended
   );
+
+  let scrolledForHeat = false;
+  $effect(() => {
+    if (heatCoachActive && !scrolledForHeat) {
+      scrolledForHeat = true;
+      ui.jumpTo('stage');
+    } else if (!heatCoachActive) {
+      scrolledForHeat = false;
+    }
+  });
 
   let audioOpen = $state(false);
   let muted = $state(sound.prefs.muted);
@@ -385,7 +396,7 @@
           aria-expanded={statHelp === 'heat'}
         >
           <span class="bar-lbl">
-            🚨 Heat {pct(s.heat)}{#if s.heat >= 70} <span class="heat-warn">Scandal!</span>{/if}{#if s.forcedCollapses > 0} <span class="strikes" class:final={s.forcedCollapses >= MAX_FORCED_STRIKES - 1} title="Heat-100 collapses before federal indictment">{s.forcedCollapses >= MAX_FORCED_STRIKES - 1 ? '⚠ FINAL' : `⚠ ${s.forcedCollapses}/${MAX_FORCED_STRIKES}`}</span>{/if}
+            🚨 Heat {pct(s.heat)}{#if s.heat >= 70} <span class="heat-warn">⚠</span>{/if}{#if s.forcedCollapses > 0} <span class="strikes" class:final={s.forcedCollapses >= MAX_FORCED_STRIKES - 1} title="Heat-100 collapses before federal indictment">{s.forcedCollapses >= MAX_FORCED_STRIKES - 1 ? 'FINAL' : `${s.forcedCollapses}/${MAX_FORCED_STRIKES}`}</span>{/if}
             <span class="q-dot">ⓘ</span>
           </span>
           <div class="track"><div class="fill" style:width="{s.heat}%"></div></div>
@@ -417,11 +428,12 @@
     {:else if heatCoachActive}
       <div class="stat-pop warn coach-pop" role="status">
         <div>
-          <b>👆 New: 🚨 Heat = Scandal Risk!</b>
-          <span>Keep it below <b>100%</b> or you get busted. Cool it with <b>Community</b> spending or tapping <b>PRESS</b> on stage.</span>
+          <div class="cp-badge">STEP 3 OF 3 · NEW STAT UNLOCKED</div>
+          <b>👆 Watch 🚨 Heat — That's Scandal Risk!</b>
+          <span>Keep it under <b>100%</b> or a scandal hits! Cool it with <b>Community</b> spending or tapping <b>PRESS</b> on stage.</span>
         </div>
         <div class="cp-acts">
-          <button type="button" class="cp-ok" onclick={() => tutorial.completeHeat()}>Got it</button>
+          <button type="button" class="cp-ok" onclick={() => tutorial.completeHeat()}>Got it!</button>
           <button type="button" class="cp-skip" onclick={() => tutorial.skipAll()}>Skip</button>
         </div>
       </div>
@@ -757,15 +769,18 @@
     position: relative;
   }
   .bar-btn {
+    min-width: 0;
+    width: 100%;
     background: transparent;
     border: 1px solid transparent;
     border-radius: 7px;
-    padding: 3px 4px;
-    margin: -3px -4px;
+    padding: 3px 3px;
+    margin: 0;
     color: inherit;
     font: inherit;
     text-align: left;
     cursor: pointer;
+    overflow: hidden;
     transition: background 0.15s, border-color 0.15s;
   }
   .bar-btn:hover,
@@ -785,13 +800,28 @@
   .bar-lbl {
     display: flex;
     align-items: center;
-    gap: 3px;
+    gap: 2px;
+    min-width: 0;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .q-dot {
-    font-size: 0.6rem;
-    opacity: 0.48;
+    font-size: 0.58rem;
+    opacity: 0.45;
     margin-left: auto;
+    flex: none;
+  }
+  .cp-badge {
+    display: inline-block;
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    color: #1a1008;
+    background: #ffd166;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-bottom: 4px;
   }
   .heat-warn {
     font-size: 0.56rem;
