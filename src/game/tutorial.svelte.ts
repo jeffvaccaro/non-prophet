@@ -1,26 +1,40 @@
 export type StageTipKind = 'boom' | 'swooper' | 'press' | 'vip' | 'rebuke';
-export type CoachStep = 'preach' | 'buy_chairs' | 'heat_intro' | null;
+export type TourStepId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-const TUTORIAL_KEY = 'non-prophet-tutorial-v1';
+const TUTORIAL_KEY = 'non-prophet-tutorial-v2';
+
+export interface TourBaselines {
+  taps: number;
+  chairs: number;
+  outreach: number;
+  sermons: number;
+  staff: number;
+  spend: number;
+}
 
 interface TutorialData {
   skipped: boolean;
-  donePreach: boolean;
-  doneChairs: boolean;
-  doneHeat: boolean;
-  doneSermon: boolean;
-  doneEncore: boolean;
+  /** Current tour step 1..7, or 8 once graduated. */
+  step: number;
+  /** Whether the user dismissed the Heat header callout during Step 3. */
+  heatAck: boolean;
+  /** One-time 1-line tip inside Sermon choice modal & Encore reveal modal. */
+  doneSermonTip: boolean;
+  doneEncoreTip: boolean;
+  /** One-time 1-line Devil Mode heist intro banner. */
+  doneDevilIntro: boolean;
+  /** One-time floating stage tips for live moments. */
   seenTips: Partial<Record<StageTipKind, boolean>>;
 }
 
 function emptyData(): TutorialData {
   return {
     skipped: false,
-    donePreach: false,
-    doneChairs: false,
-    doneHeat: false,
-    doneSermon: false,
-    doneEncore: false,
+    step: 1,
+    heatAck: false,
+    doneSermonTip: false,
+    doneEncoreTip: false,
+    doneDevilIntro: false,
     seenTips: {},
   };
 }
@@ -48,10 +62,15 @@ class TutorialController {
   private loaded = loadData();
   d = $state<TutorialData>(this.loaded.data);
   guideOpen = $state(false);
-  /** Baseline tap count so Replay Tutorial works even on late-game saves. */
-  preachBaseline = $state(0);
-  /** Baseline buy count so Replay Tutorial works even when chairs are already owned. */
-  buyBaseline = $state(0);
+  /** Baselines so Replay Guided Tour works smoothly even on an existing late-game save. */
+  base = $state<TourBaselines>({
+    taps: 0,
+    chairs: 0,
+    outreach: 0,
+    sermons: 0,
+    staff: 0,
+    spend: 0,
+  });
   private hydratedFromSave = this.loaded.existed;
 
   private save() {
@@ -63,20 +82,36 @@ class TutorialController {
     }
   }
 
-  /** Called once on mount after save loads: avoid nagging veteran saves with Step 1/2. */
-  hydrateForExistingSave(totalTaps: number, chairsOwned: number, heatUnlocked: boolean) {
+  get active(): boolean {
+    return !this.d.skipped && this.d.step >= 1 && this.d.step <= 7;
+  }
+
+  /** Called once on mount after save loads: skip veteran saves straight past already-mastered steps. */
+  hydrateForExistingSave(chapter: number, taps: number, chairs: number) {
     if (this.hydratedFromSave) return;
     this.hydratedFromSave = true;
-    if (totalTaps >= 15) this.d.donePreach = true;
-    if (chairsOwned >= 1) this.d.doneChairs = true;
-    if (totalTaps >= 60 && heatUnlocked) this.d.doneHeat = true;
+    if (chapter >= 5 || taps >= 80) {
+      this.d.step = 8;
+      this.d.heatAck = true;
+    } else if (chapter >= 4) {
+      this.d.step = 6;
+      this.d.heatAck = true;
+    } else if (chapter >= 3) {
+      this.d.step = 5;
+      this.d.heatAck = true;
+    } else if (chapter >= 2) {
+      this.d.step = 3;
+    } else if (chairs >= 1) {
+      this.d.step = 3;
+    } else if (taps >= 12) {
+      this.d.step = 2;
+    }
     this.save();
   }
 
-  /** Called when player starts a brand-new career via Reset (keep skipped preference if chosen). */
+  /** Called when starting a brand-new career via Reset / Welcome. */
   onFreshCareer() {
-    this.preachBaseline = 0;
-    this.buyBaseline = 0;
+    this.base = { taps: 0, chairs: 0, outreach: 0, sermons: 0, staff: 0, spend: 0 };
     if (this.d.skipped) return;
     this.d = emptyData();
     this.save();
@@ -84,50 +119,51 @@ class TutorialController {
 
   skipAll() {
     this.d.skipped = true;
-    this.d.donePreach = true;
-    this.d.doneChairs = true;
-    this.d.doneHeat = true;
-    this.d.doneSermon = true;
-    this.d.doneEncore = true;
+    this.d.step = 8;
+    this.d.heatAck = true;
+    this.d.doneSermonTip = true;
+    this.d.doneEncoreTip = true;
+    this.d.doneDevilIntro = true;
     this.d.seenTips = { boom: true, swooper: true, press: true, vip: true, rebuke: true };
     this.save();
   }
 
-  replay(currentTaps: number, currentChairs: number) {
-    this.preachBaseline = currentTaps;
-    this.buyBaseline = currentChairs;
+  replay(baselines: TourBaselines) {
+    this.base = { ...baselines };
     this.d = emptyData();
     this.guideOpen = false;
     this.save();
   }
 
-  completePreach() {
-    if (this.d.donePreach) return;
-    this.d.donePreach = true;
+  advanceFrom(expectedStep: TourStepId): boolean {
+    if (this.d.skipped || this.d.step !== expectedStep) return false;
+    this.d.step = expectedStep + 1;
+    if (expectedStep >= 3) this.d.heatAck = true;
+    this.save();
+    return true;
+  }
+
+  ackHeat() {
+    if (this.d.heatAck) return;
+    this.d.heatAck = true;
     this.save();
   }
 
-  completeChairs() {
-    if (this.d.doneChairs) return;
-    this.d.doneChairs = true;
+  completeSermonTip() {
+    if (this.d.doneSermonTip) return;
+    this.d.doneSermonTip = true;
     this.save();
   }
 
-  completeHeat() {
-    if (this.d.doneHeat) return;
-    this.d.doneHeat = true;
+  completeEncoreTip() {
+    if (this.d.doneEncoreTip) return;
+    this.d.doneEncoreTip = true;
     this.save();
   }
 
-  completeSermon() {
-    if (this.d.doneSermon) return;
-    this.d.doneSermon = true;
-    this.save();
-  }
-
-  completeEncore() {
-    if (this.d.doneEncore) return;
-    this.d.doneEncore = true;
+  completeDevilIntro() {
+    if (this.d.doneDevilIntro) return;
+    this.d.doneDevilIntro = true;
     this.save();
   }
 

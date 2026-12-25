@@ -6,6 +6,7 @@
   import { fmt, pct, whole } from '../game/format';
   import { shareOrCopy } from '../game/share';
   import { game } from '../game/state.svelte';
+  import { tutorial } from '../game/tutorial.svelte';
   import { ui } from '../game/ui.svelte';
 
   let tab = $state<'shop' | 'feed'>('shop');
@@ -318,6 +319,13 @@
         </span>
       </div>
 
+      {#if !tutorial.d.skipped && !tutorial.d.doneDevilIntro && !s.ended}
+        <div class="d-coach" role="status">
+          <span>🔱 <b>2:00 Devil Heist:</b> Tap <b>WHISPER</b> fast for Influence, fire <b>Exodus Strikes</b>, catch floating <b>Prayer Orbs</b> &amp; claim their flock!</span>
+          <button type="button" class="d-coach-ok" onclick={() => tutorial.completeDevilIntro()}>Got it</button>
+        </div>
+      {/if}
+
       <div class="d-hero">
         <svg class="d-fork" viewBox="0 0 60 60" aria-hidden="true">
           <path d="M30 58 V22 M18 8 V24 q12 10 24 0 V8 M30 6 V22" fill="none" stroke={forkStroke} stroke-width="4" stroke-linecap="round" />
@@ -617,6 +625,35 @@
   }
   .backdrop.unarmed button {
     opacity: 0.5;
+  }
+  .d-coach {
+    margin: 6px 0 4px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, rgba(84, 18, 22, 0.96), rgba(36, 12, 16, 0.98));
+    border: 1.5px solid #ff7a6b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.72rem;
+    line-height: 1.3;
+    color: #ffe3de;
+    text-align: left;
+  }
+  .d-coach b {
+    color: #ffd57a;
+  }
+  .d-coach-ok {
+    background: linear-gradient(180deg, #f3ca60, #c89427);
+    border: 0;
+    color: #1a1106;
+    font-weight: 800;
+    font-size: 0.7rem;
+    padding: 4px 10px;
+    border-radius: 7px;
+    white-space: nowrap;
+    flex: none;
   }
   .devil-modal {
     border-color: #9e3d32;

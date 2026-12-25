@@ -3044,6 +3044,17 @@ class Game {
     this.save();
   }
 
+  /** Instant micro-reward granted when the player completes a Guided Tour step. */
+  grantTourBonus(cash: number, faith: number, msg: string) {
+    if (this.s.ended) return;
+    if (cash > 0) this.apply({ cash });
+    if (faith > 0) this.apply({ faith });
+    sound.blessing();
+    native.success();
+    this.post(msg, 'note', undefined, true);
+    this.save();
+  }
+
     get inboxPending(): number {
     return this.s.inbox.filter((m) => !m.resolved).length;
   }

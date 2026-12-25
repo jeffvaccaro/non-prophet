@@ -13,6 +13,7 @@
   import DevilTargetModal from './components/DevilTargetModal.svelte';
   import Modal from './components/Modal.svelte';
   import QuickGuide from './components/QuickGuide.svelte';
+  import TourBar from './components/TourBar.svelte';
   import Toasts from './components/Toasts.svelte';
   import type { Category } from './game/types';
   import { ui } from './game/ui.svelte';
@@ -99,7 +100,7 @@
     const resumingDevil = devil.s.active && devil.s.target && !devil.s.ended;
     if (resumingDevil) ui.devilActive = true;
     game.start();
-    tutorial.hydrateForExistingSave(game.s.taps, game.s.owned['chairs'] ?? 0, game.heatUnlocked);
+    tutorial.hydrateForExistingSave(game.chapter, game.s.taps, game.s.owned['chairs'] ?? 0);
     if (resumingDevil) devil.resume();
     // Playful friend raid-back alert if someone haunted one of your leaderboard churches in the last 24h!
     void fetchUnseenIncomingRaids().then((raids) => {
@@ -140,7 +141,9 @@
 
   <div class="desk" bind:this={deskEl}>
     <div class="sticky-top">
-      {#if game.chapter < 5}
+      {#if tutorial.active && !game.s.ended}
+        <TourBar />
+      {:else if game.chapter < 5}
         <div class="chapter-strip">
           <b>Ch. {game.chapter} · {game.chapterInfo.title}</b>
           <span>{game.chapterInfo.nextHint}</span>
@@ -195,12 +198,12 @@
         {/if}
       {/if}
       <nav class="tabs">
-        <button class:on={ui.tab === 'build'} onclick={() => (ui.tab = 'build')}>Build</button>
+        <button class:on={ui.tab === 'build'} class:tour-tab={tutorial.active && (tutorial.d.step === 2 || (tutorial.d.step === 3 && game.outreachUnlocked) || (tutorial.d.step === 5 && game.staffUnlocked))} onclick={() => (ui.tab = 'build')}>Build</button>
         {#if game.spendUnlocked}
-          <button class:on={ui.tab === 'spend'} onclick={() => (ui.tab = 'spend')}>Spend</button>
+          <button class:on={ui.tab === 'spend'} class:tour-tab={tutorial.active && tutorial.d.step === 6} onclick={() => (ui.tab = 'spend')}>Spend</button>
         {/if}
         {#if game.pastorTabUnlocked}
-          <button class:on={ui.tab === 'pastor'} onclick={() => (ui.tab = 'pastor')}>Pastor</button>
+          <button class:on={ui.tab === 'pastor'} class:tour-tab={tutorial.active && tutorial.d.step === 7} onclick={() => (ui.tab = 'pastor')}>Pastor</button>
         {/if}
         {#if game.mailUnlocked}
           <button class:on={ui.tab === 'mail'} onclick={() => { ui.tab = 'mail'; game.markMailRead(); }}>Mail{#if game.inboxPending > 0}<span class="badge">{game.inboxPending}</span>{/if}</button>
@@ -255,20 +258,20 @@
     <main class="panel" bind:this={panelEl}>
       {#if ui.tab === 'build'}
         <div class="subtabs">
-          <button class:on={ui.build === 'church'} onclick={() => (ui.build = 'church')}>Venue</button>
+          <button class:on={ui.build === 'church'} class:tour-tab={tutorial.active && tutorial.d.step === 2} onclick={() => (ui.build = 'church')}>Venue</button>
           {#if game.outreachUnlocked}
-            <button class:on={ui.build === 'generator'} onclick={() => (ui.build = 'generator')}>Outreach</button>
+            <button class:on={ui.build === 'generator'} class:tour-tab={tutorial.active && tutorial.d.step === 3} onclick={() => (ui.build = 'generator')}>Outreach</button>
           {/if}
           {#if game.staffUnlocked}
-            <button class:on={ui.build === 'staff'} onclick={() => (ui.build = 'staff')}>Staff</button>
+            <button class:on={ui.build === 'staff'} class:tour-tab={tutorial.active && tutorial.d.step === 5} onclick={() => (ui.build = 'staff')}>Staff</button>
           {/if}
         </div>
         <p class="cat-note">{notes[ui.build]}</p>
         <ItemList category={ui.build} />
       {:else if ui.tab === 'spend'}
         <div class="subtabs">
-          <button class:on={ui.spend === 'ministry'} onclick={() => (ui.spend = 'ministry')}>Ministry</button>
-          <button class:on={ui.spend === 'pastoral'} onclick={() => (ui.spend = 'pastoral')}>Pastoral</button>
+          <button class:on={ui.spend === 'ministry'} class:tour-tab={tutorial.active && tutorial.d.step === 6} onclick={() => (ui.spend = 'ministry')}>Ministry</button>
+          <button class:on={ui.spend === 'pastoral'} class:tour-tab={tutorial.active && tutorial.d.step === 6} onclick={() => (ui.spend = 'pastoral')}>Pastoral</button>
         </div>
         <p class="cat-note">{notes[ui.spend]}</p>
         <ItemList category={ui.spend} />
@@ -328,6 +331,16 @@
   }
   .chapter-strip span {
     color: var(--muted);
+  }
+  .tour-tab:not(.on) {
+    color: #ffe28a !important;
+    border-color: rgba(246, 213, 122, 0.75) !important;
+    background: rgba(227, 179, 65, 0.14) !important;
+    animation: tourTabGlow 1.3s ease-in-out infinite;
+  }
+  @keyframes tourTabGlow {
+    0%, 100% { box-shadow: inset 0 0 0 1px rgba(246, 213, 122, 0.35); }
+    50% { box-shadow: inset 0 0 10px rgba(246, 213, 122, 0.45); }
   }
   .goal-strip {
     display: flex;

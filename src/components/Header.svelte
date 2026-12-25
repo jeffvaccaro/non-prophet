@@ -36,13 +36,13 @@
 
   function toggleStatHelp(key: StatHelpKey) {
     statHelp = statHelp === key ? null : key;
-    if (key === 'heat') tutorial.completeHeat();
+    if (key === 'heat') tutorial.ackHeat();
   }
 
   const heatCoachActive = $derived(
-    !tutorial.d.skipped &&
-      tutorial.d.donePreach &&
-      !tutorial.d.doneHeat &&
+    tutorial.active &&
+      tutorial.d.step === 3 &&
+      !tutorial.d.heatAck &&
       game.heatUnlocked &&
       !game.s.modal &&
       !game.s.ended
@@ -428,12 +428,12 @@
     {:else if heatCoachActive}
       <div class="stat-pop warn coach-pop" role="status">
         <div>
-          <div class="cp-badge">STEP 3 OF 3 · NEW STAT UNLOCKED</div>
+          <div class="cp-badge">🚨 NEW STAT · TOUR 3/7</div>
           <b>👆 Watch 🚨 Heat — That's Scandal Risk!</b>
-          <span>Keep it under <b>100%</b> or a scandal hits! Cool it with <b>Community</b> spending or tapping <b>PRESS</b> on stage.</span>
+          <span>Keep it under <b>100%</b> or a scandal hits! Cool it with <b>Spend → Ministry</b> or tapping <b>PRESS</b> on stage.</span>
         </div>
         <div class="cp-acts">
-          <button type="button" class="cp-ok" onclick={() => tutorial.completeHeat()}>Got it!</button>
+          <button type="button" class="cp-ok" onclick={() => tutorial.ackHeat()}>Got it!</button>
           <button type="button" class="cp-skip" onclick={() => tutorial.skipAll()}>Skip</button>
         </div>
       </div>

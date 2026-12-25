@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ITEMS } from '../game/content';
   import { game } from '../game/state.svelte';
   import { tutorial } from '../game/tutorial.svelte';
   import { ui } from '../game/ui.svelte';
@@ -7,8 +8,23 @@
     tutorial.guideOpen = false;
   }
 
+  function countCat(cats: string[]): number {
+    let total = 0;
+    for (const item of ITEMS) {
+      if (cats.includes(item.category)) total += game.s.owned[item.id] ?? 0;
+    }
+    return total;
+  }
+
   function replay() {
-    tutorial.replay(game.s.taps, game.s.owned['chairs'] ?? 0);
+    tutorial.replay({
+      taps: game.s.taps,
+      chairs: game.s.owned['chairs'] ?? 0,
+      outreach: countCat(['generator']),
+      sermons: game.s.lastSermonAt,
+      staff: countCat(['staff']),
+      spend: countCat(['ministry', 'pastoral']),
+    });
     ui.jumpTo('pulpit');
   }
 
@@ -82,7 +98,7 @@
       </div>
 
       <div class="qg-foot">
-        <button type="button" class="qg-replay" onclick={replay}>↺ Replay Interactive Tips</button>
+        <button type="button" class="qg-replay" onclick={replay}>↺ Replay 7-Step Guided Tour</button>
         <button type="button" class="qg-done" onclick={close}>Got it!</button>
       </div>
     </div>

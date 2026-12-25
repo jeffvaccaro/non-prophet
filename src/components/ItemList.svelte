@@ -28,18 +28,11 @@
   type EffectChip = { text: string; tone?: 'good' | 'warn' | 'cool' | 'gold' };
   const chairsCoachActive = $derived(
     category === 'church' &&
-      !tutorial.d.skipped &&
-      tutorial.d.donePreach &&
-      !tutorial.d.doneChairs &&
+      tutorial.active &&
+      tutorial.d.step === 2 &&
       !game.s.modal &&
       !game.s.ended
   );
-
-  $effect(() => {
-    if (chairsCoachActive && (game.s.owned['chairs'] ?? 0) > tutorial.buyBaseline) {
-      tutorial.completeChairs();
-    }
-  });
 
   function effectChips(i: Item): EffectChip[] {
     const e = i.effects;
@@ -155,12 +148,6 @@
   {@const isChairsCoach = chairsCoachActive && item.id === 'chairs'}
   {@const chips = effectChips(item)}
   {#if open}
-    {#if isChairsCoach}
-      <div class="item-coach" role="status">
-        <span>👆 <b>Step 2:</b> Buy <b>Folding Chairs</b> to grow your crowd &amp; earn passive cash!</span>
-        <button type="button" class="ic-skip" onclick={() => tutorial.skipAll()}>Skip</button>
-      </div>
-    {/if}
     <div class="item cat-{item.category}" class:owned={n > 0} class:active class:coach-glow={isChairsCoach}>
       <div class="icon" style:animation-duration={active ? period(item, n) : undefined}>{item.icon}</div>
       <div>
@@ -392,31 +379,6 @@
     background: rgba(224, 86, 75, 0.15);
     border-color: rgba(224, 86, 75, 0.38);
     color: #ffada4;
-  }
-  .item-coach {
-    margin: 2px 0 6px;
-    padding: 7px 10px;
-    border-radius: 9px;
-    background: rgba(38, 29, 14, 0.94);
-    border: 1px solid rgba(227, 179, 65, 0.65);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 0.74rem;
-    color: #f6ead4;
-  }
-  .item-coach b {
-    color: #fae094;
-  }
-  .ic-skip {
-    background: transparent;
-    border: 0;
-    color: var(--muted);
-    font-size: 0.66rem;
-    text-decoration: underline;
-    cursor: pointer;
-    flex: none;
   }
   .item.coach-glow {
     border-color: rgba(246, 213, 122, 0.85);

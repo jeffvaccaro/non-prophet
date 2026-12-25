@@ -230,7 +230,7 @@
         <div class="actions">
           <button class="primary" disabled={!name.trim()} onclick={submitWelcome}>Open the doors</button>
         </div>
-        <div class="welcome-note">✨ A quick 3-step interactive coach walks you through your first minute (skip anytime).</div>
+        <div class="welcome-note">✨ A 7-step rewarded Guided Tour walks you through every system as it unlocks (skip anytime).</div>
 
       {:else if m.kind === 'sermon'}
         {@const occ = m.occasion ? occasionById(m.occasion) : undefined}
@@ -246,21 +246,21 @@
         <div class="pews" aria-hidden="true">
           {#each Array(24) as _, i}<span style:animation-delay="{(i * 0.17) % 1.4}s"></span>{/each}
         </div>
-        {#if !tutorial.d.skipped && !tutorial.d.doneSermon}
+        {#if !tutorial.d.skipped && !tutorial.d.doneSermonTip}
           <div class="tut-tip">💡 Match the <b>Crowd Vibe</b> above for better odds — then cash out safe or risk an Encore!</div>
         {/if}
         <p class="tell">{m.tell}</p>
         <div class="choices sermons">
           {#each m.ids as id}
             {@const sm = sermonById(id)}
-            <button class="sermon {sm.tone}" onclick={() => { tutorial.completeSermon(); game.chooseSermon(sm); }}>
+            <button class="sermon {sm.tone}" onclick={() => { tutorial.completeSermonTip(); game.chooseSermon(sm); }}>
               <span class="tone">{toneLabel[sm.tone]}</span>
               <b>{sm.title}</b>
               <span class="verse">{sm.text}</span>
             </button>
           {/each}
           {#if m.offcuff}
-            <button class="sermon offcuff" onclick={() => { tutorial.completeSermon(); game.chooseOffCuff(); }}>
+            <button class="sermon offcuff" onclick={() => { tutorial.completeSermonTip(); game.chooseOffCuff(); }}>
               <span class="tone">No notes</span>
               <b>Off the cuff</b>
               <span class="verse">You close the binder. You see what happens.</span>
@@ -428,7 +428,7 @@
                 </div>
               {:else}
                 {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
-                  {#if !tutorial.d.skipped && !tutorial.d.doneEncore}
+                  {#if !tutorial.d.skipped && !tutorial.d.doneEncoreTip}
                     <div class="tut-tip">💡 Bank safely with the gold button, or tap <b>Encore!</b> to risk your pot for 2×–4×!</div>
                   {/if}
                   <div class="pot-strip">
@@ -441,11 +441,11 @@
                 {/if}
                 <div class="actions pyl-actions">
                   {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
-                    <button type="button" class="encore-btn" onclick={() => { tutorial.completeEncore(); game.pressYourLuckEncore(); }}>
+                    <button type="button" class="encore-btn" onclick={() => { tutorial.completeEncoreTip(); game.pressYourLuckEncore(); }}>
                       🎲 Encore! ({nextEncoreMult(m.encoreCount)})
                     </button>
                   {/if}
-                  <button class="primary" onclick={() => { tutorial.completeEncore(); game.closeModal(); }}>
+                  <button class="primary" onclick={() => { tutorial.completeEncoreTip(); game.closeModal(); }}>
                     {m.whammyBusted ? 'Walk it off' : m.quality === 'flop' ? 'Cut to commercial' : m.encoreCount > 0 ? `Cash out (${m.encoreMult}×)!` : m.quality === 'hit' ? 'Take a bow' : 'Carry on'}
                   </button>
                 </div>
