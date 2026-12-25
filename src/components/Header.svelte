@@ -778,9 +778,9 @@
     margin: 0;
     color: var(--muted);
     font-family: inherit;
-    font-size: 0.64rem;
+    font-size: 0.62rem;
     font-weight: 600;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.015em;
     text-transform: uppercase;
     text-align: left;
     cursor: pointer;
