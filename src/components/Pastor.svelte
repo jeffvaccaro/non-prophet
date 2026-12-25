@@ -6,6 +6,7 @@
   import { devil } from '../game/devil.svelte';
   import { money, whole } from '../game/format';
   import { shareOrCopy } from '../game/share';
+  import TrophyShelf from './TrophyShelf.svelte';
 
   const s = $derived(game.s);
   const st = $derived(game.stats);
@@ -36,11 +37,6 @@
   const hall = $derived((s.ended, loadHall()));
   const endingTitle = (id: string) => ENDINGS.find((e) => e.id === id)?.title ?? id;
   const isLossEnding = (id: string) => Boolean(ENDINGS.find((e) => e.id === id)?.loss);
-  const collectibleEndings = ENDINGS.filter((e) => e.id !== 'overlord' && e.id !== 'redeemed');
-  const discoveredIds = $derived(new Set(hall.map((h) => h.ending)));
-  const discoveredCount = $derived(collectibleEndings.filter((e) => discoveredIds.has(e.id)).length);
-  let selectedEndingId = $state<string | null>(null);
-  const selectedEnding = $derived(collectibleEndings.find((e) => e.id === selectedEndingId) ?? null);
 
   let newName = $state('');
   let copiedAt = $state<number | null>(null);
@@ -99,6 +95,8 @@
     </div>
     <div class="truth">Fed, housed, counseled, bled, or buried. These numbers do not appear on the Jumbotron. The Gatekeeper reads them twice.</div>
   </div>
+
+  <TrophyShelf />
 
   <div class="card">
     <div class="k">Charisma</div>
@@ -210,35 +208,7 @@
     {/if}
   </div>
 
-  <div class="card">
-    <div class="k">Endings Discovered · {discoveredCount} / {collectibleEndings.length}</div>
-    <div class="truth">Tap any locked ending for a clue. Permanent Spiritual Gifts carry across lives to help you unlock all {collectibleEndings.length}.</div>
-    <div class="trophies">
-      {#each collectibleEndings as end}
-        {@const got = discoveredIds.has(end.id)}
-        <button
-          type="button"
-          class="trophy"
-          class:got
-          class:loss={end.loss}
-          class:picked={selectedEndingId === end.id}
-          onclick={() => (selectedEndingId = selectedEndingId === end.id ? null : end.id)}
-          title={got ? end.title : end.hint ?? 'Undiscovered ending'}
-        >
-          {got ? (end.loss ? '⚠️' : '🏆') : '🔒'} {got ? end.title : '???'}
-        </button>
-      {/each}
-    </div>
-    {#if selectedEnding}
-      {@const gotSel = discoveredIds.has(selectedEnding.id)}
-      <div class="trophy-clue" class:got={gotSel}>
-        <b>{gotSel ? `${selectedEnding.loss ? '⚠️' : '🏆'} ${selectedEnding.title}` : '🔒 Locked Ending Clue'}</b>
-        <span>{selectedEnding.hint ?? 'Discover this ending through a unique career path.'}</span>
-      </div>
-    {/if}
-  </div>
-
-  {#if hall.length}
+    {#if hall.length}
     <div class="card">
       <div class="k">Hall of Pastors</div>
       <ul class="hall">
@@ -339,32 +309,6 @@
     padding: 4px 10px;
     font-size: 0.8rem;
   }
-  .trophies {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 8px;
-  }
-  .trophy {
-    font-size: 0.72rem;
-    padding: 3px 8px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--muted);
-    opacity: 0.72;
-  }
-  .trophy.got {
-    opacity: 1;
-    color: var(--gold);
-    border-color: rgba(227, 179, 65, 0.45);
-    background: rgba(227, 179, 65, 0.1);
-  }
-  .trophy.got.loss {
-    color: #ff9c8e;
-    border-color: rgba(224, 86, 75, 0.45);
-    background: rgba(224, 86, 75, 0.1);
-  }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
   .green { color: var(--green); }
   .red { color: var(--heat); }
@@ -418,31 +362,5 @@
     border-radius: 5px;
     margin-left: 6px;
     vertical-align: middle;
-  }
-  .trophy {
-    cursor: pointer;
-    font-family: var(--font);
-  }
-  .trophy.picked {
-    border-color: var(--gold);
-    box-shadow: 0 0 8px rgba(227, 179, 65, 0.35);
-  }
-  .trophy-clue {
-    margin-top: 8px;
-    padding: 7px 10px;
-    border-radius: 8px;
-    background: rgba(20, 15, 11, 0.85);
-    border: 1px solid rgba(227, 179, 65, 0.35);
-    font-size: 0.78rem;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .trophy-clue b {
-    color: var(--gold);
-  }
-  .trophy-clue span {
-    color: var(--muted);
-    line-height: 1.35;
   }
 </style>
