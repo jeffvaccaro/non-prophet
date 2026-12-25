@@ -357,6 +357,38 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
    - Prepare Google Play Console assets: 1024×500 Feature Graphic (matching Art Deco sunburst style), 4–6 phone screenshots (S24 Ultra / 1080×2400), public Privacy Policy page (can host at `jeffvaccaro.github.io/non-prophet/privacy.html`), Data Safety form (anonymous device ID + Supabase leaderboard scores), and IARC content rating questionnaire.
    - Start with Google Play **Closed Testing** (12 testers × 14 days for personal Play Console accounts), then promote to Production!
 
+### Current Status (Dec 25, 2026) — Store Launch & Update 1 Ready!
+- **Legal Entity & Branding:** `webdad3 Solutions LLC` (`com.webdad3solutionsllc.nonprophet`), contact email `webdadsolutionsllc@gmail.com`, live company site `https://webdad3solutions.com` (Home, `/privacy`, `/support` all live on Google Sites; GitHub Pages `privacy.html` & `support.html` also synced).
+- **Google Play Store (Android):**
+  - Signed `v3.10.3` (`versionCode 16`, `minSdkVersion 24`, `targetSdkVersion 36`, upload keystore in GitHub Secrets) submitted to **Production** across 178 regions and currently **In review** (0 policy issues).
+  - Merchant account + Ally bank verified, **15% service fee enrolled**, **License testing** enabled (`Testers` checked, `RESPOND_NORMALLY`), and all **9 One-Time Products (IAPs)** active via direct `@capgo/native-purchases@7.19.3` (zero RevenueCat middleman!).
+  - **IMPORTANT:** Do **not** upload a new `.aab` or edit Play Console metadata until `v3.10.3` clears first review!
+- **Apple App Store (iOS):**
+  - Cloud Xcode workflow (`.github/workflows/ios-testflight.yml`) verified green on `macos-15`, opaque `1024×1024` RGB icon ready, 6 Apple 6.9" (`1290×2796`) screenshots ready in `store-assets/apple-app-store/`.
+  - Waiting on Apple Developer Organization LLC verification call/email.
+- **Shipped on `main` / Web Preview (`v3.12.1`, Dec 25, 2026):**
+  - Sound previews gated behind `DEV` / `?dev=1`; `PRESS`, `Greet`, `REBUKE`, Miracle Bonus Wheel, back-to-back Soul Boom breather, single-line Souls Saved/Lost header, and 4 painted stage-wing cast sprites all shipped.
+  - **7-Step Rewarded Guided Tour** (`src/game/tutorial.svelte.ts`, `src/components/TourBar.svelte`) covering Fervor → Venue → `🚨 Heat` + Outreach → Press Your Luck Sermons → Staff + `🎤 Charisma` + Mail → `Spend` (`❤️ Ministry` vs `💎 Pastoral`) → `Pastor` (Endings, Leaderboards & `🔱 Devil Mode`), plus one-time Devil Mode heist banner, one-time stage pointers, tappable `✨ Faith` / `🚨 Heat` / `🎤 Charisma` / `Souls Lost` explainers, scannable upgrade effect chips, and `?` Field Guide (`QuickGuide.svelte`).
+  - **Visual Ending Trophy Shelf** (`src/components/TrophyShelf.svelte`, `src/game/trophies.ts`) promoted near the top of **Pastor → Profile** with 3-column tiered medallions (`Celestial`, `Secret`, `Showbiz`, `Notorious`, `Downfall`, `Other Side`), completion progress bar, category filters, silhouette teasers + riddle clues, and unlocked verdict plaques with `Share`.
+
+### Planned Post-Launch Multi-Version Roadmap
+1. **Update 1 — `v3.12.2` (First Post-Approval Store Update + Apple Day-1 Launch):**
+   - Already built in `v3.12.1`: 7-Step Rewarded Guided Tour, `🚨 Heat` clarity & tappable stat explainers, `?` Field Guide, scannable upgrade chips, and **Visual Ending Trophy Shelf** (Collector Hook).
+   - **Next polish (`v3.12.2`):** Redesign the Final Audit **yellow sticky note + Ledger** block in `src/components/Modal.svelte` so it matches the painted celestial artwork and Trophy Medallion aesthetic cleanly (pending Jeff's choice: Open Art Deco Ledger vs. Form 1040-G Audit Slip vs. Embossed Book + Corner Slip).
+   - **Post-approval Play Console metadata update:** Switch Privacy Policy URL to `https://webdad3solutions.com/privacy` and Website URL to `https://webdad3solutions.com` (HTTPS).
+2. **Update 2 — `v3.13.0` (Recurring Mini-Storylines):**
+   - 3 connected, punchy 3-part storylines woven into the existing Mail / Dilemma system (zero new menus):
+     - *The Beat Reporter* (follows your rise from strip mall to scandal or redemption)
+     - *The Rival Across the Highway* (competing church revival tug-of-war or community truce)
+     - *The Whistleblower Accountant* (spots your personal cut — hush, come clean, or put them on the board)
+3. **Update 3 — `v3.14.0` (Visual Polish & Stage Payoff):**
+   - 2-second **Venue Grand-Opening Reveal** (celebratory ribbon-cutting / spotlight reveal when moving up a tier)
+   - **Stage Visuals Reflecting Your Choices** (Ministry → warm community banners/crates/aura vs. Pastoral → velvet VIP ropes, gold trim, paparazzi flashes)
+   - **Devil Mode Visual Escalation** (intensifying crimson embers, cracks, and lightning at 25% / 50% / 75% claimed)
+4. **Update 4 — `v3.15.0` (Replayability & Social Sharing):**
+   - Optional **New Game+ Challenge Modes** (*Speedrun 20-Year Career*, *Vow of Poverty*, *High Roller 2× Cash / 2× Heat*)
+   - **Shareable Audit / Devil Roast Image Cards** for group texts and friend rivalries.
+
 ### Supabase Database (`kxxrqfutsazddegvzjoi`)
 - `public.leaderboard` — end-of-life Pastor & Other Side runs (`ending` CHECK supports all 19 `EndingId`s; RLS enabled, 0 security lints).
 - `public.devil_raids` — 2:00 Devil Heist raids & 24h Leaderboard Haunts (RLS enabled, 0 security lints).
