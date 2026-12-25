@@ -774,10 +774,14 @@
     background: transparent;
     border: 1px solid transparent;
     border-radius: 7px;
-    padding: 3px 3px;
+    padding: 3px 2px;
     margin: 0;
-    color: inherit;
-    font: inherit;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
     text-align: left;
     cursor: pointer;
     overflow: hidden;

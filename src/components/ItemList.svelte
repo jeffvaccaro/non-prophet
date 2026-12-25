@@ -244,7 +244,10 @@
     color: var(--muted);
   }
   .item {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .item > div {
+    min-width: 0;
   }
   .icon {
     font-size: 1.6rem;
