@@ -865,6 +865,10 @@
               </div>
 
               {#if reckonBeat >= 3}
+                <div class="af-verdict {meta.verdictTone}">
+                  <span class="af-v-lbl">FINAL GATE VERDICT</span>
+                  <b>{meta.verdictTone === 'admitted' ? '✅' : meta.verdictTone === 'special' ? '✨' : meta.verdictTone === 'limbo' ? '⏳' : '⬇️'} {meta.verdict}</b>
+                </div>
                 <div class="af-exhibit">
                   <span class="af-ex-tag">EXHIBIT A</span>
                   <span class="af-ex-txt">{exhibitA}</span>
@@ -1460,6 +1464,55 @@
     line-height: 1.35;
     color: #efe2cb;
     font-style: italic;
+  }
+  .af-verdict {
+    margin-top: 9px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    text-align: center;
+    animation: verdictPop 0.34s cubic-bezier(0.2, 1.5, 0.4, 1);
+  }
+  .af-verdict .af-v-lbl {
+    display: block;
+    font-size: 0.55rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    opacity: 0.82;
+    margin-bottom: 2px;
+  }
+  .af-verdict b {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    line-height: 1.25;
+  }
+  .af-verdict.admitted {
+    background: linear-gradient(135deg, rgba(58, 138, 72, 0.32), rgba(227, 179, 65, 0.22));
+    border: 1.5px solid #8fe396;
+    color: #d8ffdc;
+    box-shadow: 0 0 16px rgba(111, 191, 115, 0.28);
+  }
+  .af-verdict.special {
+    background: linear-gradient(135deg, rgba(145, 92, 224, 0.32), rgba(227, 179, 65, 0.22));
+    border: 1.5px solid #d6b4ff;
+    color: #f3e6ff;
+    box-shadow: 0 0 16px rgba(185, 130, 255, 0.3);
+  }
+  .af-verdict.limbo {
+    background: linear-gradient(135deg, rgba(196, 138, 44, 0.28), rgba(88, 62, 24, 0.34));
+    border: 1.5px solid #f0c05a;
+    color: #ffe8b0;
+  }
+  .af-verdict.denied {
+    background: linear-gradient(135deg, rgba(176, 36, 36, 0.42), rgba(68, 14, 16, 0.5));
+    border: 1.5px solid #ff7062;
+    color: #ffd6d0;
+    box-shadow: 0 0 16px rgba(255, 82, 71, 0.32);
+  }
+  @keyframes verdictPop {
+    0% { opacity: 0; transform: scale(0.92); }
+    100% { opacity: 1; transform: scale(1); }
   }
   .beat-final {
     animation: fadeUp 0.4s ease-out;
