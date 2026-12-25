@@ -5,7 +5,47 @@
   import { fmt, money, pct, whole } from '../game/format';
   import { copyText } from '../game/share';
   import { getNotifEnabled, isNative, setNotifEnabled } from '../game/native';
+  import { tutorial } from '../game/tutorial.svelte';
   import { VERSION_LABEL } from '../game/version';
+
+  type StatHelpKey = 'faith' | 'heat' | 'oratory' | 'lost';
+  let statHelp = $state<StatHelpKey | null>(null);
+  let barsEl = $state<HTMLElement | null>(null);
+
+  const STAT_HELP: Record<StatHelpKey, { title: string; body: string; tone?: 'warn' }> = {
+    faith: {
+      title: '✨ Faith — Room Devotion',
+      body: 'Boosts souls & keeps the crowd seated. Drop below 30% and souls start backsliding — preach or hit sermons to refill.',
+    },
+    heat: {
+      title: '🚨 Heat — Scandal Risk (Keep Low!)',
+      body: 'Rises from flashy spending & greedy sermons. Hit 100% and a scandal hits! Cool it with Spend → Community or tapping PRESS on stage.',
+      tone: 'warn',
+    },
+    oratory: {
+      title: '🎤 Charisma — Stage Command',
+      body: 'Improves Weekly Message odds & unlocks bigger venues. Preach personally or buy Staff → Training so it doesn’t rust.',
+    },
+    lost: {
+      title: '🔱 Souls Lost',
+      body: 'Lost to low Faith (<30%), Temptation, or scandals. Tap REBUKE on the Adversary or win Miracles to redeem them back.',
+      tone: 'warn',
+    },
+  };
+
+  function toggleStatHelp(key: StatHelpKey) {
+    statHelp = statHelp === key ? null : key;
+    if (key === 'heat') tutorial.completeHeat();
+  }
+
+  const heatCoachActive = $derived(
+    !tutorial.d.skipped &&
+      tutorial.d.donePreach &&
+      !tutorial.d.doneHeat &&
+      game.heatUnlocked &&
+      !game.s.modal &&
+      !game.s.ended
+  );
 
   let audioOpen = $state(false);
   let muted = $state(sound.prefs.muted);
@@ -25,6 +65,23 @@
 
   $effect(() => {
     if (game.s.modal && audioOpen) audioOpen = false;
+    if (game.s.modal && statHelp) statHelp = null;
+  });
+
+  $effect(() => {
+    if (!statHelp) return;
+    const onDocDown = (e: PointerEvent) => {
+      if (barsEl && !barsEl.contains(e.target as Node)) statHelp = null;
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') statHelp = null;
+    };
+    document.addEventListener('pointerdown', onDocDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDocDown);
+      window.removeEventListener('keydown', onKey);
+    };
   });
 
   $effect(() => {
@@ -127,6 +184,15 @@
         </button>
       {/if}
       <span class="age">Year {Math.floor(st.year)}</span>
+      <button
+        type="button"
+        class="mute guide-btn"
+        onclick={() => { audioOpen = false; tutorial.guideOpen = true; }}
+        aria-label="How to play"
+        title="How to play"
+      >
+        ?
+      </button>
       <span class="audio-wrap" bind:this={audioEl}>
         <button
           type="button"
@@ -254,7 +320,12 @@
       </div>
     </div>
     {#if showEvil}
-      <div class="lost" title="Souls lost to low Faith (<30% backsliding), Temptation, or scandals. Preach & build Faith-regen to stop backsliding; Rebuke the Adversary or build Ministry to lower Temptation.">
+      <button
+        type="button"
+        class="lost lost-btn"
+        onclick={() => toggleStatHelp('lost')}
+        title="Tap to see why souls are lost"
+      >
         <svg class="fork skin-{cosmetics.s.fork}" viewBox="0 0 60 60" aria-hidden="true">
           <path d="M30 58 V22 M18 8 V24 q12 10 24 0 V8 M30 6 V22" fill="none" stroke={forkStroke} stroke-width="4" stroke-linecap="round" />
           <circle cx="30" cy="40" r="11" fill={forkFace} />
@@ -262,10 +333,10 @@
         </svg>
         <div>
           <div class="n">{whole(s.soulsLost)}</div>
-          <div class="l">Souls Lost</div>
+          <div class="l">Souls Lost <span class="q-dot">ⓘ</span></div>
           <div class="temp" class:draining={totalSoulLoss > 0.05}>{soulLossLabel}</div>
         </div>
-      </div>
+      </button>
     {/if}
   </div>
 
@@ -290,21 +361,69 @@
     </div>
   </div>
 
-  <div class="bars" class:one={!game.heatUnlocked} class:three={game.oratoryUnlocked}>
-    <div class="bar faith">
-      Faith {pct(s.faith)}
-      <div class="track"><div class="fill" style:width="{s.faith}%"></div></div>
+  <div class="bars-wrap" bind:this={barsEl}>
+    <div class="bars" class:one={!game.heatUnlocked} class:three={game.oratoryUnlocked}>
+      <button
+        type="button"
+        class="bar faith bar-btn"
+        class:active={statHelp === 'faith'}
+        class:low={s.faith < 30}
+        onclick={() => toggleStatHelp('faith')}
+        aria-expanded={statHelp === 'faith'}
+      >
+        <span class="bar-lbl">✨ Faith {pct(s.faith)} <span class="q-dot">ⓘ</span></span>
+        <div class="track"><div class="fill" style:width="{s.faith}%"></div></div>
+      </button>
+      {#if game.heatUnlocked}
+        <button
+          type="button"
+          class="bar heat bar-btn"
+          class:active={statHelp === 'heat'}
+          class:hot={s.heat >= 70}
+          class:coach-glow={heatCoachActive}
+          onclick={() => toggleStatHelp('heat')}
+          aria-expanded={statHelp === 'heat'}
+        >
+          <span class="bar-lbl">
+            🚨 Heat {pct(s.heat)}{#if s.heat >= 70} <span class="heat-warn">Scandal!</span>{/if}{#if s.forcedCollapses > 0} <span class="strikes" class:final={s.forcedCollapses >= MAX_FORCED_STRIKES - 1} title="Heat-100 collapses before federal indictment">{s.forcedCollapses >= MAX_FORCED_STRIKES - 1 ? '⚠ FINAL' : `⚠ ${s.forcedCollapses}/${MAX_FORCED_STRIKES}`}</span>{/if}
+            <span class="q-dot">ⓘ</span>
+          </span>
+          <div class="track"><div class="fill" style:width="{s.heat}%"></div></div>
+        </button>
+      {/if}
+      {#if game.oratoryUnlocked}
+        <button
+          type="button"
+          class="bar oratory bar-btn"
+          class:active={statHelp === 'oratory'}
+          onclick={() => toggleStatHelp('oratory')}
+          aria-expanded={statHelp === 'oratory'}
+        >
+          <span class="bar-lbl">🎤 Charisma {pct(s.oratory)} <span class="q-dot">ⓘ</span></span>
+          <div class="track"><div class="fill" style:width="{s.oratory}%"></div></div>
+        </button>
+      {/if}
     </div>
-    {#if game.heatUnlocked}
-      <div class="bar heat">
-        Heat {pct(s.heat)}{#if s.forcedCollapses > 0} <span class="strikes" class:final={s.forcedCollapses >= MAX_FORCED_STRIKES - 1} title="Heat-100 collapses before federal indictment">{s.forcedCollapses >= MAX_FORCED_STRIKES - 1 ? '⚠ FINAL' : `⚠ ${s.forcedCollapses}/${MAX_FORCED_STRIKES}`}</span>{/if}
-        <div class="track"><div class="fill" style:width="{s.heat}%"></div></div>
+
+    {#if statHelp}
+      {@const info = STAT_HELP[statHelp]}
+      <div class="stat-pop" class:warn={info.tone === 'warn'} role="status">
+        <div>
+          <b>{info.title}</b>
+          <span>{info.body}</span>
+        </div>
+        <button type="button" class="sp-x" onclick={() => (statHelp = null)} aria-label="Close">✕</button>
       </div>
-    {/if}
-    {#if game.oratoryUnlocked}
-      <div class="bar oratory" title="Charisma: how well you command the room. Preach, deliver sermons, or train — let staff do all the talking and it rusts.">
-        Charisma {pct(s.oratory)}
-        <div class="track"><div class="fill" style:width="{s.oratory}%"></div></div>
+    {:else if heatCoachActive}
+      <div class="stat-pop warn coach-pop" role="status">
+        <div>
+          <b>👆 New: 🚨 Heat = Scandal Risk!</b>
+          <span>Keep it below <b>100%</b> or you get busted. Cool it with <b>Community</b> spending or tapping <b>PRESS</b> on stage.</span>
+        </div>
+        <div class="cp-acts">
+          <button type="button" class="cp-ok" onclick={() => tutorial.completeHeat()}>Got it</button>
+          <button type="button" class="cp-skip" onclick={() => tutorial.skipAll()}>Skip</button>
+        </div>
       </div>
     {/if}
   </div>
@@ -614,5 +733,144 @@
   @keyframes forkBob {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(2px); }
+  }
+  .guide-btn {
+    font-weight: 800;
+    font-size: 0.78rem;
+    min-width: 24px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(227, 179, 65, 0.4);
+    color: var(--gold);
+    background: rgba(227, 179, 65, 0.08);
+  }
+  .lost-btn {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+  }
+  .bars-wrap {
+    position: relative;
+  }
+  .bar-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 3px 4px;
+    margin: -3px -4px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .bar-btn:hover,
+  .bar-btn.active {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(227, 179, 65, 0.35);
+  }
+  .bar-btn.coach-glow {
+    background: rgba(224, 86, 75, 0.14);
+    border-color: rgba(255, 160, 120, 0.85);
+    animation: barCoachPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes barCoachPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 130, 100, 0.45); }
+    50% { box-shadow: 0 0 12px 2px rgba(255, 130, 100, 0.65); }
+  }
+  .bar-lbl {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+  .q-dot {
+    font-size: 0.6rem;
+    opacity: 0.48;
+    margin-left: auto;
+  }
+  .heat-warn {
+    font-size: 0.56rem;
+    font-weight: 800;
+    color: #fff;
+    background: #c93328;
+    border-radius: 4px;
+    padding: 0 4px;
+    letter-spacing: 0.03em;
+    animation: warnBlink 1.1s ease-in-out infinite;
+  }
+  @keyframes warnBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+  .bar-btn.low .bar-lbl {
+    color: #ff9c8e;
+  }
+  .stat-pop {
+    margin-top: 7px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(26, 21, 16, 0.96);
+    border: 1px solid rgba(227, 179, 65, 0.45);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.72rem;
+    line-height: 1.35;
+    color: #e6dac8;
+    text-align: left;
+  }
+  .stat-pop.warn {
+    background: rgba(44, 15, 14, 0.96);
+    border-color: rgba(235, 105, 90, 0.65);
+  }
+  .stat-pop b {
+    display: block;
+    font-size: 0.75rem;
+    color: #fae094;
+    margin-bottom: 2px;
+  }
+  .stat-pop.warn b {
+    color: #ffb8ad;
+  }
+  .sp-x {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+    padding: 2px 4px;
+    cursor: pointer;
+    flex: none;
+  }
+  .cp-acts {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: none;
+  }
+  .cp-ok {
+    background: linear-gradient(180deg, #e8bf59, #c49328);
+    border: 0;
+    color: #1a1207;
+    font-weight: 800;
+    font-size: 0.68rem;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .cp-skip {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font-size: 0.62rem;
+    padding: 2px;
+    cursor: pointer;
+    text-decoration: underline;
   }
 </style>

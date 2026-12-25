@@ -12,9 +12,11 @@
   import DevilMode from './components/DevilMode.svelte';
   import DevilTargetModal from './components/DevilTargetModal.svelte';
   import Modal from './components/Modal.svelte';
+  import QuickGuide from './components/QuickGuide.svelte';
   import Toasts from './components/Toasts.svelte';
   import type { Category } from './game/types';
   import { ui } from './game/ui.svelte';
+  import { tutorial } from './game/tutorial.svelte';
   import { cosmetics } from './game/cosmetics.svelte';
   import { devil } from './game/devil.svelte';
   import { fetchUnseenIncomingRaids } from './game/leaderboard';
@@ -97,6 +99,7 @@
     const resumingDevil = devil.s.active && devil.s.target && !devil.s.ended;
     if (resumingDevil) ui.devilActive = true;
     game.start();
+    tutorial.hydrateForExistingSave(game.s.taps, game.s.owned['chairs'] ?? 0, game.heatUnlocked);
     if (resumingDevil) devil.resume();
     // Playful friend raid-back alert if someone haunted one of your leaderboard churches in the last 24h!
     void fetchUnseenIncomingRaids().then((raids) => {
@@ -299,6 +302,7 @@
   </div>
 
   <Modal />
+  <QuickGuide />
   <Toasts />
 </div>
 {/if}

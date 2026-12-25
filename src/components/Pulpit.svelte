@@ -3,6 +3,7 @@
   import { EMPTY_ROOM_SECONDS, FORECLOSURE_SECONDS, game, TAKEOVER_SECONDS } from '../game/state.svelte';
   import { BOOM_MULT, SERMON_IDLE_SECONDS, TAPS_PER_SERMON } from '../game/content';
   import { fmt } from '../game/format';
+  import { tutorial } from '../game/tutorial.svelte';
 
   let floats = $state<{ id: number; x: number; y: number; text: string; staff?: boolean; bad?: boolean }[]>([]);
   let nextId = 0;
@@ -74,6 +75,13 @@
   const onAirLive = $derived(Boolean(pev?.kind === 'onair' && pev.readyAt !== undefined && s.ageSeconds >= pev.readyAt));
   const hype = $derived(game.hype);
   const hypeMult = $derived(game.hypeMult);
+  const preachCoachActive = $derived(!tutorial.d.skipped && !tutorial.d.donePreach && !s.modal && !s.ended);
+  const preachTapsDone = $derived(Math.min(5, Math.max(0, s.taps - tutorial.preachBaseline)));
+  $effect(() => {
+    if (preachCoachActive && s.taps - tutorial.preachBaseline >= 5) {
+      tutorial.completePreach();
+    }
+  });
   const danger = $derived.by(() => {
     if (s.ended) return null;
     if (s.bankruptSecs >= 1) {
@@ -115,6 +123,7 @@
   <div class="preach-wrap">
     <button
       class="preach"
+      class:coach-glow={preachCoachActive}
       style:--hype="{hype}%"
       onpointerdown={onTap}
       ontouchstart={(e) => e.preventDefault()}
@@ -154,6 +163,13 @@
       <span>{hypeMult >= 5 ? '👑' : hypeMult >= 4 ? '💫' : hypeMult >= 3 ? '🌟' : hypeMult >= 2 ? '⚡' : '🔥'} Fervor ×{hypeMult}{hypeMult >= 5 ? ' MAX!' : ''}</span>
     </div>
   </div>
+
+  {#if preachCoachActive}
+    <div class="coach-pill" role="status">
+      <span>👆 <b>Tap PREACH fast</b> to earn cash &amp; build 🔥 Fervor! <b>({preachTapsDone}/5)</b></span>
+      <button type="button" class="coach-skip" onclick={() => tutorial.skipAll()}>Skip</button>
+    </div>
+  {/if}
 
   {#if game.sermonsUnlocked}
     <div class="sermon-progress"><div style:width="{progress}%"></div></div>
@@ -219,6 +235,39 @@
   .pulpit {
     position: relative;
     overflow: hidden;
+  }
+  .preach.coach-glow {
+    animation: preachCoach 1.3s ease-in-out infinite;
+  }
+  @keyframes preachCoach {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(246, 213, 122, 0.55), 0 6px 20px rgba(0, 0, 0, 0.45); }
+    50% { box-shadow: 0 0 0 6px rgba(246, 213, 122, 0.28), 0 0 26px rgba(246, 213, 122, 0.65); }
+  }
+  .coach-pill {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(38, 29, 14, 0.94);
+    border: 1px solid rgba(227, 179, 65, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.74rem;
+    color: #f6ead4;
+    text-align: left;
+  }
+  .coach-pill b {
+    color: #fae094;
+  }
+  .coach-skip {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font-size: 0.66rem;
+    text-decoration: underline;
+    cursor: pointer;
+    flex: none;
   }
   .preach-wrap {
     width: 100%;

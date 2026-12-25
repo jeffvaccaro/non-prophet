@@ -5,6 +5,7 @@
   import { COMEBACKS, PERKS, STAGE_NAMES, TITLES } from '../game/content';
   import { buildShareText } from '../game/leaderboard';
   import { ui } from '../game/ui.svelte';
+  import { tutorial } from '../game/tutorial.svelte';
   import { shareOrCopy } from '../game/share';
   import { getBillingMode, purchaseSku } from '../game/billing';
   import { money, whole } from '../game/format';
@@ -45,6 +46,7 @@
   function submitWelcome() {
     if (!name.trim()) return;
     titleOpen = false;
+    if (game.s.taps === 0) tutorial.onFreshCareer();
     game.setName(title, name);
   }
 
@@ -191,11 +193,15 @@
       {#if m.kind === 'welcome'}
         <div class="kicker">Non-Prophet</div>
         <h2>You have a calling.</h2>
-        <p>
-          You are young enough to think this will be easy. You have a strip-mall storefront, twelve
-          folding chairs, and the unshakable conviction that people need to hear what you have to say.
+        <p class="welcome-sub">
+          Start with 12 folding chairs in a strip mall. Build a megachurch — without getting busted.
         </p>
-        <p>What do they call you?</p>
+        <div class="welcome-strip" aria-label="Core game loop">
+          <div><span>🎤</span><b>Tap &amp; Build</b><small>Grow crowd &amp; cash</small></div>
+          <div><span>🎰</span><b>Risk Sermons</b><small>Dodge Whammies</small></div>
+          <div><span>🚨</span><b>Watch Heat</b><small>100% = Scandal!</small></div>
+        </div>
+        <p class="welcome-ask">What do they call you?</p>
         <div class="namerow">
           <div class="titlepick">
             <button type="button" class="titlebtn" aria-haspopup="listbox" aria-expanded={titleOpen} onclick={() => (titleOpen = !titleOpen)}>
@@ -239,18 +245,21 @@
         <div class="pews" aria-hidden="true">
           {#each Array(24) as _, i}<span style:animation-delay="{(i * 0.17) % 1.4}s"></span>{/each}
         </div>
+        {#if !tutorial.d.skipped && !tutorial.d.doneSermon}
+          <div class="tut-tip">💡 Match the <b>Crowd Vibe</b> above for better odds — then cash out safe or risk an Encore!</div>
+        {/if}
         <p class="tell">{m.tell}</p>
         <div class="choices sermons">
           {#each m.ids as id}
             {@const sm = sermonById(id)}
-            <button class="sermon {sm.tone}" onclick={() => game.chooseSermon(sm)}>
+            <button class="sermon {sm.tone}" onclick={() => { tutorial.completeSermon(); game.chooseSermon(sm); }}>
               <span class="tone">{toneLabel[sm.tone]}</span>
               <b>{sm.title}</b>
               <span class="verse">{sm.text}</span>
             </button>
           {/each}
           {#if m.offcuff}
-            <button class="sermon offcuff" onclick={() => game.chooseOffCuff()}>
+            <button class="sermon offcuff" onclick={() => { tutorial.completeSermon(); game.chooseOffCuff(); }}>
               <span class="tone">No notes</span>
               <b>Off the cuff</b>
               <span class="verse">You close the binder. You see what happens.</span>
@@ -418,6 +427,9 @@
                 </div>
               {:else}
                 {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
+                  {#if !tutorial.d.skipped && !tutorial.d.doneEncore}
+                    <div class="tut-tip">💡 Bank safely with the gold button, or tap <b>Encore!</b> to risk your pot for 2×–4×!</div>
+                  {/if}
                   <div class="pot-strip">
                     <span>Safe pot: <b>{money(m.bankedCash)}</b> · <b>+{whole(m.bankedSouls)}</b> souls</span>
                     <small>Next Encore risks pot for <b>{nextEncoreMult(m.encoreCount)}</b>!</small>
@@ -428,11 +440,11 @@
                 {/if}
                 <div class="actions pyl-actions">
                   {#if !m.whammyBusted && m.quality !== 'flop' && m.encoreCount < m.maxEncores}
-                    <button type="button" class="encore-btn" onclick={() => game.pressYourLuckEncore()}>
+                    <button type="button" class="encore-btn" onclick={() => { tutorial.completeEncore(); game.pressYourLuckEncore(); }}>
                       🎲 Encore! ({nextEncoreMult(m.encoreCount)})
                     </button>
                   {/if}
-                  <button class="primary" onclick={() => game.closeModal()}>
+                  <button class="primary" onclick={() => { tutorial.completeEncore(); game.closeModal(); }}>
                     {m.whammyBusted ? 'Walk it off' : m.quality === 'flop' ? 'Cut to commercial' : m.encoreCount > 0 ? `Cash out (${m.encoreMult}×)!` : m.quality === 'hit' ? 'Take a bow' : 'Carry on'}
                   </button>
                 </div>
@@ -1520,5 +1532,58 @@
   .reveal.miracle h2 {
     color: #fff2b2;
     text-shadow: 0 0 14px rgba(250, 212, 108, 0.65);
+  }
+  .welcome-sub {
+    margin: 4px 0 10px;
+    font-size: 0.88rem;
+  }
+  .welcome-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 0 0 12px;
+  }
+  .welcome-strip > div {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(227, 179, 65, 0.25);
+    border-radius: 9px;
+    padding: 8px 5px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .welcome-strip span {
+    font-size: 1.2rem;
+    line-height: 1.1;
+  }
+  .welcome-strip b {
+    font-size: 0.72rem;
+    color: #fae094;
+  }
+  .welcome-strip small {
+    font-size: 0.62rem;
+    color: var(--muted);
+    line-height: 1.2;
+  }
+  .welcome-ask {
+    margin: 0 0 8px;
+    font-weight: 600;
+    font-size: 0.86rem;
+  }
+  .tut-tip {
+    margin: 6px 0 8px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: rgba(38, 29, 14, 0.9);
+    border: 1px solid rgba(227, 179, 65, 0.55);
+    font-size: 0.72rem;
+    line-height: 1.35;
+    color: #f6ead4;
+    text-align: left;
+  }
+  .tut-tip b {
+    color: #fae094;
   }
 </style>

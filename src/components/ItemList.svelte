@@ -2,6 +2,7 @@
   import { game, itemCost, milestoneMult, unlockHint } from '../game/state.svelte';
   import { ITEMS } from '../game/content';
   import { fmt, money } from '../game/format';
+  import { tutorial } from '../game/tutorial.svelte';
   import type { Category, Item } from '../game/types';
 
   let { category }: { category: Category } = $props();
@@ -24,24 +25,45 @@
     return `▶ preaching ${rate < 10 ? rate.toFixed(1) : Math.round(rate)}×/s → +${fmt(souls, 1)} souls/s · +${money(cash)}/s`;
   }
 
-  function describe(i: Item): string {
+  type EffectChip = { text: string; tone?: 'good' | 'warn' | 'cool' | 'gold' };
+  const chairsCoachActive = $derived(
+    category === 'church' &&
+      !tutorial.d.skipped &&
+      tutorial.d.donePreach &&
+      !tutorial.d.doneChairs &&
+      !game.s.modal &&
+      !game.s.ended
+  );
+
+  $effect(() => {
+    if (chairsCoachActive && (game.s.owned['chairs'] ?? 0) > tutorial.buyBaseline) {
+      tutorial.completeChairs();
+    }
+  });
+
+  function effectChips(i: Item): EffectChip[] {
     const e = i.effects;
-    const out: string[] = [];
-    if (e.capacity) out.push(`+${e.capacity} capacity`);
-    if (e.attraction) out.push(`+${e.attraction} draw/s`);
-    if (e.faithRegen) out.push(`+faith`);
-    if (e.soulsPerTap) out.push(`+${e.soulsPerTap} souls/tap`);
-    if (e.soulsPerSec) out.push(`+${e.soulsPerSec} souls/s`);
-    if (e.cashPerSec) out.push(`+$${e.cashPerSec}/s`);
-    if (e.autoTaps) out.push(`auto-preaches ${e.autoTaps}×/s (passive souls & cash)`);
-    if (e.oratoryPerSec) out.push(`+${(e.oratoryPerSec * 60).toFixed(1)} charisma/yr${e.oratoryCap ? ` (up to ${e.oratoryCap}%)` : ''}`);
-    if (e.incomeMult) out.push(`×${e.incomeMult} income`);
-    if (e.upkeep) out.push(`−$${e.upkeep}/s upkeep`);
-    if (e.heatPerSec && e.heatPerSec > 0) out.push('+heat/s');
-    if (e.heatPerSec && e.heatPerSec < 0) out.push('−heat/s');
-    if (i.onBuy?.heat && i.onBuy.heat > 0) out.push(`+${i.onBuy.heat} heat on buy`);
-    if (i.onBuy?.heat && i.onBuy.heat < 0) out.push(`−${Math.abs(i.onBuy.heat)} heat on buy`);
-    return out.join(' · ');
+    const out: EffectChip[] = [];
+    if (e.capacity) out.push({ text: `🪑 +${e.capacity} seats`, tone: 'gold' });
+    if (e.attraction) out.push({ text: `👥 +${e.attraction}/s draw`, tone: 'good' });
+    if (e.faithRegen) out.push({ text: `✨ +Faith`, tone: 'good' });
+    if (e.soulsPerTap) out.push({ text: `✦ +${e.soulsPerTap} souls/tap`, tone: 'gold' });
+    if (e.soulsPerSec) out.push({ text: `✦ +${e.soulsPerSec} souls/s`, tone: 'gold' });
+    if (e.cashPerSec) out.push({ text: `💵 +$${e.cashPerSec}/s`, tone: 'good' });
+    if (e.autoTaps) out.push({ text: `🤖 ${e.autoTaps}×/s auto-preach`, tone: 'gold' });
+    if (e.oratoryPerSec) {
+      out.push({
+        text: `🎤 +${(e.oratoryPerSec * 60).toFixed(1)}/yr${e.oratoryCap ? ` (cap ${e.oratoryCap}%)` : ''}`,
+        tone: 'gold',
+      });
+    }
+    if (e.incomeMult) out.push({ text: `💵 ×${e.incomeMult} plate`, tone: 'good' });
+    if (e.upkeep) out.push({ text: `−$${e.upkeep}/s upkeep`, tone: 'warn' });
+    if (e.heatPerSec && e.heatPerSec > 0) out.push({ text: `🚨 +Heat/s`, tone: 'warn' });
+    if (e.heatPerSec && e.heatPerSec < 0) out.push({ text: `🧊 −Heat/s`, tone: 'cool' });
+    if (i.onBuy?.heat && i.onBuy.heat > 0) out.push({ text: `🚨 +${i.onBuy.heat} Heat`, tone: 'warn' });
+    if (i.onBuy?.heat && i.onBuy.heat < 0) out.push({ text: `🧊 −${Math.abs(i.onBuy.heat)} Heat`, tone: 'cool' });
+    return out;
   }
   /** Only items that actively add or subtract per second get a live cycle bar (never static Church upgrades or pure capacity/multiplier items). */
   function hasCycle(item: Item): boolean {
@@ -130,14 +152,28 @@
   {@const mm = milestoneMult(n)}
   {@const open = game.isUnlocked(item)}
   {@const active = n > 0 && hasCycle(item)}
+  {@const isChairsCoach = chairsCoachActive && item.id === 'chairs'}
+  {@const chips = effectChips(item)}
   {#if open}
-    <div class="item cat-{item.category}" class:owned={n > 0} class:active>
+    {#if isChairsCoach}
+      <div class="item-coach" role="status">
+        <span>👆 <b>Step 2:</b> Buy <b>Folding Chairs</b> to grow your crowd &amp; earn passive cash!</span>
+        <button type="button" class="ic-skip" onclick={() => tutorial.skipAll()}>Skip</button>
+      </div>
+    {/if}
+    <div class="item cat-{item.category}" class:owned={n > 0} class:active class:coach-glow={isChairsCoach}>
       <div class="icon" style:animation-duration={active ? period(item, n) : undefined}>{item.icon}</div>
       <div>
         <div class="name">{item.name}{#if n}<span>×{n}{#if item.max}/{item.max}{/if}{#if mm > 1} · {mm}× bonus{/if}</span>{/if}</div>
+        {#if chips.length > 0}
+          <div class="chips">
+            {#each chips as c}
+              <span class="chip {c.tone ?? ''}">{c.text}</span>
+            {/each}
+          </div>
+        {/if}
         <div class="blurb">{item.blurb}</div>
         <div class="truth">{item.truth}</div>
-        <div class="fx">{describe(item)}</div>
         {#if n > 0 && item.effects.autoTaps}
           <div class="working">{working(item, n)}</div>
         {/if}
@@ -145,7 +181,7 @@
           <div class="cycle"><div style:animation-duration={period(item, n)}></div></div>
         {/if}
       </div>
-      <button class="buy" disabled={!game.canBuy(item)} onclick={() => game.buy(item)}>
+      <button class="buy" class:coach-buy={isChairsCoach && game.canBuy(item)} disabled={!game.canBuy(item)} onclick={() => game.buy(item)}>
         {item.max && n >= item.max ? 'MAX' : money(itemCost(item, n))}
       </button>
     </div>
@@ -317,6 +353,78 @@
   .req.ok {
     color: var(--green);
     font-weight: 600;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 3px 0 4px;
+  }
+  .chip {
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #e4d8c5;
+    white-space: nowrap;
+  }
+  .chip.gold {
+    background: rgba(227, 179, 65, 0.14);
+    border-color: rgba(227, 179, 65, 0.35);
+    color: #fae094;
+  }
+  .chip.good {
+    background: rgba(102, 194, 132, 0.14);
+    border-color: rgba(102, 194, 132, 0.35);
+    color: #9be8b4;
+  }
+  .chip.cool {
+    background: rgba(94, 220, 255, 0.14);
+    border-color: rgba(94, 220, 255, 0.38);
+    color: #9befff;
+  }
+  .chip.warn {
+    background: rgba(224, 86, 75, 0.15);
+    border-color: rgba(224, 86, 75, 0.38);
+    color: #ffada4;
+  }
+  .item-coach {
+    margin: 2px 0 6px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(38, 29, 14, 0.94);
+    border: 1px solid rgba(227, 179, 65, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.74rem;
+    color: #f6ead4;
+  }
+  .item-coach b {
+    color: #fae094;
+  }
+  .ic-skip {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font-size: 0.66rem;
+    text-decoration: underline;
+    cursor: pointer;
+    flex: none;
+  }
+  .item.coach-glow {
+    border-color: rgba(246, 213, 122, 0.85);
+    box-shadow: 0 0 18px rgba(227, 179, 65, 0.25);
+  }
+  .buy.coach-buy {
+    animation: buyCoachPulse 1.2s ease-in-out infinite;
+  }
+  @keyframes buyCoachPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(246, 213, 122, 0.55); }
+    50% { box-shadow: 0 0 0 5px rgba(246, 213, 122, 0.25); }
   }
   .venue-btn {
     min-width: 82px;

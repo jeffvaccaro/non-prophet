@@ -4,6 +4,7 @@
   import { BOOM_MULT } from '../game/content';
   import { ui } from '../game/ui.svelte';
   import { cosmetics } from '../game/cosmetics.svelte';
+  import { tutorial } from '../game/tutorial.svelte';
   import { fmt, money } from '../game/format';
 
   const s = $derived(game.s);
@@ -505,16 +506,19 @@
   }
 
   function tapDevil() {
+    tutorial.markTipSeen('rebuke');
     const r = game.rebuke();
     pop(272, 108, r ? `−10 Tempt · ${r}` : `Wait ${Math.ceil(game.cooldownLeft('rebuke'))}s`, r ? 'gold' : 'bad');
   }
 
   function tapPress() {
+    tutorial.markTipSeen('press');
     const r = game.pressConference();
-    pop(92, 104, r ? `−12 Heat! ${r}` : (s.heat < 10 ? 'all quiet' : `Press ready in ${Math.ceil(game.cooldownLeft('press'))}s`), r ? 'cyan' : 'bad');
+    pop(92, 104, r ? `−12 🚨 Heat! ${r}` : (s.heat < 10 ? 'all quiet' : `Press ready in ${Math.ceil(game.cooldownLeft('press'))}s`), r ? 'cyan' : 'bad');
   }
 
   function tapPlate(e?: PointerEvent | MouseEvent | KeyboardEvent) {
+    tutorial.markTipSeen('swooper');
     const f = game.s.flyer;
     const r = game.collectPlate();
     if (!r) return;
@@ -546,9 +550,34 @@
   }
 
   function tapSceneEv() {
+    tutorial.markTipSeen('vip');
     const r = game.tapSceneEvent();
     if (r) pop(180, 128, r.text, r.gold ? 'gold' : 'bad');
   }
+
+  $effect(() => {
+    if (st.booming && s.boomTaps >= 8) tutorial.markTipSeen('boom');
+  });
+
+  const stageTip = $derived.by(() => {
+    if (s.modal || s.ended || tutorial.d.skipped) return null;
+    if (st.booming && tutorial.shouldShowTip('boom')) {
+      return { text: '⚡ STRUM PREACH FAST — 5× Souls while the Boom lasts!', tone: 'gold' as const };
+    }
+    if (flyer && tutorial.shouldShowTip('swooper')) {
+      return { text: '👆 Tap the flying prize for bonus cash, souls, or −🚨 Heat!', tone: 'gold' as const };
+    }
+    if (sceneEv?.kind === 'donor' && tutorial.shouldShowTip('vip')) {
+      return { text: '👆 Tap the VIP! for a big donor gift!', tone: 'gold' as const };
+    }
+    if (news && game.cooldownLeft('press') === 0 && tutorial.shouldShowTip('press')) {
+      return { text: '👆 Tap PRESS in the left aisle to cool 🚨 Heat (−12)!', tone: 'cool' as const };
+    }
+    if (devil > 0 && game.cooldownLeft('rebuke') === 0 && tutorial.shouldShowTip('rebuke')) {
+      return { text: '👆 Tap REBUKE on the right to push back Temptation!', tone: 'warn' as const };
+    }
+    return null;
+  });
 
   const key = (fn: () => void) => (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -805,7 +834,7 @@
         <circle cx="9.5" cy="-10" r="2.6" fill="#e0f2fe" class="cam-flash" />
         {#if pressCd === 0}
           <rect x="-22" y="-32" width="44" height="10.5" rx="5" fill={CRIMSON} stroke="#ffb3a7" stroke-width="0.8" />
-          <text x="0" y="-24.8" text-anchor="middle" font-size="5.2" font-weight="800" fill="#fff">PRESS −12🔥</text>
+          <text x="0" y="-24.8" text-anchor="middle" font-size="5.2" font-weight="800" fill="#fff">PRESS −12🚨</text>
         {:else}
           <rect x="-20" y="-32" width="40" height="10" rx="5" fill="rgba(26,18,18,0.86)" stroke="#7a5250" stroke-width="0.7" />
           <text x="0" y="-25.2" text-anchor="middle" font-size="5.1" font-weight="700" fill="#c9a8a4">PRESS {pressCd}s</text>
@@ -1002,6 +1031,10 @@
       <div class="sh-bar tel"><div style:width="{Math.min(100, (tel.taps / Math.max(1, tel.goal)) * 100)}%"></div></div>
     </div>
   {/if}
+
+  {#if stageTip}
+    <div class="stage-tip {stageTip.tone}" aria-live="polite">{stageTip.text}</div>
+  {/if}
 </div>
 
 <style>
@@ -1027,6 +1060,42 @@
   }
   .stage-bg {
     object-fit: cover;
+  }
+  .stage-tip {
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    transform: translateX(-50%);
+    max-width: 92%;
+    pointer-events: none;
+    z-index: 6;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: rgba(20, 15, 10, 0.9);
+    border: 1px solid rgba(246, 213, 122, 0.75);
+    color: #fff3cf;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    animation: tipBob 1.3s ease-in-out infinite;
+  }
+  .stage-tip.cool {
+    background: rgba(12, 24, 34, 0.92);
+    border-color: rgba(110, 225, 255, 0.8);
+    color: #c8f6ff;
+  }
+  .stage-tip.warn {
+    background: rgba(42, 12, 14, 0.92);
+    border-color: rgba(255, 120, 105, 0.8);
+    color: #ffd0c7;
+  }
+  @keyframes tipBob {
+    0%, 100% { transform: translate(-50%, 0); }
+    50% { transform: translate(-50%, -2px); }
   }
   .fx-canvas {
     pointer-events: none;
