@@ -94,20 +94,132 @@
 
   // ---- Theatrical 3-beat Gatekeeper Reckoning reveal (tap modal to skip ahead) ----
   let reckonBeat = $state(3);
+  let stampSlammed = $state(true);
+  let dispLedger = $state(0);
+  let dispLives = $state(0);
+  let dispHarmed = $state(0);
+
+  function snapReckonFinal() {
+    const s = untrack(() => game.s);
+    stampSlammed = true;
+    reckonBeat = 3;
+    dispLedger = Math.round(s.ledger);
+    dispLives = Math.floor(s.lives);
+    dispHarmed = Math.floor(s.harmed);
+  }
+
   $effect(() => {
     if (m?.kind !== 'reckoning') return;
+    const targetLedger = untrack(() => Math.round(game.s.ledger));
+    const targetLives = untrack(() => Math.floor(game.s.lives));
+    const targetHarmed = untrack(() => Math.floor(game.s.harmed));
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
-      reckonBeat = 3;
+      snapReckonFinal();
       return;
     }
+
     reckonBeat = 1;
-    const t1 = setTimeout(() => (reckonBeat = 2), 750);
-    const t2 = setTimeout(() => (reckonBeat = 3), 1650);
+    stampSlammed = false;
+    dispLedger = 0;
+    dispLives = 0;
+    dispHarmed = 0;
+
+    let rafId = 0;
+    const tStamp = setTimeout(() => {
+      if (reckonBeat >= 3) return;
+      stampSlammed = true;
+      sound.stamp();
+    }, 520);
+
+    const tRoll = setTimeout(() => {
+      if (reckonBeat >= 3) return;
+      reckonBeat = 2;
+      const start = performance.now();
+      const dur = 720;
+      let lastTick = 0;
+      let tickStep = 0;
+      const frame = (now: number) => {
+        if (reckonBeat >= 3) return;
+        const p = Math.min(1, (now - start) / dur);
+        const ease = 1 - Math.pow(1 - p, 3);
+        dispLedger = Math.round(targetLedger * ease);
+        dispLives = Math.floor(targetLives * ease);
+        dispHarmed = Math.floor(targetHarmed * ease);
+        if (p < 0.96 && now - lastTick >= 95) {
+          lastTick = now;
+          sound.wheelTick(tickStep++);
+        }
+        if (p < 1) {
+          rafId = requestAnimationFrame(frame);
+        } else {
+          dispLedger = targetLedger;
+          dispLives = targetLives;
+          dispHarmed = targetHarmed;
+        }
+      };
+      rafId = requestAnimationFrame(frame);
+    }, 1020);
+
+    const tFinal = setTimeout(() => {
+      snapReckonFinal();
+    }, 1920);
+
     return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
+      clearTimeout(tStamp);
+      clearTimeout(tRoll);
+      clearTimeout(tFinal);
+      if (rafId) cancelAnimationFrame(rafId);
     };
+  });
+
+  /** Dynamic satirical "Exhibit A" career highlight printed at the bottom of Form 1040-G. */
+  const exhibitA = $derived.by(() => {
+    const s = game.s;
+    const e = game.endingData;
+    const yacht = s.owned['yacht'] ?? 0;
+    const jet = s.owned['jet'] ?? 0;
+    const ministries = ['soup', 'pantry', 'shelter', 'recovery', 'childcare', 'counsel', 'clinic', 'hospital'].filter(
+      (id) => (s.owned[id] ?? 0) > 0
+    ).length;
+
+    if (yacht > 0 && jet > 0) {
+      return `Owned ${yacht} yacht${yacht > 1 ? 's' : ''} and ${jet} private jet${jet > 1 ? 's' : ''} while taking a ${Math.round(s.cut * 100)}% personal cut.`;
+    }
+    if (jet > 0) {
+      return `Expensed ${jet} private jet${jet > 1 ? 's' : ''} under "regional outreach travel."`;
+    }
+    if (yacht > 0) {
+      return `Maintained ${yacht} tax-exempt yacht${yacht > 1 ? 's' : ''} in the church parking ledger.`;
+    }
+    if (e?.id === 'headliner') {
+      return 'Packed an arena with stage pyro, forgot the lyrics, and still sold out the tour shirts.';
+    }
+    if (e?.id === 'patient_zero') {
+      return `Changed ${Math.floor(s.lives).toLocaleString()} real lives while keeping a devil perched comfortably under the halo.`;
+    }
+    if ((s.encoreWins ?? 0) >= 3 || e?.id === 'no_whammies') {
+      return `Cashed out ${Math.max(3, s.encoreWins ?? 0)} Press Your Luck sermon Encores without folding.`;
+    }
+    if (s.pastNames.length >= 2) {
+      return `Issued ${s.pastNames.length} tearful apologies and reopened over the exact same parking lot.`;
+    }
+    if (s.cut >= 0.3) {
+      return `Quietly routed ${Math.round(s.cut * 100)}% of every collection plate into a "housing allowance."`;
+    }
+    if (ministries >= 3 && s.lives >= 200) {
+      return `Funded ${ministries} community programs (${Math.floor(s.lives).toLocaleString()} lives changed) on ${money(game.netWorth)} personal net worth.`;
+    }
+    if (s.bestBoomTaps >= 120) {
+      return `Strummed ${s.bestBoomTaps} clicks in a single Soul Boom — wrists still smoking.`;
+    }
+    if (s.scandals >= 2) {
+      return `Survived ${s.scandals} front-page scandals while the fog machine never stopped running.`;
+    }
+    if (s.cut === 0 && s.lifetimeCash >= 50_000) {
+      return `Raised ${money(s.lifetimeCash)} and took a 0% personal cut — your accountant still has questions.`;
+    }
+    return `Preached ${s.taps.toLocaleString()} times across ${Math.floor(game.stats.year)} years starting from 12 folding chairs.`;
   });
   const baseUrl = import.meta.env.BASE_URL;
 
@@ -678,10 +790,17 @@
         {@const meta = TROPHY_META[e.id]}
         {@const darkAudit = Boolean(e.loss || e.id === 'fraud' || e.id === 'overlord')}
         {@const teaser = game.nextEndingTeaser}
-        <div class="reckon-wrap" onclick={() => { if (reckonBeat < 3) reckonBeat = 3; }} role="presentation">
+        <div class="reckon-wrap" onclick={() => { if (reckonBeat < 3) snapReckonFinal(); }} role="presentation">
           <div class="reckon-hero" class:dark={darkAudit}>
             <img src="{baseUrl}art/{darkAudit ? 'gates-bad.jpg' : 'gates-good.jpg'}" alt="" />
             <div class="rh-scrim"></div>
+            {#if reckonBeat >= 3}
+              <div class="rh-motes" class:dark={darkAudit} aria-hidden="true">
+                {#each Array(10) as _, mi}
+                  <span style:left="{8 + mi * 9}%" style:animation-delay="{(mi * 0.37) % 2.4}s"></span>
+                {/each}
+              </div>
+            {/if}
             <div class="rh-kicker" class:loss-kicker={e.loss}>
               Year {Math.floor(game.stats.year)} · {e.loss ? 'Movement Ended' : 'The Gatekeeper’s Final Audit'}
             </div>
@@ -696,7 +815,7 @@
           </div>
 
           <!-- Unified Art Deco Celestial Audit Folio (Form 1040-G) -->
-          <div class="audit-folio" class:dark={darkAudit}>
+          <div class="audit-folio" class:dark={darkAudit} class:thump={stampSlammed}>
             <div class="af-head">
               <span>✦ CELESTIAL STEWARDSHIP AUDIT</span>
               <span class="af-form">FORM 1040-G</span>
@@ -710,31 +829,31 @@
                   <b>{whole(s.souls)}</b> saved{#if s.soulsLost >= 1} <span class="af-lost">· {whole(s.soulsLost)} lost</span>{/if}
                 </div>
               </div>
-              <div class="af-stamp" aria-label="Stamped: Noted">NOTED</div>
+              <div class="af-stamp" class:slammed={stampSlammed} aria-label="Stamped: Noted">NOTED</div>
             </div>
 
             <div class="af-rule" aria-hidden="true"><span>✦</span></div>
 
-            <!-- Lines 2–4: Audited Official Ledger (Reveals on Beat 2) -->
+            <!-- Lines 2–4: Audited Official Ledger (Reveals & Rolls Up on Beat 2) -->
             <div class="af-audited" class:beat-show={reckonBeat >= 2}>
               <div class="af-ledger-row">
                 <div>
                   <div class="af-label">Line 2 · Official Ledger Score</div>
                   <div class="af-ledger-sub">Weighed, audited &amp; non-negotiable</div>
                 </div>
-                <div class="af-score" class:neg={s.ledger < 0}>
-                  {s.ledger >= 0 ? '+' : ''}{Math.round(s.ledger)}
+                <div class="af-score" class:neg={dispLedger < 0}>
+                  {dispLedger >= 0 ? '+' : ''}{dispLedger}
                 </div>
               </div>
 
               <div class="af-truth-grid">
                 <div class="af-truth good">
                   <span>🕊️ Actual Lives Changed</span>
-                  <b>{Math.floor(s.lives).toLocaleString()}</b>
+                  <b>{dispLives.toLocaleString()}</b>
                 </div>
                 <div class="af-truth harm">
                   <span>⚠️ People Harmed</span>
-                  <b>{Math.floor(s.harmed).toLocaleString()}</b>
+                  <b>{dispHarmed.toLocaleString()}</b>
                 </div>
               </div>
 
@@ -744,6 +863,13 @@
                 <div><span>Scandals</span><b>{s.scandals}</b></div>
                 <div><span>Churches</span><b>{s.pastNames.length + 1}</b></div>
               </div>
+
+              {#if reckonBeat >= 3}
+                <div class="af-exhibit">
+                  <span class="af-ex-tag">EXHIBIT A</span>
+                  <span class="af-ex-txt">{exhibitA}</span>
+                </div>
+              {/if}
             </div>
           </div>
 
@@ -1118,17 +1244,63 @@
   }
   .af-stamp {
     flex: none;
-    transform: rotate(-7deg);
+    opacity: 0;
+    transform: scale(2.3) rotate(-18deg);
     padding: 3px 9px;
     border-radius: 4px;
-    border: 1.8px solid rgba(224, 98, 84, 0.82);
+    border: 1.8px solid rgba(224, 98, 84, 0.85);
     color: #ff9487;
-    background: rgba(140, 28, 24, 0.22);
+    background: rgba(140, 28, 24, 0.24);
     font-size: 0.68rem;
     font-weight: 900;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    box-shadow: inset 0 0 6px rgba(224, 98, 84, 0.2);
+    box-shadow: inset 0 0 6px rgba(224, 98, 84, 0.22);
+    transition: opacity 0.08s ease;
+  }
+  .af-stamp.slammed {
+    opacity: 1;
+    transform: rotate(-7deg);
+    animation: notedSlam 0.28s cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  @keyframes notedSlam {
+    0% { opacity: 0; transform: scale(2.4) rotate(-20deg); }
+    65% { opacity: 1; transform: scale(0.92) rotate(-5deg); }
+    100% { opacity: 1; transform: scale(1) rotate(-7deg); }
+  }
+  .audit-folio.thump {
+    animation: folioThump 0.24s ease-out;
+  }
+  @keyframes folioThump {
+    0% { transform: translateY(0); }
+    35% { transform: translateY(2px) scale(0.996); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  .rh-motes {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .rh-motes span {
+    position: absolute;
+    bottom: -6px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #ffe89e;
+    box-shadow: 0 0 8px #ffd86b;
+    opacity: 0;
+    animation: moteRise 2.8s ease-out infinite;
+  }
+  .rh-motes.dark span {
+    background: #ff7b66;
+    box-shadow: 0 0 8px #ff4d38;
+  }
+  @keyframes moteRise {
+    0% { transform: translateY(0) scale(0.6); opacity: 0; }
+    20% { opacity: 0.85; }
+    100% { transform: translateY(-145px) scale(1.1); opacity: 0; }
   }
   .af-rule {
     position: relative;
@@ -1252,6 +1424,42 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .af-exhibit {
+    margin-top: 8px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: rgba(235, 192, 86, 0.08);
+    border: 1px dashed rgba(235, 192, 86, 0.4);
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    text-align: left;
+    animation: fadeUp 0.35s ease-out;
+  }
+  .audit-folio.dark .af-exhibit {
+    background: rgba(232, 92, 82, 0.1);
+    border-color: rgba(232, 92, 82, 0.42);
+  }
+  .af-ex-tag {
+    flex: none;
+    font-size: 0.56rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    color: #1a1106;
+    background: #f0c962;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .audit-folio.dark .af-ex-tag {
+    background: #e86c61;
+    color: #1c0909;
+  }
+  .af-ex-txt {
+    font-size: 0.72rem;
+    line-height: 1.35;
+    color: #efe2cb;
+    font-style: italic;
   }
   .beat-final {
     animation: fadeUp 0.4s ease-out;

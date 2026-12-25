@@ -372,9 +372,9 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
   - **Visual Ending Trophy Shelf** (`src/components/TrophyShelf.svelte`, `src/game/trophies.ts`) promoted near the top of **Pastor → Profile** with 3-column tiered medallions (`Celestial`, `Secret`, `Showbiz`, `Notorious`, `Downfall`, `Other Side`), completion progress bar, category filters, silhouette teasers + riddle clues, and unlocked verdict plaques with `Share`.
 
 ### Planned Post-Launch Multi-Version Roadmap
-1. **Update 1 — `v3.12.2` (First Post-Approval Store Update + Apple Day-1 Launch):**
+1. **Update 1 — `v3.12.3` (First Post-Approval Store Update + Apple Day-1 Launch — READY!):**
    - Already built in `v3.12.1`: 7-Step Rewarded Guided Tour, `🚨 Heat` clarity & tappable stat explainers, `?` Field Guide, scannable upgrade chips, and **Visual Ending Trophy Shelf** (Collector Hook).
-   - **Built (`v3.12.2`):** Unified Art Deco **Celestial Stewardship Audit (Form 1040-G)** folio replacing the legacy yellow sticky note + dark box in `src/components/Modal.svelte`, with a deadpan crimson **`NOTED`** rubber stamp over Line 1 (*Claimed Souls*), embossed Official Ledger score, side-by-side *Lives Changed / People Harmed* tiles, 4-tile *Schedule A* summary, and Trophy tier medallion header!
+   - **Built (`v3.12.2`–`v3.12.3`):** Unified Art Deco **Celestial Stewardship Audit (Form 1040-G)** folio in `src/components/Modal.svelte` with choreographed **3-beat courtroom reveal** (wood-and-ink `NOTED` rubber stamp slam + sound, mechanical odometer roll-up of Official Ledger / Lives Changed / People Harmed, rising celestial shimmer motes, and a dynamic personalized **`EXHIBIT A`** career highlight line!).
    - **Post-approval Play Console metadata update:** Switch Privacy Policy URL to `https://webdad3solutions.com/privacy` and Website URL to `https://webdad3solutions.com` (HTTPS).
 2. **Update 2 — `v3.13.0` (Recurring Mini-Storylines):**
    - 3 connected, punchy 3-part storylines woven into the existing Mail / Dilemma system (zero new menus):

@@ -954,6 +954,26 @@ class SoundEngine {
     this.churchBell(523.25, 0, 0.9, 0.11);
   }
 
+  /** Crisp wood-and-ink rubber stamp thud for the Gatekeeper's "NOTED" audit stamp. */
+  stamp() {
+    if (!this.prefs.bells && !this.prefs.clicks) return;
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.dry) return;
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(145, t0);
+    osc.frequency.exponentialRampToValueAtTime(48, t0 + 0.085);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.24, t0 + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+    osc.connect(g);
+    g.connect(this.dry);
+    osc.start(t0);
+    osc.stop(t0 + 0.12);
+  }
+
   /** Crisp game-show board tick as the "No Whammies!" highlight zips across tiles. */
   wheelTick(step = 0) {
     if (!this.prefs.bells) return;
