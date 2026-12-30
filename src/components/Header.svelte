@@ -8,6 +8,7 @@
   import { tutorial } from '../game/tutorial.svelte';
   import { ui } from '../game/ui.svelte';
   import { VERSION_LABEL } from '../game/version';
+  import { CHALLENGE_BY_ID } from '../game/challenges';
 
   type StatHelpKey = 'faith' | 'heat' | 'oratory' | 'lost';
   let statHelp = $state<StatHelpKey | null>(null);
@@ -154,6 +155,7 @@
 
   const s = $derived(game.s);
   const st = $derived(game.stats);
+  const activeChallenge = $derived(s.challenge && s.challenge !== 'standard' ? CHALLENGE_BY_ID[s.challenge] : null);
   const forkStroke = $derived(cosmetics.s.fork === 'gold' ? '#f6d57a' : cosmetics.s.fork === 'chrome' ? '#cfd8e6' : '#e0564b');
   const forkFace = $derived(cosmetics.s.fork === 'gold' ? '#614712' : cosmetics.s.fork === 'chrome' ? '#252932' : '#5a1d1d');
   const showEvil = $derived(s.soulsLost >= 1 || (game.spotlightUnlocked && s.temptation >= 5));
@@ -180,7 +182,7 @@
 <header class="header" class:boom={st.booming}>
   <div class="church">
     <span>
-      {s.churchName}{#if s.otherSide} <span class="other-pill">🔱 OTHER SIDE</span>{/if}
+      {s.churchName}{#if s.otherSide} <span class="other-pill">🔱 OTHER SIDE</span>{/if}{#if activeChallenge} <span class="challenge-pill" title={activeChallenge.rules}>{activeChallenge.badge}</span>{/if}
     </span>
     <span class="church-right">
       {#if cosmetics.has('keepsake-thankyou')}
@@ -194,7 +196,7 @@
           {game.speed}×
         </button>
       {/if}
-      <span class="age">Year {Math.floor(st.year)}</span>
+      <span class="age">Year {Math.floor(st.year)}{#if s.challenge === 'speedrun'}/20{/if}</span>
       <button
         type="button"
         class="mute guide-btn"
@@ -906,5 +908,18 @@
     padding: 2px;
     cursor: pointer;
     text-decoration: underline;
+  }
+  .challenge-pill {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    vertical-align: middle;
+    color: #ffe8a6;
+    background: rgba(227, 179, 65, 0.16);
+    border: 1px solid rgba(246, 213, 122, 0.55);
   }
 </style>

@@ -4,7 +4,8 @@
   import { devil, devilDilemmaById, devilUpgradeCost } from '../game/devil.svelte';
   import { archetypeMeta, CONTRACT_YEARS, DEVIL_UPGRADES, EXODUS_STRIKES, type DevilUpgrade, type ExodusStrike } from '../game/devilContent';
   import { fmt, pct, whole } from '../game/format';
-  import { shareOrCopy } from '../game/share';
+  import { shareImageCard, shareOrCopy } from '../game/share';
+  import { renderDevilRoastCardPng } from '../game/shareCard';
   import { game } from '../game/state.svelte';
   import { tutorial } from '../game/tutorial.svelte';
   import { ui } from '../game/ui.svelte';
@@ -14,6 +15,7 @@
   let scenePops = $state<{ id: number; x: number; y: number; text: string }[]>([]);
   let nextFloat = 0;
   let shared = $state(false);
+  let roastCardState = $state<'idle' | 'busy' | 'shared' | 'saved'>('idle');
   let armed = $state(true);
   let hadModal = false;
   let fxCanvas = $state<HTMLCanvasElement | null>(null);
@@ -422,6 +424,34 @@
     }
   }
 
+  async function shareRoastCard() {
+    const end = devil.endingData;
+    if (!end || !t || roastCardState === 'busy') return;
+    roastCardState = 'busy';
+    try {
+      const blob = await renderDevilRoastCardPng({
+        markName: t.name,
+        markChurch: t.church,
+        archetypeLabel: arch ? `${arch.icon} ${arch.label}` : 'Pastor',
+        title: end.title,
+        won: end.won,
+        winReason: s.winReason,
+        soulsClaimed: Math.round(s.soulsClaimed),
+        claimedPct: st.claimedPct,
+        strikesFired: s.strikesFired,
+        countersFaced: s.countersFaced,
+        elapsedText: fmtTime(s.ageSeconds),
+        roastLine: end.lines[0] ?? devil.buildRoastShareText(),
+      });
+      const caption = devil.buildRoastShareText();
+      const res = await shareImageCard(blob, 'non-prophet-devil-roast.png', 'Non-Prophet Devil Roast', caption);
+      roastCardState = res === 'shared' ? 'shared' : res === 'downloaded' ? 'saved' : 'idle';
+      if (roastCardState !== 'idle') setTimeout(() => (roastCardState = 'idle'), 2400);
+    } catch {
+      roastCardState = 'idle';
+    }
+  }
+
   function fmtTime(sec: number): string {
     const m = Math.floor(sec / 60);
     const r = Math.floor(sec % 60);
@@ -701,7 +731,10 @@
           {#each end.lines as line}<p>{line}</p>{/each}
         </div>
         <div class="actions">
-          <button onclick={shareRoast}>{shared ? '✓ Copied!' : '📋 Share Roast'}</button>
+          <button onclick={shareRoastCard} disabled={roastCardState === 'busy'}>
+            {roastCardState === 'busy' ? 'Rendering…' : roastCardState === 'shared' ? '✓ Shared!' : roastCardState === 'saved' ? '✓ Card Saved!' : '🖼️ Roast Card'}
+          </button>
+          <button onclick={shareRoast}>{shared ? '✓ Copied!' : '📋 Copy Roast'}</button>
           <button class="crimson" onclick={pickNewMark}>🎯 Pick Another Mark</button>
           <button class="primary" onclick={exitToPastor}>← Back to Pastor Mode</button>
         </div>

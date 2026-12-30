@@ -140,6 +140,12 @@
   </div>
 {/if}
 
+{#if category === 'pastoral' && game.s.challenge === 'poverty'}
+  <div class="vow-lock">
+    🕊️ <b>Vow of Poverty active:</b> Personal luxuries are sealed off for this career. Every dollar stays with the church.
+  </div>
+{/if}
+
 {#snippet itemCard(item: Item)}
   {@const n = game.s.owned[item.id] ?? 0}
   {@const mm = milestoneMult(n)}
@@ -407,6 +413,16 @@
     border: 1px solid rgba(227, 179, 65, 0.35);
     border-radius: 6px;
     padding: 5px 8px;
+  }
+  .vow-lock {
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(111, 191, 115, 0.12);
+    border: 1px solid rgba(111, 191, 115, 0.42);
+    color: #d6f5d8;
+    font-size: 0.78rem;
+    line-height: 1.35;
   }
   @media (max-width: 340px) {
     .icon { width: 26px; font-size: 1.2rem; }

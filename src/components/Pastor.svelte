@@ -1,6 +1,7 @@
 <script lang="ts">
   import { game, GRACE_BONUS, loadHall, MAX_CUT } from '../game/state.svelte';
-  import { ENDINGS, ITEMS, ORATORY_TIERS, PERKS, RETIRE_YEAR } from '../game/content';
+  import { ENDINGS, ITEMS, ORATORY_TIERS, PERKS } from '../game/content';
+  import { CHALLENGE_BY_ID, CHALLENGES } from '../game/challenges';
   import { buildShareText } from '../game/leaderboard';
   import { ui } from '../game/ui.svelte';
   import { devil } from '../game/devil.svelte';
@@ -143,11 +144,21 @@
   <div class="card">
     <div class="k">The Pastor's Cut</div>
     <div class="cutrow">
-      <input type="range" min="0" max={MAX_CUT * 100} step="5" value={Math.round(s.cut * 100)} oninput={(e) => game.setCut(Number((e.target as HTMLInputElement).value) / 100)} />
+      <input
+        type="range"
+        min="0"
+        max={MAX_CUT * 100}
+        step="5"
+        disabled={s.challenge === 'poverty'}
+        value={Math.round(s.cut * 100)}
+        oninput={(e) => game.setCut(Number((e.target as HTMLInputElement).value) / 100)}
+      />
       <b>{Math.round(s.cut * 100)}%</b>
     </div>
     <div class="truth">
-      {#if s.cut === 0}
+      {#if s.challenge === 'poverty'}
+        🕊️ Vow of Poverty active: locked at 0% for this career. Your accountant has stopped calling.
+      {:else if s.cut === 0}
         Every dollar stays in the church. Your accountant finds this confusing.
       {:else}
         {money(st.cutPerSec)}/s to a "housing allowance." Nobody checks. Someone will.
@@ -187,8 +198,32 @@
         <button onclick={() => game.requestRetire()}>Retire</button>
       </div>
     {:else}
-      <div class="truth">🔒 Retirement opens in year {RETIRE_YEAR}. Until then, the pulpit is yours.</div>
+      <div class="truth">🔒 Retirement opens in year {game.retireYear}. Until then, the pulpit is yours.</div>
     {/if}
+  </div>
+
+  <div class="card chal-card">
+    <div class="k">New Game+ · Challenge Modes</div>
+    {#if !game.challengesUnlocked}
+      <div class="truth" style="margin-bottom:6px">🔒 Finish any career once to unlock Challenge Modes (your Spiritual Gifts &amp; Trophy Shelf carry over).</div>
+    {:else}
+      <div class="truth" style="margin-bottom:6px">Start a fresh Year 1 career with special rules while keeping your Spiritual Gifts &amp; Trophy Shelf.</div>
+    {/if}
+    <div class="chal-list">
+      {#each CHALLENGES.filter((c) => c.id !== 'standard' || (s.challenge && s.challenge !== 'standard')) as c (c.id)}
+        {@const isCurrent = (s.challenge ?? 'standard') === c.id}
+        <div class="chal-row" class:active={isCurrent}>
+          <span class="chal-ico">{c.icon}</span>
+          <div class="chal-body">
+            <div class="chal-name">{c.name}{#if isCurrent} <small>ACTIVE</small>{/if}</div>
+            <div class="truth">{c.rules}</div>
+          </div>
+          {#if game.challengesUnlocked && !isCurrent}
+            <button onclick={() => game.requestChallengeStart(c.id)}>Start</button>
+          {/if}
+        </div>
+      {/each}
+    </div>
   </div>
 
   <div class="card other-card">
@@ -214,7 +249,7 @@
       <ul class="hall">
         {#each hall.slice(0, 8) as h}
           <li>
-            <b>{h.name}</b>{#if h.blessed} ✨{/if}{#if h.otherSide} 🔱{/if} of {h.church} · <i class:loss-end={isLossEnding(h.ending)}>{endingTitle(h.ending)}</i>{#if isLossEnding(h.ending)} <span class="loss-tag">DEFEATED</span>{/if}
+            <b>{h.name}</b>{#if h.blessed} ✨{/if}{#if h.otherSide} 🔱{/if}{#if h.challenge && h.challenge !== 'standard'} <span class="chal-tag">{CHALLENGE_BY_ID[h.challenge].icon} {CHALLENGE_BY_ID[h.challenge].short}</span>{/if} of {h.church} · <i class:loss-end={isLossEnding(h.ending)}>{endingTitle(h.ending)}</i>{#if isLossEnding(h.ending)} <span class="loss-tag">DEFEATED</span>{/if}
             <button class="share-hall" onclick={() => shareHall(h)}>{copiedAt === h.at ? 'Copied!' : 'Share'}</button><br />
             <small>{whole(h.souls)} "saved" · {(h.lives ?? 0).toLocaleString()} lives changed · {(h.harmed ?? 0).toLocaleString()} harmed · {money(h.personal)} kept · {h.years} yrs</small>
           </li>
@@ -361,6 +396,63 @@
     font-size: 0.66rem;
     border-radius: 5px;
     margin-left: 6px;
+    vertical-align: middle;
+  }
+  .chal-card {
+    border-color: rgba(227, 179, 65, 0.35);
+  }
+  .chal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .chal-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .chal-row.active {
+    border-color: var(--gold);
+    background: rgba(227, 179, 65, 0.1);
+  }
+  .chal-ico {
+    font-size: 1.15rem;
+    flex: none;
+  }
+  .chal-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .chal-name {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .chal-name small {
+    margin-left: 4px;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #1a1106;
+    background: var(--gold);
+    padding: 1px 5px;
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+  .chal-tag {
+    display: inline-block;
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: #ffe8a6;
+    background: rgba(227, 179, 65, 0.14);
+    border: 1px solid rgba(246, 213, 122, 0.4);
+    border-radius: 4px;
+    padding: 0 4px;
+    margin-left: 3px;
     vertical-align: middle;
   }
 </style>

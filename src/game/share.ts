@@ -45,3 +45,40 @@ export async function shareOrCopy(text: string, title = 'Non-Prophet'): Promise<
   }
   return (await copyText(text)) ? 'copied' : 'failed';
 }
+
+/** Share a generated PNG card via OS share sheet when supported, else download the PNG + copy fallback caption. */
+export async function shareImageCard(
+  blob: Blob,
+  filename: string,
+  title: string,
+  fallbackText: string
+): Promise<'shared' | 'downloaded' | 'failed'> {
+  const file = new File([blob], filename, { type: 'image/png' });
+  const nav = navigator as Navigator & {
+    share?: (data: { title?: string; text?: string; files?: File[] }) => Promise<void>;
+    canShare?: (data: { files?: File[] }) => boolean;
+  };
+  if (typeof nav.share === 'function' && (!nav.canShare || nav.canShare({ files: [file] }))) {
+    try {
+      await nav.share({ title, text: fallbackText, files: [file] });
+      return 'shared';
+    } catch (err) {
+      // If the user explicitly dismissed the native share sheet, don't force a stray download.
+      if (err instanceof DOMException && err.name === 'AbortError') return 'failed';
+    }
+  }
+  try {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    void copyText(fallbackText);
+    return 'downloaded';
+  } catch {
+    return (await copyText(fallbackText)) ? 'downloaded' : 'failed';
+  }
+}

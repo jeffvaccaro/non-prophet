@@ -8,17 +8,67 @@
   import { tutorial } from '../game/tutorial.svelte';
   import { TROPHY_META } from '../game/trophies';
   import { STORY_ARCS, arcRecapLine } from '../game/storyArcs';
-  import { shareOrCopy } from '../game/share';
+  import { CHALLENGE_BY_ID, CHALLENGES } from '../game/challenges';
+  import { renderAuditCardPng } from '../game/shareCard';
+  import { shareImageCard, shareOrCopy } from '../game/share';
   import { getBillingMode, purchaseSku } from '../game/billing';
   import { money, whole } from '../game/format';
-  import type { Tone } from '../game/types';
+  import type { ChallengeId, Tone } from '../game/types';
 
   const m = $derived(game.s.modal);
   let name = $state('');
   let title = $state('Pastor');
   let titleOpen = $state(false);
   let showLedger = $state(true);
+  let nextChallenge = $state<ChallengeId>('standard');
   let shared = $state(false);
+  let cardState = $state<'idle' | 'busy' | 'shared' | 'saved'>('idle');
+
+  async function shareAuditCard() {
+    const s = game.s;
+    const e = game.endingData;
+    if (!s.ending || !e || cardState === 'busy') return;
+    cardState = 'busy';
+    try {
+      const dark = Boolean(e.loss || e.id === 'fraud' || e.id === 'overlord');
+      const blob = await renderAuditCardPng({
+        pastorName: game.displayName,
+        churchName: s.churchName,
+        endingId: e.id,
+        endingTitle: e.title,
+        dark,
+        years: Math.max(1, Math.floor(game.stats.year)),
+        souls: Math.round(s.souls),
+        soulsLost: Math.round(s.soulsLost),
+        ledger: Math.round(s.ledger),
+        lives: Math.floor(s.lives),
+        harmed: Math.floor(s.harmed),
+        lifetimeCash: s.lifetimeCash,
+        netWorth: game.netWorth,
+        scandals: s.scandals,
+        churches: s.pastNames.length + 1,
+        exhibitA,
+        challenge: s.challenge,
+      });
+      const caption = buildShareText({
+        name: game.displayName,
+        church: s.churchName,
+        ending: s.ending,
+        souls: Math.round(s.souls),
+        soulsLost: Math.round(s.soulsLost),
+        lives: Math.round(s.lives),
+        harmed: Math.round(s.harmed),
+        personal: Math.round(game.netWorth),
+        years: Math.floor(game.stats.year),
+        otherSide: s.otherSide,
+      });
+      const res = await shareImageCard(blob, `non-prophet-audit-${e.id}.png`, 'Non-Prophet Final Audit', caption);
+      cardState = res === 'shared' ? 'shared' : res === 'downloaded' ? 'saved' : 'idle';
+      if (cardState !== 'idle') setTimeout(() => (cardState = 'idle'), 2400);
+    } catch {
+      cardState = 'idle';
+    }
+  }
 
   async function shareEnding() {
     const s = game.s;
@@ -845,7 +895,9 @@
           <div class="audit-folio" class:dark={darkAudit} class:thump={stampSlammed}>
             <div class="af-head">
               <span>✦ CELESTIAL STEWARDSHIP AUDIT</span>
-              <span class="af-form">FORM 1040-G</span>
+              <span class="af-form">
+                {#if s.challenge && s.challenge !== 'standard'}{CHALLENGE_BY_ID[s.challenge].badge} · {/if}FORM 1040-G
+              </span>
             </div>
 
             <!-- Line 1: Self-Reported Jumbotron Numbers + Deadpan "NOTED" Rubber Stamp -->
@@ -923,16 +975,38 @@
                 </div>
               {/if}
 
+              <div class="ng-picker">
+                <div class="ng-k">Next Life Mode (Optional Challenge)</div>
+                <div class="ng-pills">
+                  {#each CHALLENGES as c (c.id)}
+                    <button
+                      type="button"
+                      class="ng-pill"
+                      class:on={nextChallenge === c.id}
+                      onclick={() => (nextChallenge = c.id)}
+                    >
+                      {c.icon} {c.short}
+                    </button>
+                  {/each}
+                </div>
+                <div class="ng-rule">{CHALLENGE_BY_ID[nextChallenge].rules}</div>
+              </div>
+
               <label style="display:flex;gap:8px;align-items:center;font-size:0.85rem;margin-top:8px">
                 <input type="checkbox" bind:checked={showLedger} style="width:auto;margin:0" />
                 Next life, let me see the Ledger
               </label>
               <div class="actions">
-                <button onclick={shareEnding}>{shared ? '✓ Copied!' : '📋 Share'}</button>
+                <button onclick={shareAuditCard} disabled={cardState === 'busy'}>
+                  {cardState === 'busy' ? 'Rendering…' : cardState === 'shared' ? '✓ Shared!' : cardState === 'saved' ? '✓ Card Saved!' : '🖼️ Share Card'}
+                </button>
+                <button onclick={shareEnding}>{shared ? '✓ Copied!' : '📋 Copy Text'}</button>
                 {#if game.otherSideUnlocked}
-                  <button class="crimson-btn" onclick={() => { game.bornAgain(showLedger, false); ui.devilPickerOpen = true; }}>🔱 Play Devil Mode</button>
+                  <button class="crimson-btn" onclick={() => { game.bornAgain(showLedger, false, 'standard'); ui.devilPickerOpen = true; }}>🔱 Play Devil Mode</button>
                 {/if}
-                <button class="primary" onclick={() => game.bornAgain(showLedger, false)}>{e.loss ? 'Start a new life' : 'Be born again'}</button>
+                <button class="primary" onclick={() => game.bornAgain(showLedger, false, nextChallenge)}>
+                  {nextChallenge !== 'standard' ? `Start ${CHALLENGE_BY_ID[nextChallenge].short}` : e.loss ? 'Start a new life' : 'Be born again'}
+                </button>
               </div>
             </div>
           {/if}
@@ -2192,5 +2266,46 @@
     font-style: italic;
     line-height: 1.4;
     color: #dfd0ba;
+  }
+  .ng-picker {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(227, 179, 65, 0.3);
+  }
+  .ng-k {
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .ng-pills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .ng-pill {
+    padding: 6px 7px;
+    border-radius: 7px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--muted);
+    text-align: center;
+  }
+  .ng-pill.on {
+    border-color: var(--gold);
+    background: rgba(227, 179, 65, 0.16);
+    color: #fff3cf;
+  }
+  .ng-rule {
+    margin-top: 6px;
+    font-size: 0.72rem;
+    line-height: 1.35;
+    color: var(--muted);
   }
 </style>

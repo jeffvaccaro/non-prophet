@@ -386,9 +386,12 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
    - 2.5-second **Venue Grand-Opening Reveal** (`ui.triggerGrandOpening` + `Sanctuary.svelte`): non-blocking ceremonial crimson ribbon snip, Art Deco Grand Opening marquee plaque, sweeping golden spotlights, and 72-piece Canvas confetti celebration on every `upgradeBuilding()`.
    - **Stage Visuals Reflecting Your Soul** (`Sanctuary.svelte`): Ministry (`ministry >= 2..3`) hangs twin Art Deco Community Outreach Banners, stacks wooden Care Crates on the stage edge, and adds warm golden sanctuary radiance when `ledger >= 75`; Pastoral (`pastoral >= 1..4`) adds gold-plated lectern trim, brass-and-crimson velvet VIP stanchion ropes, and periodic upper-window paparazzi camera flashes on Canvas (both appear together for *Patient Zero* contrast!).
    - **Devil Mode Visual Escalation** (`DevilMode.svelte`): 4-stage escalation at **25% / 50% / 75% Claimed** (`🔥 25% CORRUPTING`, `⚡ 50% FRACTURING`, `🌋 75% INFERNO`) with threshold lightning flash + stage tremor, pulsing crimson furnace floor underglow, progressive glowing molten stage fissures (`2 -> 4 -> 6` cracks), denser/faster rising embers, and periodic automatic crimson rafters lightning arcs at 75%+.
-4. **Update 4 — `v3.15.0` (Replayability & Social Sharing):**
-   - Optional **New Game+ Challenge Modes** (*Speedrun 20-Year Career*, *Vow of Poverty*, *High Roller 2× Cash / 2× Heat*)
-   - **Shareable Audit / Devil Roast Image Cards** for group texts and friend rivalries.
+4. **Update 4 — `v3.15.0` (Replayability & Social Sharing — BUILT Dec 30, 2026 on `main`):**
+   - Optional **New Game+ Challenge Modes** (`src/game/challenges.ts`, `state.svelte.ts`, `Pastor.svelte`, `Modal.svelte`, `Header.svelte`, `ItemList.svelte`):
+     - *⏱️ 20-Year Sprint*: Final Audit at Year 20 (early Retire at Year 12), 1.8x crowd growth, 1.5x faster sermon cadence.
+     - *🕊️ Vow of Poverty*: Pastoral luxuries & Pastor Cut locked at 0%, 1.5x Ministry Ledger & Lives Changed, +35% Heat cool-down.
+     - *🎰 High Roller*: 2x Cash Income & 2x Heat Gain from scandals, grifts, and luxuries.
+   - **Shareable PNG Image Cards** (`src/game/shareCard.ts` + `shareImageCard()`): offline-ready 1080x1350 Art Deco Canvas PNG renderer for both **Form 1040-G Celestial Audit Cards** (`🖼️ Share Card` on Final Reckoning) and **Devil Heist Roast Receipt Cards** (`🖼️ Roast Card` on Devil Mode endings), sharing via native OS share sheet or instant PNG download.
 5. **Update 5 — `v3.16.0` (Optional Opt-In Rewarded Ads: "A Word From Our Sponsors", Post-Review Evaluation):**
    - Strictly **100% voluntary rewarded video ads only** (zero banners, zero forced popups), gated behind real download & review volume after launch.
    - Fits the satire naturally (*"A quick word from our local sponsors..."*): optional 2x offline cash button on Welcome Back, or optional 15-min Sponsor Break for a free 15s Soul Boom / -15 Heat. Supporters who own the All-Access Bundle claim bonuses ad-free.

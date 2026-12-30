@@ -226,6 +226,8 @@ export interface Comeback {
   delta: Delta;
 }
 
+export type ChallengeId = 'standard' | 'speedrun' | 'poverty' | 'highroller';
+
 export type EndingId =
   | 'realdeal'
   | 'saint'

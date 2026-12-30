@@ -45,7 +45,8 @@ import { getRoomCode, setRoomCode, submitBoomRecord, submitScore } from './leade
 import { ui, type FocusTarget } from './ui.svelte';
 import { getTrackGoal, type BoardGoal, type GoalSnapshot } from './goals';
 import { STORY_ARC_DILEMMAS, STORY_ARCS } from './storyArcs';
-import type { BuildingTier, ChapterInfo, Comeback, CrowdVibe, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, StoryArcId, StoryArcProgress, SundayOccasion, Tone } from './types';
+import { CHALLENGE_BY_ID } from './challenges';
+import type { BuildingTier, ChallengeId, ChapterInfo, Comeback, CrowdVibe, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, StoryArcId, StoryArcProgress, SundayOccasion, Tone } from './types';
 
 function storageGet(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -129,7 +130,7 @@ export type Modal =
   | { kind: 'farewell'; reason: 'retire' | 'reckoning' }
   | { kind: 'reckoning' }
   | { kind: 'plate_pitch' }
-  | { kind: 'confirm'; action: 'retire' | 'reset'; title: string; text: string; confirmLabel: string; danger?: boolean }
+  | { kind: 'confirm'; action: 'retire' | 'reset' | 'challenge'; title: string; text: string; confirmLabel: string; danger?: boolean; challenge?: ChallengeId }
   | {
       kind: 'offline';
       cash: number;
@@ -168,6 +169,7 @@ export interface HallEntry {
   at: number;
   otherSide?: boolean;
   blessed?: boolean;
+  challenge?: ChallengeId;
 }
 
 export const HALL_KEY = 'non-prophet-hall';
@@ -299,6 +301,7 @@ export interface State {
   ended: boolean;
   ending: EndingId | null;
   ngPlus: boolean;
+  challenge?: ChallengeId;
   showLedger: boolean;
   otherSide: boolean;
   rival: RivalChurch | null;
@@ -363,7 +366,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 const jitter = (n: number) => n * (0.65 + Math.random() * 0.7);
 const has = (s: State, perk: string) => s.perks.includes(perk);
 
-function fresh(ngPlus = false, showLedger = false): State {
+function fresh(ngPlus = false, showLedger = false, challenge: ChallengeId = 'standard'): State {
   return {
     version: SAVE_VERSION,
     title: 'Pastor',
@@ -371,7 +374,7 @@ function fresh(ngPlus = false, showLedger = false): State {
     churchName: pick(CHURCH_NAMES),
     pastNames: [],
     ageSeconds: 0,
-    reckoningYear: 50 + rand(16),
+    reckoningYear: challenge === 'speedrun' ? 20 : 50 + rand(16),
     souls: 0,
     soulsLost: 0,
     lives: 0,
@@ -461,6 +464,7 @@ function fresh(ngPlus = false, showLedger = false): State {
     ended: false,
     ending: null,
     ngPlus,
+    challenge,
     showLedger,
     otherSide: false,
     rival: null,
@@ -552,6 +556,15 @@ export function computeStats(s: State): Stats {
     st.incomeMult *= 1.5;
     st.ledgerPerSec -= 0.02;
   }
+  const ch = s.challenge ?? 'standard';
+  if (ch === 'highroller') {
+    st.incomeMult *= 2;
+    st.heatPerSec *= 2;
+  } else if (ch === 'poverty') {
+    st.heatDecay *= 1.35;
+    st.livesPerSec *= 1.5;
+    if (st.ledgerPerSec > 0) st.ledgerPerSec *= 1.5;
+  }
   st.rawCapacity = st.capacity;
   st.capacityCapped = Number.isFinite(bt.maxCapacity) && st.rawCapacity > bt.maxCapacity;
   if (Number.isFinite(bt.maxCapacity)) st.capacity = Math.min(st.capacity, bt.maxCapacity);
@@ -570,7 +583,7 @@ export function computeStats(s: State): Stats {
   st.churn = s.congregation * ((1 - f) * 0.003 + Math.max(0, 0.2 - s.oratory / 100) * 0.004) * (loyal ? 0.5 : 1) * (s.buzz <= -2 ? 1.4 : 1);
   const soulsBonus = 1 + Math.log10(1 + s.souls) * 0.15;
   st.growth =
-    s.congregation < st.capacity ? st.attraction * bt.attractionMult * (s.otherSide ? 1 + s.temptation * 0.004 : 1) * (0.5 + f) * soulsBonus * st.graceMult * st.oratoryMult * (1 + s.buzz * 0.06) : 0;
+    s.congregation < st.capacity ? st.attraction * bt.attractionMult * (s.otherSide ? 1 + s.temptation * 0.004 : 1) * (ch === 'speedrun' ? 1.8 : 1) * (0.5 + f) * soulsBonus * st.graceMult * st.oratoryMult * (1 + s.buzz * 0.06) : 0;
 
   // Temptation: fed by greed, heat and a bad ledger; starved by faith and ministry. Units: points/s.
   const greed = st.pastoralCount * 0.01 + s.cut * 0.08 + (has(s, 'lowplaces') ? 0.01 : 0);
@@ -1271,8 +1284,11 @@ class Game {
 
   get sermonProgress(): number {
     if (!this.sermonsUnlocked) return 0;
-    const tapPct = (this.s.tapsSinceSermon / TAPS_PER_SERMON) * 100;
-    const timePct = ((this.s.ageSeconds - this.s.lastSermonAt) / SERMON_IDLE_SECONDS) * 100;
+    const speedrun = this.s.challenge === 'speedrun';
+    const tapTarget = speedrun ? Math.round(TAPS_PER_SERMON * 0.67) : TAPS_PER_SERMON;
+    const idleTarget = speedrun ? Math.round(SERMON_IDLE_SECONDS * 0.67) : SERMON_IDLE_SECONDS;
+    const tapPct = (this.s.tapsSinceSermon / tapTarget) * 100;
+    const timePct = ((this.s.ageSeconds - this.s.lastSermonAt) / idleTarget) * 100;
     return Math.max(0, Math.min(100, Math.max(tapPct, timePct)));
   }
 
@@ -1891,6 +1907,7 @@ class Game {
   }
 
   canBuy(item: Item): boolean {
+    if (this.s.challenge === 'poverty' && item.category === 'pastoral') return false;
     const n = this.s.owned[item.id] ?? 0;
     if (item.max && n >= item.max) return false;
     if (!this.isUnlocked(item)) return false;
@@ -2333,6 +2350,10 @@ class Game {
   }
 
   setCut(cut: number) {
+    if (this.s.challenge === 'poverty') {
+      this.s.cut = 0;
+      return;
+    }
     this.s.cut = clamp(cut, 0, MAX_CUT);
     this.s.deeds.maxCut = Math.max(this.s.deeds.maxCut, Math.round(this.s.cut * 100));
   }
@@ -2529,10 +2550,13 @@ class Game {
       if (describe && Math.round(Math.abs(d.faith)) >= 1) out.push(`${d.faith > 0 ? '+' : '−'}${Math.round(Math.abs(d.faith))} faith`);
     }
     if (d.heat) {
-      s.heat = clamp(s.heat + d.heat, 0, 100);
-      if (describe && Math.round(Math.abs(d.heat)) >= 1) out.push(`${d.heat > 0 ? '+' : '−'}${Math.round(Math.abs(d.heat))} heat`);
+      const heatDelta = s.challenge === 'highroller' && d.heat > 0 ? d.heat * 2 : d.heat;
+      s.heat = clamp(s.heat + heatDelta, 0, 100);
+      if (describe && Math.round(Math.abs(heatDelta)) >= 1) out.push(`${heatDelta > 0 ? '+' : '−'}${Math.round(Math.abs(heatDelta))} heat`);
     }
-    if (d.ledger) s.ledger += d.ledger;
+    if (d.ledger) {
+      s.ledger += s.challenge === 'poverty' && d.ledger > 0 ? d.ledger * 1.5 : d.ledger;
+    }
     if (d.wallet) s.wallet = clamp(s.wallet + d.wallet, 0.1, 1.5);
 
     const cong = (d.congregation ?? 0) + (d.congregationPct ?? 0) * s.congregation;
@@ -3163,8 +3187,30 @@ class Game {
     this.post('The usher makes eye contact for one beat too long, then quietly moves to row four. (Blessings Store is always open under Pastor → Blessings.)');
   }
 
+  get retireYear(): number {
+    return this.s.challenge === 'speedrun' ? 12 : RETIRE_YEAR;
+  }
+
   get canRetire(): boolean {
-    return !this.s.ended && this.stats.year >= RETIRE_YEAR;
+    return !this.s.ended && this.stats.year >= this.retireYear;
+  }
+
+  get challengesUnlocked(): boolean {
+    void this.s.ended;
+    return this.s.ngPlus || loadHall().length > 0;
+  }
+
+  requestChallengeStart(challenge: ChallengeId) {
+    if (this.s.modal) return;
+    const meta = CHALLENGE_BY_ID[challenge];
+    this.s.modal = {
+      kind: 'confirm',
+      action: 'challenge',
+      challenge,
+      title: `Start ${meta.icon} ${meta.name}?`,
+      text: `${meta.rules} This begins a fresh Year 1 career while keeping your Spiritual Gifts, Trophy Shelf, and Soul Boom records.`,
+      confirmLabel: `Start ${meta.short}`,
+    };
   }
 
   requestRetire() {
@@ -3196,6 +3242,7 @@ class Game {
     this.s.modal = null;
     if (m.action === 'retire') this.retire();
     else if (m.action === 'reset') this.wipe();
+    else if (m.action === 'challenge') this.bornAgain(this.s.showLedger, false, m.challenge ?? 'standard');
   }
 
   retire() {
@@ -3276,6 +3323,7 @@ class Game {
       scandals: s.scandals,
       otherSide: s.otherSide,
       blessed: cosmetics.s.supporter,
+      challenge: s.challenge && s.challenge !== 'standard' ? s.challenge : undefined,
       at: Date.now(),
     });
     if (s.ending === 'fraud' || s.ending === 'indicted' || s.ending === 'takeover') {
@@ -3355,9 +3403,10 @@ class Game {
     });
   }
 
-  bornAgain(showLedger: boolean, otherSide = false) {
+  bornAgain(showLedger: boolean, otherSide = false, challenge: ChallengeId = 'standard') {
     const { title, pastorName, perks, bestBoomTaps, bestBoomSouls, bestCps } = this.s;
-    Object.assign(this.s, fresh(true, showLedger));
+    const nextChallenge: ChallengeId = otherSide ? 'standard' : challenge;
+    Object.assign(this.s, fresh(true, showLedger, nextChallenge));
     this.s.title = title;
     this.s.pastorName = pastorName;
     this.s.perks = perks;
@@ -3376,6 +3425,9 @@ class Game {
     this.ensureGoalBaselines();
     if (otherSide && this.s.rival) {
       this.post(`🔱 You crossed the highway. ${this.s.churchName} opens its doors right across from ${this.s.rival.name} (${this.s.rival.pastor}). Poach their flock!`);
+    } else if (nextChallenge !== 'standard') {
+      const meta = CHALLENGE_BY_ID[nextChallenge];
+      this.post(`${meta.icon} Challenge Mode active: ${meta.name}! ${meta.rules}`);
     } else {
       this.post(`You wake up. You are young again. You remember everything. ${this.s.churchName} opens its doors.`);
     }
