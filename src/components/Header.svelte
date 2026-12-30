@@ -199,14 +199,14 @@
       <span class="age">Year {Math.floor(st.year)}{#if s.challenge === 'speedrun'}/20{/if}</span>
       <button
         type="button"
-        class="mute pause-btn"
+        class="pause-pill"
         class:paused={ui.paused}
         onclick={() => (ui.paused = !ui.paused)}
         aria-pressed={ui.paused}
         aria-label={ui.paused ? 'Resume game' : 'Pause to read'}
-        title={ui.paused ? 'Resume game' : 'Pause to read upgrades & mail'}
+        title={ui.paused ? 'Resume game' : 'Pause game to read upgrades & mail'}
       >
-        {ui.paused ? '▶' : '⏸'}
+        {ui.paused ? '▶ Paused' : '⏸ Pause'}
       </button>
       <button
         type="button"
@@ -452,6 +452,13 @@
       </div>
     {/if}
   </div>
+
+  {#if ui.paused && !s.modal && !s.ended}
+    <div class="paused-strip" role="status">
+      <span>⏸ <b>PAUSED</b> · Take your time reading</span>
+      <button type="button" onclick={() => (ui.paused = false)}>▶ Resume</button>
+    </div>
+  {/if}
 
   {#if st.graceMult > 1 || s.showLedger}
     <div class="ledger">
@@ -933,12 +940,53 @@
     background: rgba(227, 179, 65, 0.16);
     border: 1px solid rgba(246, 213, 122, 0.55);
   }
-  .pause-btn {
-    font-size: 0.68rem;
+  .pause-pill {
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--muted);
+    white-space: nowrap;
+    cursor: pointer;
   }
-  .pause-btn.paused {
-    background: rgba(227, 179, 65, 0.24);
-    border-color: var(--gold);
-    color: #ffe694;
+  .pause-pill:hover {
+    border-color: var(--gold-dim);
+    color: var(--text);
+  }
+  .pause-pill.paused {
+    background: linear-gradient(180deg, #f3ca60, #c89427);
+    border-color: #ffe8a6;
+    color: #1a1106;
+    font-weight: 800;
+  }
+  .paused-strip {
+    margin-top: 6px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(227, 179, 65, 0.16);
+    border: 1px solid rgba(246, 213, 122, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.72rem;
+    color: #fff1c7;
+  }
+  .paused-strip b {
+    color: #ffe285;
+    letter-spacing: 0.06em;
+  }
+  .paused-strip button {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 0;
+    background: linear-gradient(180deg, #f3ca60, #c89427);
+    color: #1a1106;
+    font-size: 0.68rem;
+    font-weight: 800;
+    white-space: nowrap;
   }
 </style>

@@ -13,26 +13,96 @@
     action?: FocusTarget;
     autoFocus?: boolean;
   };
-  type Toast = ToastPayload & { id: number; timer: ReturnType<typeof setTimeout> };
+  type ActiveToast = ToastPayload & { id: number };
 
-  let toasts = $state<Toast[]>([]);
+  let active = $state<ActiveToast | null>(null);
+  let hovered = $state(false);
   let nextId = 0;
   let seenTotal = -1;
-  let pending: ToastPayload[] = [];
+  let modalPending: ToastPayload[] = [];
+  let queue: ToastPayload[] = [];
+
+  // Real pause-aware countdown (freezes when hovering/holding a toast OR when the game is Paused!)
+  let remainingMs = 0;
+  let tickTimer: ReturnType<typeof setInterval> | null = null;
+  let lastCheck = 0;
+
+  const isHeld = $derived(hovered || ui.paused);
+
+  function stopTicker() {
+    if (tickTimer) {
+      clearInterval(tickTimer);
+      tickTimer = null;
+    }
+  }
+
+  function startTicker() {
+    stopTicker();
+    lastCheck = performance.now();
+    tickTimer = setInterval(() => {
+      const now = performance.now();
+      const dt = now - lastCheck;
+      lastCheck = now;
+      if (!active) {
+        stopTicker();
+        return;
+      }
+      if (hovered || ui.paused || game.s.modal) return;
+      remainingMs -= dt;
+      if (remainingMs <= 0) {
+        dismissCurrent();
+      }
+    }, 100);
+  }
 
   onDestroy(() => {
-    for (const t of toasts) clearTimeout(t.timer);
+    stopTicker();
   });
 
-  const dismiss = (id: number) => {
-    const t = toasts.find((x) => x.id === id);
-    if (t) clearTimeout(t.timer);
-    toasts = toasts.filter((x) => x.id !== id);
-  };
+  function showNext(item: ToastPayload) {
+    hovered = false;
+    active = { ...item, id: nextId++ };
+    remainingMs = item.ms;
+    startTicker();
+    if (item.autoFocus && item.action && !game.s.modal) {
+      ui.jumpTo(item.action);
+    }
+  }
 
-  function tapToast(t: Toast) {
+  function dismissCurrent() {
+    stopTicker();
+    hovered = false;
+    active = null;
+    if (queue.length > 0 && !game.s.modal) {
+      const next = queue.shift()!;
+      showNext(next);
+    }
+  }
+
+  function enqueue(item: ToastPayload) {
+    if (!active) {
+      showNext(item);
+      return;
+    }
+    // Queue up to 3 readable toasts so nothing gets yanked away mid-sentence.
+    queue = [...queue.slice(-2), item];
+  }
+
+  function tapToast(t: ActiveToast) {
     if (t.action) ui.jumpTo(t.action);
-    dismiss(t.id);
+    dismissCurrent();
+  }
+
+  function togglePauseFromToast(e: MouseEvent) {
+    e.stopPropagation();
+    ui.paused = !ui.paused;
+  }
+
+  function onToastKey(e: KeyboardEvent, t: ActiveToast) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      tapToast(t);
+    }
   }
 
   function actionLabel(action?: FocusTarget): string {
@@ -45,25 +115,6 @@
     return '';
   }
 
-  function push(item: ToastPayload) {
-    const id = nextId++;
-    // Keep at most 2 toasts on screen; when a 2nd arrives, accelerate the older one so bursts clear quickly.
-    if (toasts.length >= 1) {
-      const keep = toasts[toasts.length - 1];
-      for (const old of toasts.slice(0, -1)) clearTimeout(old.timer);
-      clearTimeout(keep.timer);
-      const fastMs = 1500;
-      keep.ms = fastMs;
-      keep.timer = setTimeout(() => dismiss(keep.id), fastMs);
-      toasts = [keep];
-    }
-    const timer = setTimeout(() => dismiss(id), item.ms);
-    toasts = [...toasts, { ...item, id, timer }];
-    if (item.autoFocus && item.action && !game.s.modal) {
-      ui.jumpTo(item.action);
-    }
-  }
-
   const SPLIT_ICONS = new Set([
     '🔥', '🔱', '✨', '🏆', '🚗', '🚘', '🕊️', '🎙️', '✦', '📺', '✈️',
     '🚨', '🚪', '👑', '🏛️', '🧊', '🟢', '🔴', '🎸', '🤘', '😈', '👥',
@@ -71,7 +122,13 @@
   const GOLD_ICONS = new Set(['🏆', '🚗', '🚘', '✦', '👑', '🏛️', '🤘', '📺', '✈️']);
   const GOOD_ICONS = new Set(['✨', '🕊️', '🎙️', '🧊', '🟢', '👥', '🎸']);
 
-  /** Turn a raw Mail line into icon / title / body. Mail stays verbose; toasts stay tidy. */
+  /** Scale reading duration comfortably with text length (8s to 11.5s). */
+  function calcReadMs(title: string, body: string, baseMs: number): number {
+    const chars = title.length + body.length;
+    return Math.min(11500, Math.max(baseMs, 5600 + chars * 46));
+  }
+
+  /** Turn a raw Mail line into icon / title / body. Mail stays verbose; toasts stay tidy and readable. */
   function parse(raw: string): { kind: Kind; icon: string; title: string; body: string; ms: number } {
     let t = raw.trim();
     const lead = t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
@@ -80,32 +137,37 @@
 
     if (/^Unlocked:/.test(t)) {
       const m = t.match(/^Unlocked:\s*(\p{Extended_Pictographic}\uFE0F?)?\s*([^.]+)\.\s*(.*)$/u);
-      return { kind: 'unlock', icon: m?.[1] ?? '🔓', title: `Unlocked · ${m?.[2] ?? t}`, body: m?.[3] ?? '', ms: 5000 };
+      const title = `Unlocked · ${m?.[2] ?? t}`;
+      const body = m?.[3] ?? '';
+      return { kind: 'unlock', icon: m?.[1] ?? '🔓', title, body, ms: calcReadMs(title, body, 8500) };
     }
     if (/^Spiritual gift received:/.test(t)) {
       const m = t.match(/^Spiritual gift received:\s*(\p{Extended_Pictographic}\uFE0F?)?\s*([^.]+)\.\s*(.*)$/u);
-      return { kind: 'gold', icon: m?.[1] ?? '✦', title: m?.[2] ?? 'Spiritual gift', body: m?.[3] ?? '', ms: 5000 };
+      const title = m?.[2] ?? 'Spiritual gift';
+      const body = m?.[3] ?? '';
+      return { kind: 'gold', icon: m?.[1] ?? '✦', title, body, ms: calcReadMs(title, body, 8500) };
     }
     if (/MIRACLE!/.test(t)) {
       const body = t.replace(/^[\d,]+ SOULS!\s*/, '').replace(/MIRACLE!\s*/, '').replace(/\s*Every preach counts.*$/, '');
       const ms = t.match(/^([\d,]+) SOULS!/);
-      return { kind: 'gold', icon: '✨', title: ms ? `${ms[1]} souls · a miracle` : 'Soul Boom · a miracle', body, ms: 6000 };
+      const title = ms ? `${ms[1]} souls · a miracle` : 'Soul Boom · a miracle';
+      return { kind: 'gold', icon: '✨', title, body, ms: calcReadMs(title, body, 9000) };
     }
     if (SPLIT_ICONS.has(icon)) {
       const m = t.match(/^([^.!?]+[.!?])\s*(.*)$/);
       const title = m ? m[1].replace(/\.$/, '') : t;
       const body = m ? m[2] : '';
       const kind: Kind = GOLD_ICONS.has(icon) ? 'gold' : GOOD_ICONS.has(icon) ? 'good' : 'bad';
-      return { kind, icon, title, body, ms: 5500 };
+      return { kind, icon, title, body, ms: calcReadMs(title, body, 8500) };
     }
     // Dilemma / comeback results: "Title: text"
     const d = t.match(/^([^:.!?]{3,40}):\s+(.+)$/);
-    if (d) return { kind: 'info', icon: '✉️', title: d[1], body: d[2], ms: 5500 };
+    if (d) return { kind: 'info', icon: '✉️', title: d[1], body: d[2], ms: calcReadMs(d[1], d[2], 8500) };
     // Flavor / leaks
-    return { kind: 'info', icon: '✉️', title: 'A note', body: t, ms: 4500 };
+    return { kind: 'info', icon: '✉️', title: 'A note', body: t, ms: calcReadMs('A note', t, 8000) };
   }
 
-  // New mail → toast. Skips the backlog on load.
+  // New mail -> toast. Skips the backlog on load.
   $effect(() => {
     const total = game.s.mailTotal;
     const top = game.s.mail[0];
@@ -120,7 +182,7 @@
         p.title = top.from;
         p.kind = 'info';
       }
-      const body = p.body.length > 120 ? p.body.slice(0, 117) + '…' : p.body;
+      const body = p.body.length > 220 ? p.body.slice(0, 217) + '…' : p.body;
       const item: ToastPayload = {
         kind: p.kind,
         icon: p.icon,
@@ -130,43 +192,64 @@
         action: top.action,
         autoFocus: top.autoFocus,
       };
-      if (game.s.modal) pending = [...pending.slice(-1), item];
-      else push(item);
+      if (game.s.modal) modalPending = [...modalPending.slice(-2), item];
+      else enqueue(item);
     }
     seenTotal = total;
   });
 
-  // Release queued toasts (e.g. Sunday gossip) once the modal closes.
+  // Release queued toasts once the modal closes.
   $effect(() => {
-    if (!game.s.modal && pending.length) {
-      const q = pending;
-      pending = [];
-      for (const item of q) push(item);
+    if (!game.s.modal && modalPending.length) {
+      const q = modalPending;
+      modalPending = [];
+      for (const item of q) enqueue(item);
     }
   });
 </script>
 
 <div class="toasts" aria-live="polite">
-  {#each toasts as t (t.id)}
-    <button
-      class="toast {t.kind}"
-      class:actionable={Boolean(t.action)}
-      onclick={() => tapToast(t)}
-      aria-label={t.action ? `${t.title}: jump to ${t.action}` : 'Dismiss'}
-    >
-      <span class="icon">{t.icon}</span>
-      <span class="text">
-        <span class="head-row">
-          <span class="title">{t.title}</span>
-          {#if t.action}
-            <span class="cta">{actionLabel(t.action)}</span>
-          {/if}
+  {#if active}
+    {@const t = active}
+    {#key t.id}
+      <div
+        class="toast {t.kind}"
+        class:actionable={Boolean(t.action)}
+        class:held={isHeld}
+        role="button"
+        tabindex="0"
+        onclick={() => tapToast(t)}
+        onkeydown={(e) => onToastKey(e, t)}
+        onpointerenter={() => (hovered = true)}
+        onpointerleave={() => (hovered = false)}
+        aria-label={t.action ? `${t.title}: jump to ${t.action}` : 'Tap to dismiss'}
+      >
+        <span class="icon">{t.icon}</span>
+        <span class="text">
+          <span class="head-row">
+            <span class="title">{t.title}</span>
+            <span class="toast-acts">
+              {#if t.action}
+                <span class="cta">{actionLabel(t.action)}</span>
+              {/if}
+              <button
+                type="button"
+                class="t-pause"
+                class:on={ui.paused}
+                onclick={togglePauseFromToast}
+                aria-label={ui.paused ? 'Resume game' : 'Pause game to finish reading'}
+                title={ui.paused ? 'Resume game' : 'Pause game while reading'}
+              >
+                {ui.paused ? '▶' : '⏸'}
+              </button>
+            </span>
+          </span>
+          {#if t.body}<span class="body">{t.body}</span>{/if}
         </span>
-        {#if t.body}<span class="body">{t.body}</span>{/if}
-      </span>
-      <span class="bar" style:animation-duration="{t.ms}ms"></span>
-    </button>
-  {/each}
+        <span class="bar" class:paused={isHeld} style:animation-duration="{t.ms}ms"></span>
+      </div>
+    {/key}
+  {/if}
 </div>
 
 <style>
@@ -175,7 +258,7 @@
     left: 50%;
     bottom: calc(14px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    width: min(420px, calc(100% - 20px));
+    width: min(440px, calc(100% - 20px));
     display: flex;
     flex-direction: column-reverse;
     gap: 6px;
@@ -192,16 +275,20 @@
     align-items: start;
     text-align: left;
     width: 100%;
-    padding: 8px 12px 10px 10px;
+    padding: 9px 10px 11px 10px;
     border-radius: 12px;
-    border: 1px solid rgba(227, 179, 65, 0.18);
+    border: 1px solid rgba(227, 179, 65, 0.24);
     background: linear-gradient(180deg, rgba(42, 35, 29, 0.98), rgba(31, 26, 22, 0.98));
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     color: var(--text);
     cursor: pointer;
     animation: rise 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2);
   }
-  .toast:active { transform: scale(0.98); }
+  .toast.held {
+    border-color: rgba(246, 213, 122, 0.72);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65), 0 0 18px rgba(227, 179, 65, 0.22);
+  }
+  .toast:active { transform: scale(0.99); }
   .toast.actionable {
     border-color: rgba(227, 179, 65, 0.45);
   }
@@ -211,7 +298,7 @@
     text-align: center;
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
   }
-  .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .head-row {
     display: flex;
     align-items: center;
@@ -223,6 +310,13 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--gold);
+    min-width: 0;
+  }
+  .toast-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
   }
   .cta {
     flex: none;
@@ -236,6 +330,22 @@
     border: 1px solid rgba(227, 179, 65, 0.55);
     color: #ffe9aa;
   }
+  .t-pause {
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.64rem;
+    line-height: 1.35;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .t-pause:hover,
+  .t-pause.on {
+    border-color: var(--gold);
+    background: rgba(227, 179, 65, 0.22);
+    color: #ffe9a3;
+  }
   .toast.bad .cta {
     background: rgba(255, 106, 61, 0.22);
     border-color: rgba(255, 130, 95, 0.65);
@@ -243,21 +353,26 @@
   }
   .body {
     font-size: 0.84rem;
-    line-height: 1.4;
+    line-height: 1.42;
     color: var(--text);
-    opacity: 0.9;
+    opacity: 0.94;
     font-style: italic;
   }
   .bar {
     position: absolute;
     left: 0;
     bottom: 0;
-    height: 2px;
+    height: 2.5px;
     width: 100%;
     background: var(--gold-dim);
     transform-origin: left;
     animation: drain linear forwards;
-    opacity: 0.7;
+    opacity: 0.78;
+  }
+  .bar.paused {
+    animation-play-state: paused;
+    background: #ffe28a !important;
+    opacity: 1;
   }
   .toast.good .title, .toast.good .bar { color: var(--green); background-color: var(--green); }
   .toast.good .title { background: none; }
