@@ -52,7 +52,12 @@
   const hasBalconyRoom = $derived(tier >= 2);
   const watch = $derived(o('watch') > 0);
   const hasHalo = $derived(s.ledger >= 55 || cosmetics.s.halo !== 'classic');
-  const ministry = $derived(o('soup') + o('pantry') + o('shelter') + o('recovery') + o('childcare') + o('counsel') + o('clinic') + o('hospital'));
+  const ministry = $derived(
+    o('soup') + o('pantry') + o('shelter') + o('recovery') + o('childcare') + o('counsel') + o('clinic') + o('scholarship') + o('hospital')
+  );
+  const pastoral = $derived(o('watch') + o('parsonage') + o('suvs') + o('jet') + o('yacht'));
+  const saintlyAura = $derived(ministry >= 2 && s.ledger >= 75);
+  const paparazziActive = $derived(pastoral >= 4 || (pastoral >= 2 && s.heat >= 60));
 
   // Illustrated stage-wing cast (Associate Pastor, Praise Band / Youth Guitar, Keyboardist, Worship Vocalist)
   const wingStaff = $derived.by(() => {
@@ -160,11 +165,24 @@
   let lastPulseCount = game.s.taps + game.s.autoPreaches;
   let gestureTimer: ReturnType<typeof setTimeout> | null = null;
   let preachBloom = 0; // 0..1 luminous burst driven on the Canvas
+  let openingFlash = 0; // 0..1 golden curtain-lift flash on Venue Grand Opening
+  let pendingConfetti = 0;
+  let lastOpeningSeq = ui.grandOpening?.seq ?? 0;
 
   const cheering = $derived(
     st.booming || game.hypeMult >= 2 || s.pulpitEvent?.kind === 'ovation' || afterglow === 'hit' || gesturing
   );
   const megaHype = $derived(st.booming || game.hypeMult >= 3 || s.pulpitEvent?.kind === 'ovation' || afterglow === 'hit');
+
+  $effect(() => {
+    const seq = ui.grandOpening?.seq ?? 0;
+    if (seq > lastOpeningSeq) {
+      lastOpeningSeq = seq;
+      openingFlash = 1;
+      preachBloom = 1;
+      pendingConfetti += 72;
+    }
+  });
 
   $effect(() => {
     const n = s.taps + s.autoPreaches;
@@ -227,6 +245,25 @@
     r: number;
     phase: number;
   }
+  interface Confetti {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    w: number;
+    h: number;
+    rot: number;
+    vrot: number;
+    life: number;
+    maxLife: number;
+    rgb: [number, number, number];
+  }
+  interface Strobe {
+    x: number;
+    y: number;
+    life: number;
+    maxLife: number;
+  }
 
   onMount(() => {
     const canvas = fxCanvas;
@@ -241,6 +278,23 @@
     const S = 2; // 2x crisp internal resolution over 360×202 coordinate space
 
     const sparks: Spark[] = [];
+    const confetti: Confetti[] = [];
+    const strobes: Strobe[] = [];
+    const strobeSpots: [number, number][] = [
+      [26, 62],
+      [56, 54],
+      [304, 54],
+      [334, 62],
+      [42, 114],
+      [318, 114],
+    ];
+    const confettiPalette: [number, number, number][] = [
+      [246, 213, 122],
+      [255, 244, 206],
+      [227, 179, 65],
+      [216, 78, 64],
+      [250, 224, 148],
+    ];
     const motes: Mote[] = Array.from({ length: 28 }, (_, i) => ({
       x: (i * 53 + Math.random() * 40) % 360,
       y: 25 + Math.random() * 145,
@@ -253,6 +307,7 @@
     let rafId = 0;
     let lastTs = performance.now();
     let pyroAcc = 0;
+    let nextStrobeIn = 1.1;
 
     function drawSoftBeam(
       ox: number,
@@ -326,6 +381,22 @@
       const isBoom = st.booming;
       const isMega = megaHype;
       const isFog = hasFog;
+      const isSaintly = saintlyAura;
+      const isPaparazzi = paparazziActive;
+
+      // 0. Warm Ministry Sanctuary Halo Radiance (high ledger + active Ministry!)
+      if (isSaintly) {
+        const pulse = 0.16 + 0.05 * Math.sin(t * 1.9);
+        const rad = 76 * S;
+        const sg = ctx.createRadialGradient(180 * S, curEmblemY * S, 2 * S, 180 * S, curEmblemY * S, rad);
+        sg.addColorStop(0, `rgba(255,244,200,${(pulse * 1.15).toFixed(3)})`);
+        sg.addColorStop(0.5, `rgba(246,213,122,${(pulse * 0.45).toFixed(3)})`);
+        sg.addColorStop(1, 'rgba(246,213,122,0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(180 * S, curEmblemY * S, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // 1. Preach luminous sunburst bloom (smooth silky radial light, no harsh ring)
       if (preachBloom > 0.01 || isMega) {
@@ -465,6 +536,110 @@
           ctx.arc(m.x * S, m.y * S, m.r * 3.4 * S, 0, Math.PI * 2);
           ctx.fill();
         }
+      }
+
+      // 6. Pastoral Paparazzi Camera Flashes glinting in upper windows & wings
+      if (isPaparazzi) {
+        nextStrobeIn -= dt;
+        if (nextStrobeIn <= 0) {
+          nextStrobeIn = 1.1 + Math.random() * 1.7;
+          const spot = strobeSpots[Math.floor(Math.random() * strobeSpots.length)];
+          strobes.push({
+            x: spot[0] + (Math.random() - 0.5) * 14,
+            y: spot[1] + (Math.random() - 0.5) * 10,
+            life: 0,
+            maxLife: 0.24,
+          });
+        }
+      }
+      for (let i = strobes.length - 1; i >= 0; i--) {
+        const fl = strobes[i];
+        fl.life += dt;
+        if (fl.life >= fl.maxLife) {
+          strobes.splice(i, 1);
+          continue;
+        }
+        const p = 1 - fl.life / fl.maxLife;
+        const a = p * p;
+        const fx = fl.x * S;
+        const fy = fl.y * S;
+        const r = (14 + (1 - p) * 10) * S;
+        const fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, r);
+        fg.addColorStop(0, `rgba(255,255,255,${(a * 0.92).toFixed(3)})`);
+        fg.addColorStop(0.35, `rgba(204,238,255,${(a * 0.52).toFixed(3)})`);
+        fg.addColorStop(1, 'rgba(180,225,255,0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(fx, fy, r, 0, Math.PI * 2);
+        ctx.fill();
+        // Crisp 4-point lens flare star
+        ctx.strokeStyle = `rgba(255,255,255,${(a * 0.85).toFixed(3)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(fx - r * 0.85, fy);
+        ctx.lineTo(fx + r * 0.85, fy);
+        ctx.moveTo(fx, fy - r * 0.85);
+        ctx.lineTo(fx, fy + r * 0.85);
+        ctx.stroke();
+      }
+
+      // 7. Venue Grand-Opening Golden Spotlight Sweep & Confetti Celebration!
+      if (pendingConfetti > 0) {
+        const count = Math.min(pendingConfetti, 72);
+        pendingConfetti -= count;
+        for (let i = 0; i < count; i++) {
+          confetti.push({
+            x: 22 + Math.random() * 316,
+            y: -4 + Math.random() * 34,
+            vx: (Math.random() - 0.5) * 62,
+            vy: 28 + Math.random() * 58,
+            w: 2.2 + Math.random() * 2.2,
+            h: 1.3 + Math.random() * 1.3,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 11,
+            life: 0,
+            maxLife: 1.7 + Math.random() * 1.0,
+            rgb: confettiPalette[i % confettiPalette.length],
+          });
+        }
+      }
+      if (openingFlash > 0.01) {
+        openingFlash = Math.max(0, openingFlash - dt * 0.85);
+        const fa = openingFlash * openingFlash;
+        drawSoftBeam(72, 4, -0.35 + (1 - openingFlash) * 0.55, 215, 0.22, [255, 232, 152], fa * 0.42);
+        drawSoftBeam(288, 4, 0.35 - (1 - openingFlash) * 0.55, 215, 0.22, [255, 232, 152], fa * 0.42);
+        const og = ctx.createRadialGradient(180 * S, 96 * S, 10 * S, 180 * S, 96 * S, 190 * S);
+        og.addColorStop(0, `rgba(255,248,215,${(fa * 0.48).toFixed(3)})`);
+        og.addColorStop(0.55, `rgba(246,213,122,${(fa * 0.18).toFixed(3)})`);
+        og.addColorStop(1, 'rgba(227,179,65,0)');
+        ctx.fillStyle = og;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (confetti.length > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          const c = confetti[i];
+          c.life += dt;
+          if (c.life >= c.maxLife || c.y > 212) {
+            confetti.splice(i, 1);
+            continue;
+          }
+          c.vy += 32 * dt;
+          c.vx *= 0.985;
+          c.x += (c.vx + Math.sin(t * 6 + i) * 14) * dt;
+          c.y += c.vy * dt;
+          c.rot += c.vrot * dt;
+          const fade = Math.min(1, (1 - c.life / c.maxLife) * 2.2);
+          ctx.save();
+          ctx.translate(c.x * S, c.y * S);
+          ctx.rotate(c.rot);
+          ctx.scale(Math.max(0.25, Math.abs(Math.cos(c.rot * 1.4))), 1);
+          ctx.fillStyle = `rgba(${c.rgb[0]},${c.rgb[1]},${c.rgb[2]},${(fade * 0.95).toFixed(3)})`;
+          ctx.fillRect((-c.w / 2) * S, (-c.h / 2) * S, c.w * S, c.h * S);
+          ctx.restore();
+        }
+        ctx.restore();
       }
     }
 
@@ -637,6 +812,78 @@
     <!-- Stage backdrop hotspot → Build → Venue -->
     <rect x="64" y="18" width="232" height={stageY - 22} fill="transparent" class="hot" onclick={() => ui.show('church')} role="button" tabindex="0" aria-label="Venue upgrades" onkeydown={key(() => ui.show('church'))} />
 
+    <!-- Soul-Reflective Stage Props: Ministry Banners & Care Crates (left/right walls) -->
+    {#if ministry >= 2}
+      <g style="pointer-events: none" opacity="0.92">
+        <!-- Left Community Outreach Banner -->
+        <g transform="translate(24 27)">
+          <line x1="-10" y1="0" x2="10" y2="0" stroke={GOLD} stroke-width="1.3" stroke-linecap="round" />
+          <path d="M-8,1 H8 V28 L0,35 L-8,28 Z" fill="#6b2320" stroke={GOLD} stroke-width="0.9" />
+          <path d="M-5.8,3.2 H5.8 V26.2 L0,31.6 L-5.8,26.2 Z" fill="none" stroke="rgba(246,213,122,0.45)" stroke-width="0.5" />
+          <text x="0" y="17.5" text-anchor="middle" font-size="8.2" fill="#ffe6c8">♥</text>
+          <line x1="-4" y1="22.5" x2="4" y2="22.5" stroke={GOLD_BRIGHT} stroke-width="0.7" opacity="0.8" />
+        </g>
+        <!-- Right Community Outreach Banner -->
+        <g transform="translate(336 27)">
+          <line x1="-10" y1="0" x2="10" y2="0" stroke={GOLD} stroke-width="1.3" stroke-linecap="round" />
+          <path d="M-8,1 H8 V28 L0,35 L-8,28 Z" fill="#6b2320" stroke={GOLD} stroke-width="0.9" />
+          <path d="M-5.8,3.2 H5.8 V26.2 L0,31.6 L-5.8,26.2 Z" fill="none" stroke="rgba(246,213,122,0.45)" stroke-width="0.5" />
+          <text x="0" y="17.5" text-anchor="middle" font-size="8.2" fill="#ffe6c8">♥</text>
+          <line x1="-4" y1="22.5" x2="4" y2="22.5" stroke={GOLD_BRIGHT} stroke-width="0.7" opacity="0.8" />
+        </g>
+      </g>
+    {/if}
+
+    {#if ministry >= 3}
+      <!-- Stacked Community Food-Drive / Care Crates tucked on left stage edge (clear of PRESS & staff) -->
+      <g transform="translate(60 {stageY - 1})" style="pointer-events: none" opacity="0.94">
+        <ellipse cx="2" cy="1.8" rx="15" ry="2.6" fill="#000" opacity="0.45" />
+        <!-- Lower crate -->
+        <rect x="-12" y="-11" width="18" height="11" rx="1" fill="#6a4829" stroke="#2c1a0d" stroke-width="0.8" />
+        <line x1="-12" y1="-7.2" x2="6" y2="-7.2" stroke="#3d2513" stroke-width="0.6" />
+        <line x1="-12" y1="-3.5" x2="6" y2="-3.5" stroke="#3d2513" stroke-width="0.6" />
+        <text x="-3" y="-4" text-anchor="middle" font-size="4.4" font-weight="800" fill="#f7dca4" letter-spacing="0.4">CARE</text>
+        <!-- Companion pantry box -->
+        <rect x="6" y="-8.5" width="10" height="8.5" rx="0.8" fill="#7c5634" stroke="#2c1a0d" stroke-width="0.75" />
+        <text x="11" y="-2.8" text-anchor="middle" font-size="5" fill="#ffb8c6">♥</text>
+        <!-- Top crate -->
+        <rect x="-8" y="-19" width="14" height="8.2" rx="0.9" fill="#825a34" stroke="#2c1a0d" stroke-width="0.75" />
+        <line x1="-8" y1="-15" x2="6" y2="-15" stroke="#472b16" stroke-width="0.55" />
+      </g>
+    {/if}
+
+    <!-- Soul-Reflective Stage Props: Pastoral Velvet VIP Stanchion Ropes (framing front stage wings!) -->
+    {#if pastoral >= 2}
+      <g transform="translate(0 {stageY + 2})" style="pointer-events: none" opacity="0.95">
+        <!-- Left VIP Velvet Rope -->
+        <g transform="translate(70 0)">
+          <path d="M0,-9 Q21,-1 42,-9" fill="none" stroke="#3d0b12" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M0,-9 Q21,-1 42,-9" fill="none" stroke="#b8242e" stroke-width="2" stroke-linecap="round" />
+          <path d="M2,-9.3 Q21,-2.2 40,-9.3" fill="none" stroke="#ff9aa2" stroke-width="0.55" opacity="0.6" />
+          <!-- Left brass posts -->
+          <ellipse cx="0" cy="1.2" rx="3.4" ry="1.1" fill={GOLD} stroke={INK} stroke-width="0.5" />
+          <rect x="-0.9" y="-11" width="1.8" height="12" fill={GOLD} stroke={INK} stroke-width="0.4" />
+          <circle cx="0" cy="-11.4" r="1.9" fill={GOLD_BRIGHT} stroke={INK} stroke-width="0.45" />
+          <ellipse cx="42" cy="1.2" rx="3.4" ry="1.1" fill={GOLD} stroke={INK} stroke-width="0.5" />
+          <rect x="41.1" y="-11" width="1.8" height="12" fill={GOLD} stroke={INK} stroke-width="0.4" />
+          <circle cx="42" cy="-11.4" r="1.9" fill={GOLD_BRIGHT} stroke={INK} stroke-width="0.45" />
+        </g>
+        <!-- Right VIP Velvet Rope -->
+        <g transform="translate(248 0)">
+          <path d="M0,-9 Q21,-1 42,-9" fill="none" stroke="#3d0b12" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M0,-9 Q21,-1 42,-9" fill="none" stroke="#b8242e" stroke-width="2" stroke-linecap="round" />
+          <path d="M2,-9.3 Q21,-2.2 40,-9.3" fill="none" stroke="#ff9aa2" stroke-width="0.55" opacity="0.6" />
+          <!-- Right brass posts -->
+          <ellipse cx="0" cy="1.2" rx="3.4" ry="1.1" fill={GOLD} stroke={INK} stroke-width="0.5" />
+          <rect x="-0.9" y="-11" width="1.8" height="12" fill={GOLD} stroke={INK} stroke-width="0.4" />
+          <circle cx="0" cy="-11.4" r="1.9" fill={GOLD_BRIGHT} stroke={INK} stroke-width="0.45" />
+          <ellipse cx="42" cy="1.2" rx="3.4" ry="1.1" fill={GOLD} stroke={INK} stroke-width="0.5" />
+          <rect x="41.1" y="-11" width="1.8" height="12" fill={GOLD} stroke={INK} stroke-width="0.4" />
+          <circle cx="42" cy="-11.4" r="1.9" fill={GOLD_BRIGHT} stroke={INK} stroke-width="0.45" />
+        </g>
+      </g>
+    {/if}
+
     <!-- 1. Illustrated Art Deco Stage-Wing Cast (Associate Pastor, Guitarist, Keyboardist, Worship Vocalist) -->
     {#each wingStaff as stf (stf.role)}
       <g transform="translate({stf.x} {stf.y}) scale({leaderScale * 0.9})" style="pointer-events: none" filter="url(#warmRim)">
@@ -696,8 +943,14 @@
         <path d="M8.5,-30 Q10,-27.5 8.5,-26.5 Q7,-27.5 8.5,-30 Z" fill="#8ce0ff" class="sweat" />
       {/if}
 
-      <!-- Subtle podium cap lip so leader stands authentically BEHIND the painted lectern -->
-      <rect x="-13.5" y="-1.5" width="27" height="3.6" rx="1" fill="#3a2314" stroke={GOLD} stroke-width="0.6" opacity="0.94" />
+      <!-- Subtle podium cap lip so leader stands authentically BEHIND the painted lectern (gilded when Pastoral >= 1!) -->
+      {#if pastoral >= 1}
+        <rect x="-14.2" y="-1.9" width="28.4" height="4.4" rx="1.1" fill="#5b3a12" stroke={GOLD_BRIGHT} stroke-width="0.95" />
+        <line x1="-12" y1="0.3" x2="12" y2="0.3" stroke={GOLD_BRIGHT} stroke-width="0.65" opacity="0.9" />
+        <polygon points="0,-1.4 2.1,0.3 0,2 -2.1,0.3" fill={GOLD_BRIGHT} />
+      {:else}
+        <rect x="-13.5" y="-1.5" width="27" height="3.6" rx="1" fill="#3a2314" stroke={GOLD} stroke-width="0.6" opacity="0.94" />
+      {/if}
       <!-- Generous tap hitbox -->
       <rect x="-22" y="-38" width="44" height="42" fill="transparent" />
     </g>
@@ -1035,6 +1288,24 @@
   {#if stageTip}
     <div class="stage-tip {stageTip.tone}" aria-live="polite">{stageTip.text}</div>
   {/if}
+
+  <!-- Layer E: 2.5s Ceremonial Venue Grand-Opening Reveal (non-blocking!) -->
+  {#if ui.grandOpening}
+    {@const op = ui.grandOpening}
+    {#key op.seq}
+      <div class="grand-opening" aria-live="polite">
+        <div class="ribbon-stage" aria-hidden="true">
+          <div class="ribbon-half left"></div>
+          <div class="ribbon-half right"></div>
+          <div class="ribbon-snip">✂️</div>
+        </div>
+        <div class="go-marquee">
+          <div class="go-kicker">✨ GRAND OPENING ✨</div>
+          <div class="go-title">{op.icon} {op.name}</div>
+        </div>
+      </div>
+    {/key}
+  {/if}
 </div>
 
 <style>
@@ -1306,5 +1577,111 @@
   }
   .sh-bar.tel div {
     background: linear-gradient(90deg, #5ce08e, #ffe07a);
+  }
+
+  /* Ceremonial 2.5s Venue Grand-Opening Reveal (non-blocking) */
+  .grand-opening {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    animation: goFade 2.55s ease-out forwards;
+  }
+  .ribbon-stage {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 56%;
+    height: 16px;
+    transform: translateY(-50%);
+    overflow: hidden;
+  }
+  .ribbon-half {
+    position: absolute;
+    top: 2px;
+    width: 50%;
+    height: 12px;
+    background: linear-gradient(180deg, #c9332b, #8c1c19 65%, #5c100f);
+    border-top: 1.5px solid #f6d57a;
+    border-bottom: 1.5px solid #f6d57a;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  }
+  .ribbon-half.left {
+    left: 0;
+    transform-origin: left center;
+    animation: ribbonLeft 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards;
+  }
+  .ribbon-half.right {
+    right: 0;
+    transform-origin: right center;
+    animation: ribbonRight 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards;
+  }
+  .ribbon-snip {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0.7);
+    font-size: 1.15rem;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
+    animation: snipPop 0.7s ease-out forwards;
+  }
+  .go-marquee {
+    position: relative;
+    padding: 8px 18px 9px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(30, 20, 12, 0.94), rgba(16, 11, 8, 0.92));
+    border: 1.5px solid #f6d57a;
+    box-shadow:
+      0 6px 24px rgba(0, 0, 0, 0.72),
+      0 0 26px rgba(246, 213, 122, 0.48),
+      inset 0 0 0 2px rgba(246, 213, 122, 0.16);
+    text-align: center;
+    animation: marqueePop 2.5s cubic-bezier(0.18, 0.95, 0.3, 1) forwards;
+  }
+  .go-kicker {
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    color: #ffe48f;
+    text-transform: uppercase;
+  }
+  .go-title {
+    margin-top: 2px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #fff8e2;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+  }
+  @keyframes ribbonLeft {
+    0% { transform: translateX(0) rotate(0deg); opacity: 1; }
+    35% { transform: translateX(-18%) rotate(-6deg); opacity: 0.95; }
+    100% { transform: translateX(-108%) rotate(-14deg); opacity: 0; }
+  }
+  @keyframes ribbonRight {
+    0% { transform: translateX(0) rotate(0deg); opacity: 1; }
+    35% { transform: translateX(18%) rotate(6deg); opacity: 0.95; }
+    100% { transform: translateX(108%) rotate(14deg); opacity: 0; }
+  }
+  @keyframes snipPop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5) rotate(-25deg); }
+    25% { opacity: 1; transform: translate(-50%, -50%) scale(1.25) rotate(0deg); }
+    65% { opacity: 1; transform: translate(-50%, -50%) scale(1.05) rotate(10deg); }
+    100% { opacity: 0; transform: translate(-50%, -65%) scale(0.8); }
+  }
+  @keyframes marqueePop {
+    0% { opacity: 0; transform: translateY(12px) scale(0.86); }
+    14% { opacity: 1; transform: translateY(0) scale(1.03); }
+    22% { opacity: 1; transform: translateY(0) scale(1); }
+    82% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-8px) scale(0.96); }
+  }
+  @keyframes goFade {
+    0%, 84% { opacity: 1; }
+    100% { opacity: 0; }
   }
 </style>

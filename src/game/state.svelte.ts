@@ -1265,6 +1265,7 @@ class Game {
     sound.buy();
     sound.ribbonCut(this.s.buildingTier);
     native.success();
+    ui.triggerGrandOpening(next.tier, next.name, next.icon);
     this.post(`🏛️ Ribbon cutting! ${this.s.churchName} moved up to ${next.name}. ${next.blurb}`);
   }
 

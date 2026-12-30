@@ -382,10 +382,10 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
      - *Rival Across the Highway* (Pastor Vance · Apex Life Center: Years 10, 20, 31, including an interactive 12s Revival Showdown Soul Boom!)
      - *The Whistleblower Accountant* (Arthur Pendelton, CPA: Years 12, 23, 35)
    - Dynamic *"Previously..."* recaps on Parts 2 & 3 react to your earlier choices, with chapter progress dots (`PART X OF 3`) and custom `EXHIBIT A` finale callouts!
-3. **Update 3 — `v3.14.0` (Visual Polish & Stage Payoff):**
-   - 2-second **Venue Grand-Opening Reveal** (celebratory ribbon-cutting / spotlight reveal when moving up a tier)
-   - **Stage Visuals Reflecting Your Choices** (Ministry → warm community banners/crates/aura vs. Pastoral → velvet VIP ropes, gold trim, paparazzi flashes)
-   - **Devil Mode Visual Escalation** (intensifying crimson embers, cracks, and lightning at 25% / 50% / 75% claimed)
+3. **Update 3 — `v3.14.0` (Visual Polish & Stage Payoff — BUILT Dec 30, 2026 on `main`):**
+   - 2.5-second **Venue Grand-Opening Reveal** (`ui.triggerGrandOpening` + `Sanctuary.svelte`): non-blocking ceremonial crimson ribbon snip, Art Deco Grand Opening marquee plaque, sweeping golden spotlights, and 72-piece Canvas confetti celebration on every `upgradeBuilding()`.
+   - **Stage Visuals Reflecting Your Soul** (`Sanctuary.svelte`): Ministry (`ministry >= 2..3`) hangs twin Art Deco Community Outreach Banners, stacks wooden Care Crates on the stage edge, and adds warm golden sanctuary radiance when `ledger >= 75`; Pastoral (`pastoral >= 1..4`) adds gold-plated lectern trim, brass-and-crimson velvet VIP stanchion ropes, and periodic upper-window paparazzi camera flashes on Canvas (both appear together for *Patient Zero* contrast!).
+   - **Devil Mode Visual Escalation** (`DevilMode.svelte`): 4-stage escalation at **25% / 50% / 75% Claimed** (`🔥 25% CORRUPTING`, `⚡ 50% FRACTURING`, `🌋 75% INFERNO`) with threshold lightning flash + stage tremor, pulsing crimson furnace floor underglow, progressive glowing molten stage fissures (`2 -> 4 -> 6` cracks), denser/faster rising embers, and periodic automatic crimson rafters lightning arcs at 75%+.
 4. **Update 4 — `v3.15.0` (Replayability & Social Sharing):**
    - Optional **New Game+ Challenge Modes** (*Speedrun 20-Year Career*, *Vow of Poverty*, *High Roller 2× Cash / 2× Heat*)
    - **Shareable Audit / Devil Roast Image Cards** for group texts and friend rivalries.

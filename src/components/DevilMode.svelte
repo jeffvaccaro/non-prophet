@@ -19,6 +19,10 @@
   let fxCanvas = $state<HTMLCanvasElement | null>(null);
   let strikeFlash = 0;
   let whisperSurge = 0;
+  let escalationBurst = 0;
+  let stageShake = $state(false);
+  let prevEscalation = 0;
+  let shakeTimer: ReturnType<typeof setTimeout> | null = null;
 
   $effect(() => {
     const open = !!s.modal;
@@ -37,6 +41,7 @@
   const activeTimers = new Set<ReturnType<typeof setTimeout>>();
 
   onDestroy(() => {
+    if (shakeTimer) clearTimeout(shakeTimer);
     for (const tm of activeTimers) clearTimeout(tm);
     activeTimers.clear();
   });
@@ -76,6 +81,35 @@
   const crowdImgs = [0, 1, 2, 3].map((i) => `${import.meta.env.BASE_URL}art/crowd-${i}.png`);
   const heads = $derived(Math.max(2, Math.min(20, Math.round((1 - st.claimedPct) * 20))));
   const forkStroke = $derived(cosmetics.s.fork === 'gold' ? '#f6d57a' : cosmetics.s.fork === 'chrome' ? '#cfd8e6' : '#ff6a57');
+  const escalation = $derived(st.claimedPct >= 0.75 ? 3 : st.claimedPct >= 0.5 ? 2 : st.claimedPct >= 0.25 ? 1 : 0);
+  const escalationMeta = $derived(
+    escalation === 3
+      ? { icon: '🌋', label: '75% INFERNO', cls: 'lv3' }
+      : escalation === 2
+        ? { icon: '⚡', label: '50% FRACTURING', cls: 'lv2' }
+        : escalation === 1
+          ? { icon: '🔥', label: '25% CORRUPTING', cls: 'lv1' }
+          : null
+  );
+
+  $effect(() => {
+    const esc = escalation;
+    if (esc > prevEscalation && !s.ended) {
+      strikeFlash = Math.max(strikeFlash, 0.85);
+      escalationBurst += 22;
+      stageShake = true;
+      if (shakeTimer) clearTimeout(shakeTimer);
+      shakeTimer = setTimeout(() => (stageShake = false), 420);
+      const msg =
+        esc === 3
+          ? '🌋 75% CLAIMED · INFERNO!'
+          : esc === 2
+            ? '⚡ 50% CLAIMED · FRACTURING!'
+            : '🔥 25% CLAIMED · CORRUPTING!';
+      spawnScenePop(180, 96, msg);
+    }
+    prevEscalation = esc;
+  });
 
   // 60 FPS Canvas FX for Devil Mode: rising glowing embers, dark backstage smoke, crimson lightning flashes!
   onMount(() => {
@@ -116,16 +150,32 @@
       alpha: 0.06 + Math.random() * 0.08,
     }));
 
-    const spawnEmber = (burst = false) => {
+    // Deterministic molten stage fissures unlocked progressively at 25% / 50% / 75% claimed
+    const cracks: [number, number][][] = [
+      // Stage 1 (25%+): 2 front-stage cracks
+      [[94, 404], [116, 372], [148, 356], [176, 336], [202, 326]],
+      [[548, 404], [520, 370], [492, 352], [462, 334]],
+      // Stage 2 (50%+): 2 deeper branching veins
+      [[272, 404], [286, 366], [312, 342], [302, 308], [334, 286]],
+      [[420, 404], [404, 364], [430, 336], [412, 300], [446, 276]],
+      // Stage 3 (75%+): 2 wide inferno fractures
+      [[44, 386], [88, 348], [126, 322], [156, 292], [198, 274]],
+      [[634, 384], [590, 344], [552, 316], [516, 288], [486, 266]],
+    ];
+    let rafterArcLife = 0;
+    let rafterArcPts: [number, number][] = [];
+    let nextRafterArcIn = 1.8;
+
+    const spawnEmber = (burst = false, speedMult = 1) => {
       embers.push({
-        x: burst ? W * 0.72 + (Math.random() - 0.5) * 180 : Math.random() * W,
-        y: burst ? H * 0.78 + (Math.random() - 0.5) * 40 : H + 8,
-        vx: (Math.random() - 0.5) * (burst ? 95 : 32),
-        vy: -(burst ? 95 + Math.random() * 130 : 38 + Math.random() * 75),
-        r: burst ? 1.8 + Math.random() * 2.8 : 1.2 + Math.random() * 2.1,
+        x: burst ? W * 0.52 + (Math.random() - 0.5) * 340 : Math.random() * W,
+        y: burst ? H * 0.8 + (Math.random() - 0.5) * 44 : H + 8,
+        vx: (Math.random() - 0.5) * (burst ? 110 : 34),
+        vy: -(burst ? 105 + Math.random() * 140 : 40 + Math.random() * 78) * speedMult,
+        r: burst ? 1.8 + Math.random() * 2.9 : 1.2 + Math.random() * 2.2,
         life: 0,
-        maxLife: 1.4 + Math.random() * 2.2,
-        gold: Math.random() < 0.28,
+        maxLife: 1.35 + Math.random() * 2.1,
+        gold: Math.random() < (burst ? 0.42 : 0.28),
       });
     };
     for (let i = 0; i < 28; i++) {
@@ -142,7 +192,9 @@
 
       const tempt = devil.s.temptation / 100;
       const heat = devil.s.heat / 100;
-      const intensity = Math.max(tempt, heat);
+      const esc = escalation;
+      const intensity = Math.max(tempt, heat, esc / 3);
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0048);
 
       // 1. Drifting dark crimson backstage smoke clouds
       for (const sm of smokes) {
@@ -155,7 +207,7 @@
         if (sm.x < -sm.r) sm.x = W + sm.r;
         if (sm.x > W + sm.r) sm.x = -sm.r;
         const g = ctx.createRadialGradient(sm.x, sm.y, 4, sm.x, sm.y, sm.r);
-        g.addColorStop(0, `rgba(110, 14, 22, ${sm.alpha * (0.75 + intensity * 0.8)})`);
+        g.addColorStop(0, `rgba(110, 14, 22, ${sm.alpha * (0.75 + intensity * 0.9)})`);
         g.addColorStop(1, 'rgba(30, 5, 10, 0)');
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -163,21 +215,61 @@
         ctx.fill();
       }
 
-      // 2. Adversary crimson spotlight glow on right foreground
-      const auraR = 135 + intensity * 70 + whisperSurge * 65;
+      // 2. Adversary crimson spotlight glow on right foreground + escalating furnace underglow
+      const auraR = 135 + intensity * 75 + whisperSurge * 65;
       const ag = ctx.createRadialGradient(W * 0.84, H * 0.72, 10, W * 0.84, H * 0.72, auraR);
-      ag.addColorStop(0, `rgba(255, 78, 56, ${0.22 + intensity * 0.2 + whisperSurge * 0.25})`);
-      ag.addColorStop(0.55, `rgba(180, 24, 24, ${0.09 + intensity * 0.1})`);
+      ag.addColorStop(0, `rgba(255, 78, 56, ${0.22 + intensity * 0.22 + whisperSurge * 0.25})`);
+      ag.addColorStop(0.55, `rgba(180, 24, 24, ${0.09 + intensity * 0.12})`);
       ag.addColorStop(1, 'rgba(120, 10, 14, 0)');
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = ag;
       ctx.fillRect(0, 0, W, H);
 
-      // 3. Rising glowing embers (scales up with Temptation & Whisper surges!)
-      const targetCount = 28 + Math.round(intensity * 45);
-      if (embers.length < targetCount && Math.random() < 0.45 + intensity * 0.4) spawnEmber(false);
-      if (whisperSurge > 0.2 && embers.length < 110) spawnEmber(true);
+      if (esc >= 1) {
+        const floorA = (esc === 1 ? 0.14 : esc === 2 ? 0.24 : 0.36) + pulse * (esc * 0.045);
+        const fg = ctx.createLinearGradient(0, H, 0, H * 0.52);
+        fg.addColorStop(0, `rgba(255, 72, 34, ${floorA.toFixed(3)})`);
+        fg.addColorStop(0.45, `rgba(186, 26, 22, ${(floorA * 0.48).toFixed(3)})`);
+        fg.addColorStop(1, 'rgba(90, 10, 12, 0)');
+        ctx.fillStyle = fg;
+        ctx.fillRect(0, H * 0.52, W, H * 0.48);
+
+        // Glowing Molten Stage Cracks (2 at 25%, 4 at 50%, 6 blazing at 75%+)
+        const crackCount = esc === 1 ? 2 : esc === 2 ? 4 : 6;
+        const crackGlow = 0.55 + pulse * 0.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let ci = 0; ci < crackCount; ci++) {
+          const pts = cracks[ci];
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+          ctx.strokeStyle = `rgba(255, 58, 28, ${(0.28 + esc * 0.11) * crackGlow})`;
+          ctx.lineWidth = 6.5 + esc * 1.4;
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(255, 146, 54, ${(0.52 + esc * 0.12) * crackGlow})`;
+          ctx.lineWidth = 2.6 + esc * 0.5;
+          ctx.stroke();
+
+          if (esc >= 2) {
+            ctx.strokeStyle = `rgba(255, 242, 186, ${(esc === 3 ? 0.88 : 0.62) * crackGlow})`;
+            ctx.lineWidth = esc === 3 ? 1.6 : 1.1;
+            ctx.stroke();
+          }
+        }
+      }
+
+      // 3. Rising glowing embers (scales up cleanly across 25% / 50% / 75% escalation + Whisper surges!)
+      const emberSpeed = 1 + esc * 0.22;
+      const targetCount = 28 + Math.round(intensity * 42) + esc * 22;
+      if (embers.length < targetCount && Math.random() < 0.48 + intensity * 0.45) spawnEmber(false, emberSpeed);
+      if (whisperSurge > 0.2 && embers.length < 130) spawnEmber(true, emberSpeed);
+      while (escalationBurst > 0 && embers.length < 160) {
+        escalationBurst -= 1;
+        spawnEmber(true, emberSpeed * 1.15);
+      }
 
       for (let i = embers.length - 1; i >= 0; i--) {
         const p = embers[i];
@@ -186,16 +278,50 @@
           embers.splice(i, 1);
           continue;
         }
-        p.x += (p.vx + Math.sin(now * 0.004 + i) * 18) * dt;
+        p.x += (p.vx + Math.sin(now * 0.004 + i) * (18 + esc * 6)) * dt;
         p.y += p.vy * dt;
         const a = Math.sin((p.life / p.maxLife) * Math.PI);
-        ctx.fillStyle = p.gold ? `rgba(255, 218, 118, ${a * 0.9})` : `rgba(255, 92, 62, ${a * 0.92})`;
+        ctx.fillStyle = p.gold ? `rgba(255, 218, 118, ${a * 0.92})` : `rgba(255, 92, 62, ${a * 0.94})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // 4. Dramatic crimson-gold lightning flash on Exodus Strikes!
+      // 4. Periodic Crimson Rafters Lightning Arcs at 75%+ Inferno!
+      if (esc >= 3 && !devil.s.ended) {
+        nextRafterArcIn -= dt;
+        if (nextRafterArcIn <= 0) {
+          nextRafterArcIn = 2.2 + Math.random() * 1.6;
+          rafterArcLife = 0.28;
+          const startX = 60 + Math.random() * 160;
+          const endX = 460 + Math.random() * 200;
+          const pts: [number, number][] = [[startX, 14 + Math.random() * 24]];
+          for (let sIdx = 1; sIdx <= 6; sIdx++) {
+            const frac = sIdx / 6;
+            const px = startX + (endX - startX) * frac + (Math.random() - 0.5) * 26;
+            const py = 18 + Math.sin(frac * Math.PI) * 95 + (Math.random() - 0.5) * 34;
+            pts.push([px, py]);
+          }
+          rafterArcPts = pts;
+        }
+      }
+      if (rafterArcLife > 0 && rafterArcPts.length > 1) {
+        rafterArcLife = Math.max(0, rafterArcLife - dt);
+        const aa = Math.min(1, rafterArcLife / 0.22);
+        ctx.fillStyle = `rgba(255, 76, 54, ${(aa * 0.16).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H * 0.55);
+        ctx.beginPath();
+        ctx.moveTo(rafterArcPts[0][0], rafterArcPts[0][1]);
+        for (let k = 1; k < rafterArcPts.length; k++) ctx.lineTo(rafterArcPts[k][0], rafterArcPts[k][1]);
+        ctx.strokeStyle = `rgba(255, 86, 62, ${(aa * 0.65).toFixed(3)})`;
+        ctx.lineWidth = 5.5;
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 240, 198, ${(aa * 0.95).toFixed(3)})`;
+        ctx.lineWidth = 1.9;
+        ctx.stroke();
+      }
+
+      // 5. Dramatic crimson-gold lightning flash on Exodus Strikes & Escalation Thresholds!
       if (strikeFlash > 0.01) {
         ctx.fillStyle = `rgba(255, 118, 86, ${strikeFlash * 0.45})`;
         ctx.fillRect(0, 0, W, H);
@@ -369,9 +495,19 @@
     </header>
 
     <!-- Target Church Scene with YOU (the Adversary) in the crimson backstage wings + 60 FPS Canvas FX -->
-    <div class="d-scene" class:hot={s.temptation >= 75 || s.heat >= 75}>
+    <div
+      class="d-scene"
+      class:hot={s.temptation >= 75 || s.heat >= 75 || escalation >= 2}
+      class:inferno={escalation >= 3}
+      class:shaking={stageShake}
+    >
       <img class="d-bg" src={backdrop} alt="" aria-hidden="true" />
       <canvas class="d-fx" bind:this={fxCanvas} aria-hidden="true"></canvas>
+      {#if escalationMeta}
+        <div class="esc-pill {escalationMeta.cls}" aria-live="polite">
+          {escalationMeta.icon} {escalationMeta.label}
+        </div>
+      {/if}
       <svg viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-label="Target church scene">
         <!-- Subtle corruption vignette scaling with Temptation -->
         <rect x="0" y="0" width="360" height="202" fill="#2c080e" opacity={0.1 + (s.temptation / 100) * 0.28} />
@@ -812,6 +948,52 @@
   }
   .d-scene.hot {
     box-shadow: inset 0 0 42px rgba(224, 58, 45, 0.65);
+  }
+  .d-scene.inferno {
+    box-shadow: inset 0 0 58px rgba(255, 78, 36, 0.85);
+  }
+  .d-scene.shaking {
+    animation: stageTremor 0.4s ease-out;
+  }
+  @keyframes stageTremor {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-3px, 1.5px); }
+    40% { transform: translate(3px, -1.5px); }
+    60% { transform: translate(-2px, -1px); }
+    80% { transform: translate(2px, 1px); }
+  }
+  .esc-pill {
+    position: absolute;
+    top: 7px;
+    left: 8px;
+    z-index: 4;
+    pointer-events: none;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .esc-pill.lv1 {
+    background: rgba(58, 22, 12, 0.86);
+    border: 1px solid rgba(255, 168, 76, 0.72);
+    color: #ffd89b;
+  }
+  .esc-pill.lv2 {
+    background: rgba(88, 16, 16, 0.9);
+    border: 1px solid rgba(255, 108, 82, 0.85);
+    color: #ffd0c4;
+    box-shadow: 0 0 12px rgba(255, 86, 56, 0.45);
+  }
+  .esc-pill.lv3 {
+    background: linear-gradient(135deg, rgba(136, 20, 16, 0.94), rgba(82, 14, 12, 0.94));
+    border: 1.5px solid #ffd57a;
+    color: #fff2c4;
+    box-shadow: 0 0 16px rgba(255, 98, 48, 0.72);
+    animation: urgentPulse 0.75s ease-in-out infinite alternate;
   }
   .d-bg,
   .d-fx,

@@ -17,7 +17,18 @@ class UI {
   focusSeq = $state(0);
   focusTarget = $state<FocusTarget>('stage');
   stagePulse = $state(false);
+  grandOpening = $state<{ tier: number; name: string; icon: string; seq: number } | null>(null);
   private pulseTimer: ReturnType<typeof setTimeout> | null = null;
+  private openingTimer: ReturnType<typeof setTimeout> | null = null;
+
+  triggerGrandOpening(tier: number, name: string, icon: string) {
+    this.grandOpening = { tier, name, icon, seq: (this.grandOpening?.seq ?? 0) + 1 };
+    this.jumpTo('stage');
+    if (this.openingTimer) clearTimeout(this.openingTimer);
+    this.openingTimer = setTimeout(() => {
+      this.grandOpening = null;
+    }, 2600);
+  }
 
   show(category: Category) {
     if (category === 'church' || category === 'generator' || category === 'staff') {
