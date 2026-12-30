@@ -376,11 +376,12 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
    - Already built in `v3.12.1`: 7-Step Rewarded Guided Tour, `🚨 Heat` clarity & tappable stat explainers, `?` Field Guide, scannable upgrade chips, and **Visual Ending Trophy Shelf** (Collector Hook).
    - **Built (`v3.12.2`–`v3.12.3`):** Unified Art Deco **Celestial Stewardship Audit (Form 1040-G)** folio in `src/components/Modal.svelte` with choreographed **3-beat courtroom reveal** (wood-and-ink `NOTED` rubber stamp slam + sound, mechanical odometer roll-up of Official Ledger / Lives Changed / People Harmed, rising celestial shimmer motes, and a dynamic personalized **`EXHIBIT A`** career highlight line!).
    - **Post-approval Play Console metadata update:** Switch Privacy Policy URL to `https://webdad3solutions.com/privacy` and Website URL to `https://webdad3solutions.com` (HTTPS).
-2. **Update 2 — `v3.13.0` (Recurring Mini-Storylines):**
-   - 3 connected, punchy 3-part storylines woven into the existing Mail / Dilemma system (zero new menus):
-     - *The Beat Reporter* (follows your rise from strip mall to scandal or redemption)
-     - *The Rival Across the Highway* (competing church revival tug-of-war or community truce)
-     - *The Whistleblower Accountant* (spots your personal cut — hush, come clean, or put them on the board)
+2. **Update 2 — `v3.13.0` (Recurring Mini-Storylines — BUILT!):**
+   - 3 connected, branching 3-part storylines in `src/game/storyArcs.ts` woven into the existing Dilemma + Mail + Form 1040-G `EXHIBIT A` pipeline (zero new menus, zero em dashes):
+     - *The Beat Reporter* (Maya Lin · County Chronicle: Years 6, 16, 27)
+     - *Rival Across the Highway* (Pastor Vance · Apex Life Center: Years 10, 20, 31, including an interactive 12s Revival Showdown Soul Boom!)
+     - *The Whistleblower Accountant* (Arthur Pendelton, CPA: Years 12, 23, 35)
+   - Dynamic *"Previously..."* recaps on Parts 2 & 3 react to your earlier choices, with chapter progress dots (`PART X OF 3`) and custom `EXHIBIT A` finale callouts!
 3. **Update 3 — `v3.14.0` (Visual Polish & Stage Payoff):**
    - 2-second **Venue Grand-Opening Reveal** (celebratory ribbon-cutting / spotlight reveal when moving up a tier)
    - **Stage Visuals Reflecting Your Choices** (Ministry → warm community banners/crates/aura vs. Pastoral → velvet VIP ropes, gold trim, paparazzi flashes)

@@ -44,7 +44,8 @@ import { initNativeBilling } from './nativeBilling.svelte';
 import { getRoomCode, setRoomCode, submitBoomRecord, submitScore } from './leaderboard';
 import { ui, type FocusTarget } from './ui.svelte';
 import { getTrackGoal, type BoardGoal, type GoalSnapshot } from './goals';
-import type { BuildingTier, ChapterInfo, Comeback, CrowdVibe, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, SundayOccasion, Tone } from './types';
+import { STORY_ARC_DILEMMAS, STORY_ARCS } from './storyArcs';
+import type { BuildingTier, ChapterInfo, Comeback, CrowdVibe, Deeds, Delta, Dilemma, Ending, EndingId, Flyer, InboxMessage, Item, MailKind, Perk, PulpitEvent, Quality, RandomEvent, RivalChurch, SceneEvent, Sermon, StoryArcId, StoryArcProgress, SundayOccasion, Tone } from './types';
 
 function storageGet(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -304,6 +305,7 @@ export interface State {
   /** Story chapter (1..5): progressively introduces systems without cutting depth. */
   chapter: number;
   deeds: Deeds;
+  storyArcs: Partial<Record<StoryArcId, StoryArcProgress>>;
   lastSaved: number;
 }
 
@@ -464,6 +466,7 @@ function fresh(ngPlus = false, showLedger = false): State {
     rival: null,
     chapter: ngPlus ? 5 : 1,
     deeds: { toys: [], community: [], choices: [], apologies: 0, maxTier: 0, maxCut: 0 },
+    storyArcs: {},
     lastSaved: Date.now(),
   };
 }
@@ -843,6 +846,7 @@ class Game {
       merged.hype5Hits = Math.max(0, Math.floor(numOr(merged.hype5Hits, 0)));
       merged.encoreWins = Math.max(0, numOr(merged.encoreWins, 0));
       merged.tributeHits = Math.max(0, numOr(merged.tributeHits, 0));
+      if (!merged.storyArcs || typeof merged.storyArcs !== 'object') merged.storyArcs = {};
       merged.telethon = null;
       merged.nextTelethonAt = Math.max(merged.ageSeconds + 180, numOr(merged.nextTelethonAt, 660));
       merged.goalIdx = Math.max(0, Math.floor(numOr(merged.goalIdx, 0)));
@@ -2346,15 +2350,38 @@ class Game {
   private openDilemma() {
     const s = this.s;
     const year = this.stats.year;
-    const eligible = DILEMMAS.filter((d) => !d.minYear || year >= d.minYear);
-    let pool = eligible.filter((d) => !s.usedDilemmas.includes(d.id));
-    if (!pool.length) {
-      s.usedDilemmas = [];
-      pool = eligible;
+
+    // Check if any of the 3 recurring 3-part Story Arcs has an eligible next chapter!
+    const arcIds: StoryArcId[] = ['reporter', 'rival', 'accountant'];
+    const readyArcBeats: Dilemma[] = [];
+    for (const arcId of arcIds) {
+      const prog = s.storyArcs?.[arcId];
+      const stage = prog?.stage ?? 0;
+      if (stage >= 3) continue;
+      const nextPart = (stage + 1) as 1 | 2 | 3;
+      const beat = STORY_ARC_DILEMMAS.find((x) => x.arcId === arcId && x.arcPart === nextPart);
+      if (!beat) continue;
+      if (beat.minYear && year < beat.minYear) continue;
+      if (stage > 0 && year - (prog?.lastYear ?? 0) < 6) continue;
+      if (s.usedDilemmas.includes(beat.id)) continue;
+      readyArcBeats.push(beat);
     }
-    // Late-life dilemmas jump the queue the first time they become available.
-    const fresh = pool.filter((d) => d.minYear && year >= d.minYear);
-    const d = pick(fresh.length ? fresh : pool);
+
+    let d: Dilemma;
+    if (readyArcBeats.length > 0 && (year >= 36 || Math.random() < 0.65)) {
+      d = pick(readyArcBeats);
+    } else {
+      const eligible = DILEMMAS.filter((item) => !item.minYear || year >= item.minYear);
+      let pool = eligible.filter((item) => !s.usedDilemmas.includes(item.id));
+      if (!pool.length) {
+        s.usedDilemmas = s.usedDilemmas.filter((id) => id.startsWith('arc_'));
+        pool = eligible;
+      }
+      // Late-life dilemmas jump the queue the first time they become available.
+      const fresh = pool.filter((item) => item.minYear && year >= item.minYear);
+      d = pick(fresh.length ? fresh : pool);
+    }
+
     s.usedDilemmas.push(d.id);
     const late = year >= 20;
     s.nextDilemmaAt = s.ageSeconds + (late ? 2 + Math.random() * 2.2 : 3 + Math.random() * 3) * SECONDS_PER_YEAR;
@@ -2368,11 +2395,32 @@ class Game {
       this.s.deeds.choices.push(tag);
       if (this.s.deeds.choices.length > 10) this.s.deeds.choices.shift();
     }
+    if (d.arcId && d.arcPart) {
+      if (!this.s.storyArcs) this.s.storyArcs = {};
+      const prev = this.s.storyArcs[d.arcId];
+      const nextPath = [...(prev?.path ?? [])];
+      if (opt.storyTone) nextPath.push(opt.storyTone);
+      this.s.storyArcs[d.arcId] = {
+        stage: d.arcPart,
+        lastYear: this.stats.year,
+        path: nextPath,
+        outcome: opt.arcOutcome ?? prev?.outcome,
+      };
+    }
     const note = this.apply(opt.delta, true);
     if ((opt.delta.cash ?? 0) < 0 || (opt.delta.cashSeconds ?? 0) < 0 || (opt.delta.cashPct ?? 0) < 0) sound.buy();
-    const text = opt.result + (note ? ` ${note}` : '');
-    this.post(`${d.title}: ${text}`, 'letter', 'the office', false);
-    this.s.modal = { kind: 'result', title: d.title, text: opt.result, sub: note };
+    let extraNote = note;
+    if (opt.delta.miniBoomSecs) {
+      this.triggerMiniBoom(opt.delta.miniBoomSecs);
+      this.s.boomText = 'HIGHWAY 9 REVIVAL SHOWDOWN!';
+      sound.boom(this.s.buildingTier);
+      native.boom();
+      extraNote = extraNote ? `${extraNote} · ${opt.delta.miniBoomSecs}s Soul Boom!` : `${opt.delta.miniBoomSecs}s Soul Boom!`;
+    }
+    const text = opt.result + (extraNote ? ` ${extraNote}` : '');
+    const fromLabel = d.arcId ? `${STORY_ARCS[d.arcId].icon} ${STORY_ARCS[d.arcId].character}` : 'the office';
+    this.post(`${d.title}: ${text}`, 'letter', fromLabel, false);
+    this.s.modal = { kind: 'result', title: d.title, text: opt.result, sub: extraNote };
   }
 
   // ---------- random events ----------
@@ -3366,5 +3414,6 @@ class Game {
 export const game = new Game();
 export const sermonById = (id: string) => SERMONS.find((x) => x.id === id) ?? SERMONS[0];
 export const occasionById = (id: string) => SUNDAY_OCCASIONS.find((x) => x.id === id);
-export const dilemmaById = (id: string) => DILEMMAS.find((x) => x.id === id) ?? DILEMMAS[0];
+export const dilemmaById = (id: string) =>
+  STORY_ARC_DILEMMAS.find((x) => x.id === id) ?? DILEMMAS.find((x) => x.id === id) ?? DILEMMAS[0];
 export const inboxTemplateById = (id: string) => INBOX_TEMPLATES.find((x) => x.id === id);

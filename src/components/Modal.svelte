@@ -7,6 +7,7 @@
   import { ui } from '../game/ui.svelte';
   import { tutorial } from '../game/tutorial.svelte';
   import { TROPHY_META } from '../game/trophies';
+  import { STORY_ARCS, arcRecapLine } from '../game/storyArcs';
   import { shareOrCopy } from '../game/share';
   import { getBillingMode, purchaseSku } from '../game/billing';
   import { money, whole } from '../game/format';
@@ -198,6 +199,12 @@
     }
     if (e?.id === 'patient_zero') {
       return `Changed ${Math.floor(s.lives).toLocaleString()} real lives while keeping a devil perched comfortably under the halo.`;
+    }
+    const arcOutcomes = Object.values(s.storyArcs ?? {})
+      .map((a) => a?.outcome)
+      .filter((x): x is string => Boolean(x));
+    if (arcOutcomes.length > 0) {
+      return arcOutcomes[arcOutcomes.length - 1];
     }
     if ((s.encoreWins ?? 0) >= 3 || e?.id === 'no_whammies') {
       return `Cashed out ${Math.max(3, s.encoreWins ?? 0)} Press Your Luck sermon Encores without folding.`;
@@ -574,7 +581,26 @@
 
       {:else if m.kind === 'dilemma'}
         {@const d = dilemmaById(m.id)}
-        <div class="kicker">A knock at the office door</div>
+        {@const arcMeta = d.arcId ? STORY_ARCS[d.arcId] : null}
+        {@const recap = d.arcId && d.arcPart ? arcRecapLine(d.arcId, d.arcPart, game.s.storyArcs?.[d.arcId]) : null}
+        {#if arcMeta && d.arcPart}
+          <div class="arc-banner">
+            <div class="ab-top">
+              <span class="ab-tag">{arcMeta.icon} STORY ARC · PART {d.arcPart} OF 3</span>
+              <span class="ab-dots" aria-hidden="true">
+                {#each [1, 2, 3] as p}
+                  <span class:done={p < d.arcPart} class:now={p === d.arcPart}></span>
+                {/each}
+              </span>
+            </div>
+            <div class="ab-who">{arcMeta.name} · <span>{arcMeta.character}</span></div>
+          </div>
+          {#if recap}
+            <div class="arc-recap">{recap}</div>
+          {/if}
+        {:else}
+          <div class="kicker">A knock at the office door</div>
+        {/if}
         <h2>{d.title}</h2>
         <p>{d.text}</p>
         <div class="choices">
@@ -2108,5 +2134,67 @@
   }
   .tut-tip b {
     color: #fae094;
+  }
+  .arc-banner {
+    margin: -4px 0 10px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(66, 48, 16, 0.92), rgba(28, 20, 12, 0.96));
+    border: 1.2px solid rgba(246, 213, 122, 0.58);
+  }
+  .ab-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+  .ab-tag {
+    font-size: 0.6rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    color: #1a1106;
+    background: #f6d57a;
+    padding: 1px 7px;
+    border-radius: 4px;
+  }
+  .ab-dots {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .ab-dots span {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(246, 213, 122, 0.45);
+  }
+  .ab-dots span.done {
+    background: #6fbf73;
+    border-color: #9be8b4;
+  }
+  .ab-dots span.now {
+    background: #ffe082;
+    box-shadow: 0 0 6px #ffe082;
+  }
+  .ab-who {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #fff3d2;
+  }
+  .ab-who span {
+    font-weight: 500;
+    color: #cbbba4;
+  }
+  .arc-recap {
+    margin: 0 0 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border-left: 3px solid var(--gold);
+    font-size: 0.76rem;
+    font-style: italic;
+    line-height: 1.4;
+    color: #dfd0ba;
   }
 </style>

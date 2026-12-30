@@ -96,6 +96,8 @@ export interface Delta {
   harmed?: number;
   /** Fraction of the congregation harmed (grift sermons). */
   harmedPct?: number;
+  /** Optional bonus Mini Soul Boom duration triggered when this choice resolves. */
+  miniBoomSecs?: number;
 }
 
 export interface RandomEvent {
@@ -170,10 +172,28 @@ export interface SundayOccasion {
   };
 }
 
+export type StoryArcId = 'reporter' | 'rival' | 'accountant';
+export type StoryTone = 'honest' | 'spin' | 'bold';
+
+export interface StoryArcProgress {
+  /** 0 = unseen, 1 = Part 1 done, 2 = Part 2 done, 3 = Finale done */
+  stage: number;
+  /** Year the last beat of this arc resolved (ensures clean multi-year spacing). */
+  lastYear: number;
+  /** Player choices from completed parts so later beats remember you. */
+  path: StoryTone[];
+  /** Memorable outcome tag surfaced on Form 1040-G Exhibit A & Gatekeeper notes. */
+  outcome?: string;
+}
+
 export interface DilemmaOption {
   label: string;
   result: string;
   delta: Delta;
+  /** Optional story-arc classification for recurring 3-part storylines. */
+  storyTone?: StoryTone;
+  /** Optional memorable outcome summary recorded when an arc finale resolves. */
+  arcOutcome?: string;
 }
 
 export interface Dilemma {
@@ -183,6 +203,9 @@ export interface Dilemma {
   options: DilemmaOption[];
   /** Late-life dilemmas only appear once the pastor has some years on them. */
   minYear?: number;
+  /** Optional recurring storyline metadata (Part 1, 2, or 3 of a named arc). */
+  arcId?: StoryArcId;
+  arcPart?: 1 | 2 | 3;
 }
 
 export interface Perk {
