@@ -14,6 +14,7 @@ class UI {
   boardCat = $state<BoardCategory>('saved');
   devilPickerOpen = $state(false);
   devilActive = $state(false);
+  paused = $state(false);
   focusSeq = $state(0);
   focusTarget = $state<FocusTarget>('stage');
   stagePulse = $state(false);

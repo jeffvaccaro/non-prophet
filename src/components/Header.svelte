@@ -199,6 +199,17 @@
       <span class="age">Year {Math.floor(st.year)}{#if s.challenge === 'speedrun'}/20{/if}</span>
       <button
         type="button"
+        class="mute pause-btn"
+        class:paused={ui.paused}
+        onclick={() => (ui.paused = !ui.paused)}
+        aria-pressed={ui.paused}
+        aria-label={ui.paused ? 'Resume game' : 'Pause to read'}
+        title={ui.paused ? 'Resume game' : 'Pause to read upgrades & mail'}
+      >
+        {ui.paused ? '▶' : '⏸'}
+      </button>
+      <button
+        type="button"
         class="mute guide-btn"
         onclick={() => { audioOpen = false; tutorial.guideOpen = true; }}
         aria-label="How to play"
@@ -921,5 +932,13 @@
     color: #ffe8a6;
     background: rgba(227, 179, 65, 0.16);
     border: 1px solid rgba(246, 213, 122, 0.55);
+  }
+  .pause-btn {
+    font-size: 0.68rem;
+  }
+  .pause-btn.paused {
+    background: rgba(227, 179, 65, 0.24);
+    border-color: var(--gold);
+    color: #ffe694;
   }
 </style>

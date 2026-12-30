@@ -69,7 +69,7 @@ const BASE_CAPACITY = 12;
 const BASE_ATTRACTION = 0.05;
 const BASE_FAITH_REGEN = 0.6;
 const HEAT_DECAY = 0.05;
-const TITHE_PER_MEMBER = 0.12;
+const TITHE_PER_MEMBER = 0.2;
 export const GRACE_BONUS = 0.25;
 const REMNANT_PER_GRACE = 10;
 /** Below this faith, people quietly stop believing you. */
@@ -410,9 +410,9 @@ function fresh(ngPlus = false, showLedger = false, challenge: ChallengeId = 'sta
     autoPreaches: 0,
     tapsSinceSermon: 0,
     lastSermonAt: 0,
-    nextDilemmaAt: 2 * SECONDS_PER_YEAR,
+    nextDilemmaAt: 3 * SECONDS_PER_YEAR,
     usedDilemmas: [],
-    nextEventAt: 3.5 * SECONDS_PER_YEAR,
+    nextEventAt: 4.5 * SECONDS_PER_YEAR,
     recentEvents: [],
     recentSermons: [],
     recentTones: [],
@@ -672,6 +672,8 @@ class Game {
   private wasBooming = false;
   private boomActiveDuration = BOOM_SECONDS;
   private recentTapTimes: number[] = [];
+  /** Breathing-room timestamp (ageSeconds) after closing a modal so unprompted popups never stack back-to-back. */
+  private quietUntil = 0;
 
   get hypeMult(): number {
     if (this.hype >= 94) return 5;
@@ -747,7 +749,7 @@ class Game {
       const step = Math.min(rem, 0.5);
       this.tick(step);
       rem -= step;
-      if (this.s.ended || this.s.modal || ui.devilActive) break;
+      if (this.s.ended || this.s.modal || ui.devilActive || ui.paused) break;
     }
     this.sinceSave += real;
     if (this.sinceSave > 5) {
@@ -1067,13 +1069,15 @@ class Game {
 
   private tick(dt: number) {
     const s = this.s;
-    // The world waits while you decide. Otherwise a sermon left open overnight ages you a century.
-    if (s.ended || s.modal || ui.devilActive) return;
+    // The world waits while you decide or pause. Otherwise a sermon left open overnight ages you a century.
+    if (s.ended || s.modal || ui.devilActive || ui.paused) return;
     const st = this.stats;
+    const readingMail = ui.tab === 'mail';
 
     s.ageSeconds += dt;
-    if (this.hype > 0 && performance.now() - this.lastTapPerf > 1250) {
-      this.hype = Math.max(0, this.hype - 28 * (dt / Math.max(1, this.speed)));
+    if (this.hype > 0 && performance.now() - this.lastTapPerf > 2600) {
+      const decayRate = readingMail ? 4 : 14;
+      this.hype = Math.max(0, this.hype - decayRate * (dt / Math.max(1, this.speed)));
     }
     if (this.botStreakSecs > 0 && performance.now() - this.lastTapPerf > 1000) {
       this.botStreakSecs = 0;
@@ -1130,7 +1134,7 @@ class Game {
     this.checkChapter();
     this.checkBoom(dt);
     this.tickLiveEvents();
-    if (this.swoopersUnlocked && s.ageSeconds >= s.nextPlateAt && s.ageSeconds >= s.plateUntil && !s.sceneEvent) this.spawnPlate();
+    if (!readingMail && this.swoopersUnlocked && s.ageSeconds >= s.nextPlateAt && s.ageSeconds >= s.plateUntil && !s.sceneEvent) this.spawnPlate();
     if (this.mailUnlocked && s.ageSeconds >= s.nextInboxAt) this.spawnInbox();
 
     if (st.year >= s.reckoningYear) {
@@ -1203,11 +1207,12 @@ class Game {
     for (const [yr, text] of AGING) {
       if (st.year >= yr && !s.agingSent.includes(yr)) {
         s.agingSent.push(yr);
-        this.post(text, 'letter', 'a quiet moment');
+        this.post(text, 'letter', 'a quiet moment', false);
       }
     }
-    if (s.ageSeconds >= s.nextDilemmaAt) return this.openDilemma();
-    if (s.ageSeconds >= s.nextEventAt && !st.booming) return this.fireEvent();
+    const canPopup = !readingMail && s.ageSeconds >= this.quietUntil;
+    if (canPopup && s.ageSeconds >= s.nextDilemmaAt) return this.openDilemma();
+    if (canPopup && s.ageSeconds >= s.nextEventAt && !st.booming) return this.fireEvent();
     if (this.sermonReady && !this.sermonNotified) {
       this.sermonNotified = true;
       sound.inbox();
@@ -1480,7 +1485,7 @@ class Game {
           this.post(`🟢 Nailed the live broadcast cue! +${Math.round(bonus).toLocaleString()} · +7 faith · +Charisma!`);
         }
       }
-    } else if (this.spotlightUnlocked && !s.pulpitEvent && !s.telethon && !st.booming && s.ageSeconds >= s.nextPulpitEventAt) {
+    } else if (ui.tab !== 'mail' && this.spotlightUnlocked && !s.pulpitEvent && !s.telethon && !st.booming && s.ageSeconds >= s.nextPulpitEventAt) {
       this.spawnPulpitEvent();
     }
 
@@ -1523,7 +1528,7 @@ class Game {
         sound.blessing();
         this.post('✨ You let the mysterious envelope drift past untouched.');
       }
-    } else if (this.spotlightUnlocked && !s.sceneEvent && st.plateLeft <= 0 && s.ageSeconds >= s.nextSceneEventAt) {
+    } else if (ui.tab !== 'mail' && this.spotlightUnlocked && !s.sceneEvent && st.plateLeft <= 0 && s.ageSeconds >= s.nextSceneEventAt) {
       this.spawnSceneEvent();
     }
   }
@@ -1568,8 +1573,8 @@ class Game {
       sound.onAirCue(false);
       if (!s.modal) ui.jumpTo('pulpit');
     }
-    // Wide, truly unpredictable spacing (95–240 game-seconds) so moments stay surprising!
-    s.nextPulpitEventAt = s.ageSeconds + 95 + Math.random() * 145;
+    // Wide, truly unpredictable spacing (145 to 310 game-seconds) so moments stay surprising without feeling noisy.
+    s.nextPulpitEventAt = s.ageSeconds + 145 + Math.random() * 165;
   }
 
   private spawnTelethon() {
@@ -1582,7 +1587,7 @@ class Game {
       goal,
       taps: 0,
     };
-    s.nextTelethonAt = s.ageSeconds + 240 + Math.random() * 150;
+    s.nextTelethonAt = s.ageSeconds + 300 + Math.random() * 180;
     sound.onAirCue(true);
     native.boom();
     this.post(
@@ -1591,13 +1596,13 @@ class Game {
       undefined,
       true,
       'pulpit',
-      true
+      false
     );
   }
 
   private spawnSceneEvent() {
     const s = this.s;
-    s.nextSceneEventAt = s.ageSeconds + 70 + Math.random() * 75;
+    s.nextSceneEventAt = s.ageSeconds + 115 + Math.random() * 90;
     const pool: SceneEvent['kind'][] = [];
     if (s.congregation >= 18) pool.push('donor');
     if (s.heat >= 25) pool.push('reporter', 'reporter');
@@ -1607,15 +1612,15 @@ class Game {
     const duration = kind === 'reporter' ? 7 + Math.random() * 2.5 : kind === 'bait' ? 6.5 + Math.random() * 4.5 : 7.5 + Math.random() * 3;
     const reverse = Math.random() < 0.5;
     s.sceneEvent = { kind, until: s.ageSeconds + duration * this.speed, duration, reverse };
-    if (kind === 'donor') this.post('🚘 A blacked-out luxury SUV just pulled up to the curb. Tap it in the scene!', 'note', undefined, true, 'stage', true);
-    else if (kind === 'reporter') this.post('🔥 Ambush reporter on the steps! Tap them in the scene before they get the shot.', 'note', undefined, true, 'stage', true);
+    if (kind === 'donor') this.post('🚘 A blacked-out luxury SUV just pulled up to the curb. Tap it in the scene!', 'note', undefined, true, 'stage', false);
+    else if (kind === 'reporter') this.post('🔥 Ambush reporter on the steps! Tap them in the scene before they get the shot.', 'note', undefined, true, 'stage', false);
   }
 
   private spawnInbox(silent = false): boolean {
     const s = this.s;
-    s.nextInboxAt = s.ageSeconds + 95 + Math.random() * 75;
-    // Keep at most 4 unanswered letters waiting at once so the inbox never feels bloated.
-    if (this.inboxPending >= 4) return false;
+    s.nextInboxAt = s.ageSeconds + 150 + Math.random() * 100;
+    // Keep at most 3 unanswered letters waiting at once so the inbox feels readable and uncluttered.
+    if (this.inboxPending >= 3) return false;
     const eligible = INBOX_TEMPLATES.filter((t) => {
       if (s.recentInbox.includes(t.id)) return false;
       if (s.inbox.some((m) => m.id === t.id && !m.resolved)) return false;
@@ -1772,6 +1777,7 @@ class Game {
   preach(): { souls: number; cash: number; penalty?: string } | undefined {
     const s = this.s;
     if (s.ended || s.modal || ui.devilActive) return;
+    if (ui.paused) ui.paused = false;
     const now = performance.now();
     this.recentTapTimes.push(now);
     while (this.recentTapTimes.length && now - this.recentTapTimes[0] > 1000) this.recentTapTimes.shift();
@@ -1885,19 +1891,19 @@ class Game {
     return r;
   }
 
-  /** One preach. The congregation came to hear *you*; staff get a quarter of the effect. */
+  /** One preach. Passive church upgrades carry the main cash economy; preaching boosts Faith, Charisma, Souls, and Sermon charge. */
   private tapEffect(manual: boolean, extraMult = 1) {
     const s = this.s;
     const st = this.stats;
-    let k = manual ? (has(s, 'tongue') ? 2 : 1) * extraMult : 0.25;
+    let k = manual ? (has(s, 'tongue') ? 2 : 1) * extraMult : 0.35;
     if (st.booming) k *= manual ? BOOM_MULT : 2;
-    const souls = st.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * k * (manual ? 1 : 0.4);
+    const souls = st.soulsPerTap * (1 + Math.sqrt(s.congregation) * 0.25) * k * (manual ? 1 : 0.45);
     s.souls += souls;
-    // Keep Soul Booms & Fervor huge for Souls, while preventing 25x tap cash-printing from trivializing Venue Tiers.
+    // Rebalanced so passive Church/Outreach/Staff upgrades drive ~80% of real cash flow while clicking stays a crisp boost.
     const cashMult = manual
-      ? (has(s, 'tongue') ? 1.5 : 1) * Math.sqrt(extraMult) * (st.booming ? 2.0 : 1)
-      : 0.25 * (st.booming ? 1.5 : 1);
-    const cash = (st.gross * 0.14 + 0.75) * cashMult;
+      ? (has(s, 'tongue') ? 1.45 : 1) * Math.sqrt(extraMult) * (st.booming ? 1.75 : 1)
+      : 0.35 * (st.booming ? 1.5 : 1);
+    const cash = (st.gross * (manual ? 0.045 : 0.06) + 0.35) * cashMult;
     s.cash += cash;
     s.lifetimeCash += cash;
     s.faith = clamp(s.faith + (manual ? 1.5 : 0.08), 0, 100);
@@ -2406,7 +2412,7 @@ class Game {
 
     s.usedDilemmas.push(d.id);
     const late = year >= 20;
-    s.nextDilemmaAt = s.ageSeconds + (late ? 2 + Math.random() * 2.2 : 3 + Math.random() * 3) * SECONDS_PER_YEAR;
+    s.nextDilemmaAt = s.ageSeconds + (late ? 3.0 + Math.random() * 2.4 : 4.2 + Math.random() * 3.0) * SECONDS_PER_YEAR;
     s.modal = { kind: 'dilemma', id: d.id };
   }
 
@@ -2466,7 +2472,7 @@ class Game {
     const s = this.s;
     const st = this.stats;
     const lateGame = this.stats.year >= 20;
-    s.nextEventAt = s.ageSeconds + (lateGame ? 1.1 + Math.random() * 1.9 : 1.5 + Math.random() * 2.5) * SECONDS_PER_YEAR;
+    s.nextEventAt = s.ageSeconds + (lateGame ? 2.0 + Math.random() * 1.8 : 2.6 + Math.random() * 2.4) * SECONDS_PER_YEAR;
 
     // The Adversary moves first if He has a foothold. Otherwise scandal vs blessing:
     // base 30%, +heat, +pastoral toys, −ledger goodwill. Clamped so neither side is certain.
@@ -2588,6 +2594,7 @@ class Game {
   closeModal() {
     if (this.s.modal?.kind === 'reveal') sound.stopStings();
     this.s.modal = null;
+    this.quietUntil = this.s.ageSeconds + 30;
   }
 
   setName(title: string, name: string) {
@@ -2836,7 +2843,7 @@ class Game {
     const until = s.ageSeconds + duration * this.speed;
     s.plateUntil = until;
     s.flyer = { id: s.flyerSeq++, elite, sprite, reward, x0, y0, cx, cy, x1, y1, path, easing, dir, duration, until };
-    s.nextPlateAt = s.ageSeconds + (32 + Math.random() * 34) * (has(s, 'secondplate') ? 0.5 : 1);
+    s.nextPlateAt = s.ageSeconds + (55 + Math.random() * 40) * (has(s, 'secondplate') ? 0.5 : 1);
     sound.swoop(elite);
   }
 
@@ -3438,7 +3445,7 @@ class Game {
 
   private leak() {
     const s = this.s;
-    s.nextLeakAt = s.ageSeconds + 80 + Math.random() * 70;
+    s.nextLeakAt = s.ageSeconds + 130 + Math.random() * 90;
     const l = s.ledger;
     const r = Math.random();
     let pool = LEAKS.neutral;
@@ -3446,7 +3453,7 @@ class Game {
     else if (l < -60 && r < 0.7) pool = LEAKS.bad;
     else if (l > 20 && r < 0.35) pool = LEAKS.good;
     else if (l < -20 && r < 0.35) pool = LEAKS.bad;
-    this.post(pick(pool), 'gossip', pick(['overheard', 'the lobby', 'the group chat', 'the parking lot', 'a note on the pew']));
+    this.post(pick(pool), 'gossip', pick(['overheard', 'the lobby', 'the group chat', 'the parking lot', 'a note on the pew']), false);
   }
 
   private post(text: string, kind: MailKind = 'note', from?: string, toast = true, action?: FocusTarget, autoFocus = false) {
