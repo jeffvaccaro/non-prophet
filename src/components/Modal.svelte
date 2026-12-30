@@ -586,14 +586,14 @@
         {#if arcMeta && d.arcPart}
           <div class="arc-banner">
             <div class="ab-top">
-              <span class="ab-tag">{arcMeta.icon} STORY ARC · PART {d.arcPart} OF 3</span>
-              <span class="ab-dots" aria-hidden="true">
+              <span class="ab-tag">{arcMeta.icon} {arcMeta.kicker.toUpperCase()}</span>
+              <span class="ab-dots" title="Chapter {d.arcPart} of 3" aria-label="Chapter {d.arcPart} of 3">
                 {#each [1, 2, 3] as p}
                   <span class:done={p < d.arcPart} class:now={p === d.arcPart}></span>
                 {/each}
               </span>
             </div>
-            <div class="ab-who">{arcMeta.name} · <span>{arcMeta.character}</span></div>
+            <div class="ab-who">{arcMeta.character}</div>
           </div>
           {#if recap}
             <div class="arc-recap">{recap}</div>
@@ -2181,10 +2181,6 @@
     font-size: 0.78rem;
     font-weight: 700;
     color: #fff3d2;
-  }
-  .ab-who span {
-    font-weight: 500;
-    color: #cbbba4;
   }
   .arc-recap {
     margin: 0 0 10px;

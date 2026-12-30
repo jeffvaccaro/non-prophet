@@ -3,6 +3,8 @@ import type { Dilemma, StoryArcId, StoryArcProgress, StoryTone } from './types';
 export interface StoryArcMeta {
   id: StoryArcId;
   icon: string;
+  /** In-world kicker label shown on the card header (no meta "Story Arc" jargon). */
+  kicker: string;
   name: string;
   character: string;
 }
@@ -11,18 +13,21 @@ export const STORY_ARCS: Record<StoryArcId, StoryArcMeta> = {
   reporter: {
     id: 'reporter',
     icon: '📰',
+    kicker: 'Developing Story',
     name: 'The Beat Reporter',
     character: 'Maya Lin · County Chronicle',
   },
   rival: {
     id: 'rival',
     icon: '🏟️',
+    kicker: 'Highway 9 Rivalry',
     name: 'Rival Across the Highway',
     character: 'Pastor Vance · Apex Life Center',
   },
   accountant: {
     id: 'accountant',
     icon: '💼',
+    kicker: 'Back Office File',
     name: 'The Whistleblower Accountant',
     character: 'Arthur Pendelton, CPA',
   },
