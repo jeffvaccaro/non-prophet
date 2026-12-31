@@ -12,6 +12,7 @@
   import { renderAuditCardPng } from '../game/shareCard';
   import { shareImageCard, shareOrCopy } from '../game/share';
   import { getBillingMode, purchaseSku } from '../game/billing';
+  import { nativeStore } from '../game/nativeBilling.svelte';
   import { money, whole } from '../game/format';
   import type { ChallengeId, Tone } from '../game/types';
 
@@ -121,13 +122,27 @@
   });
 
   const billingMode = getBillingMode();
+  const seedPrice = $derived(nativeStore.prices['np_halo_neon'] || '$0.99');
+  let plateBusy = $state(false);
+  let plateStatus = $state('');
   async function onPlantSeed() {
+    if (plateBusy) return;
     if (billingMode === 'preview') {
       game.plantSeedPreview();
       return;
     }
-    const res = await purchaseSku('np_halo_neon', game.displayName);
-    if (res.ok && !res.redirected) game.closeModal();
+    plateBusy = true;
+    plateStatus = '';
+    try {
+      const res = await purchaseSku('np_halo_neon', game.displayName);
+      if (res.ok && !res.redirected) {
+        game.closeModal();
+      } else if (!res.ok) {
+        plateStatus = res.msg;
+      }
+    } finally {
+      plateBusy = false;
+    }
   }
 
   $effect(() => {
@@ -850,14 +865,21 @@
           </p>
         {:else}
           <p>
-            If you're enjoying the ride, you can plant a one-time <b>$0.99 seed</b> for the
+            If you're enjoying the ride, you can plant a one-time <b>{seedPrice} seed</b> for the
             <b>Megachurch Neon Halo</b> (20% slower Doves/Drones + bigger hitbox), or explore the Blessings Store any time.
           </p>
         {/if}
+        {#if plateStatus}
+          <p style="font-size:0.8rem;color:var(--gold);margin-top:-4px">{plateStatus}</p>
+        {/if}
         <div class="actions">
-          <button onclick={() => game.passCollectionPlate()}>Pass the plate along</button>
-          <button class="primary" onclick={onPlantSeed}>
-            {billingMode === 'preview' ? 'Plant a $0.99 seed (Free)' : 'Plant a $0.99 seed'}
+          <button disabled={plateBusy} onclick={() => game.passCollectionPlate()}>Pass the plate along</button>
+          <button class="primary" disabled={plateBusy} onclick={onPlantSeed}>
+            {plateBusy
+              ? 'Working…'
+              : billingMode === 'preview'
+                ? 'Plant a $0.99 seed (Free)'
+                : `Plant a ${seedPrice} seed`}
           </button>
         </div>
 

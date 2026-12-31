@@ -46,6 +46,12 @@
   let lastFocusSeq = 0;
 
   $effect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = cosmetics.s.theme;
+    }
+  });
+
+  $effect(() => {
     const seq = ui.focusSeq;
     const target = ui.focusTarget;
     if (seq <= lastFocusSeq) return;

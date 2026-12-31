@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { game } from '../game/state.svelte';
   import { COSMETICS, cosmetics, type CosmeticItem } from '../game/cosmetics.svelte';
   import {
@@ -9,14 +10,32 @@
     purchaseSku,
     restorePurchases,
   } from '../game/billing';
-  import { nativeStore } from '../game/nativeBilling.svelte';
+  import { ensureNativeCatalog, nativeStore } from '../game/nativeBilling.svelte';
 
   const mode = getBillingMode();
   const nativeStoreLive = $derived(mode !== 'native' || nativeStore.ready);
   const priceFor = (sku: string, fallback: string) => nativeStore.prices[sku] || fallback;
   let busySku = $state<string | null>(null);
   let restoring = $state(false);
+  let retryingStore = $state(false);
   let statusMsg = $state('');
+
+  onMount(() => {
+    if (mode === 'native' && !nativeStore.ready) {
+      void ensureNativeCatalog(game.displayName);
+    }
+  });
+
+  async function onRetryStore() {
+    if (retryingStore) return;
+    retryingStore = true;
+    try {
+      const ok = await ensureNativeCatalog(game.displayName);
+      flash(ok ? '✓ Connected to store!' : 'Could not reach the store. Check your connection and try again.');
+    } finally {
+      retryingStore = false;
+    }
+  }
 
   const groups: { slot: CosmeticItem['slot']; title: string; sub: string }[] = [
     { slot: 'halo', title: 'Halo Styles', sub: 'Appears live above Souls Saved.' },
@@ -95,7 +114,12 @@
     </div>
   {:else}
     <div class="b-status">
-      ✨ Free Edition: all core styles are unlocked! Optional supporter perks will open once App Store / Google Play billing is enabled.
+      ✨ Free Edition: all core styles are unlocked! Optional supporter perks open automatically when connected to the App Store / Google Play.
+      <div style="margin-top:8px">
+        <button type="button" class="restore-btn" disabled={retryingStore} onclick={onRetryStore}>
+          {retryingStore ? 'Connecting…' : '🔄 Retry Store Connection'}
+        </button>
+      </div>
     </div>
   {/if}
 

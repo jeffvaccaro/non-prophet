@@ -38,6 +38,12 @@ body {
 }
 
 /* Cosmetic Sanctuary Accent Themes (Blessings Store) */
+html[data-theme='stained'] body {
+  background: radial-gradient(ellipse at top, #1b2844 0%, #0f131c 62%);
+}
+html[data-theme='velvet'] body {
+  background: radial-gradient(ellipse at top, #361722 0%, #170e12 62%);
+}
 .app.theme-stained {
   --bg: #0f131c;
   --panel: #161d2b;
@@ -45,6 +51,7 @@ body {
   --line: #2d3d5c;
   --gold: #f0c75e;
   --gold-dim: #96772a;
+  background: radial-gradient(ellipse at top, #1b2844 0%, var(--bg) 62%);
 }
 .app.theme-velvet {
   --bg: #170e12;
@@ -53,6 +60,7 @@ body {
   --line: #4d2935;
   --gold: #f0be59;
   --gold-dim: #946825;
+  background: radial-gradient(ellipse at top, #361722 0%, var(--bg) 62%);
 }
 /* New Game+ "The Other Side" subtle crimson-obsidian accent */
 .app.other-side {

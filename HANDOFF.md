@@ -357,19 +357,20 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
    - Prepare Google Play Console assets: 1024×500 Feature Graphic (matching Art Deco sunburst style), 4–6 phone screenshots (S24 Ultra / 1080×2400), public Privacy Policy page (can host at `jeffvaccaro.github.io/non-prophet/privacy.html`), Data Safety form (anonymous device ID + Supabase leaderboard scores), and IARC content rating questionnaire.
    - Start with Google Play **Closed Testing** (12 testers × 14 days for personal Play Console accounts), then promote to Production!
 
-### Current Status (Dec 25, 2026) — Store Launch & Update 1 Ready!
-- **Legal Entity & Branding:** `webdad3 Solutions LLC` (`com.webdad3solutionsllc.nonprophet`), contact email `webdadsolutionsllc@gmail.com`, live company site `https://webdad3solutions.com` (Home, `/privacy`, `/support` all live on Google Sites; GitHub Pages `privacy.html` & `support.html` also synced).
-- **Google Play Store (Android):**
-  - Signed `v3.10.3` (`versionCode 16`, `minSdkVersion 24`, `targetSdkVersion 36`, upload keystore in GitHub Secrets) submitted to **Production** across 178 regions and currently **In review** (0 policy issues).
-  - Merchant account + Ally bank verified, **15% service fee enrolled**, **License testing** enabled (`Testers` checked, `RESPOND_NORMALLY`), and all **9 One-Time Products (IAPs)** active via direct `@capgo/native-purchases@7.19.3` (zero RevenueCat middleman!).
-  - **IMPORTANT:** Do **not** upload a new `.aab` or edit Play Console metadata until `v3.10.3` clears first review!
+### Current Status (Dec 30, 2026): Live on Google Play, itch.io & Web!
+- **Legal Entity & Branding:** `webdad3 Solutions LLC` (D&B legal name: `webdad3 Solutions L.L.C.`, D-U-N-S `138750269`, package/bundle ID `com.webdad3solutionsllc.nonprophet`), contact email `webdadsolutionsllc@gmail.com`, live company site `https://webdad3solutions.com` (Home, `/privacy`, `/support` all live on Google Sites; GitHub Pages `privacy.html` & `support.html` also synced).
+- **Google Play Store (Android, LIVE across 178 regions!):**
+  - https://play.google.com/store/apps/details?id=com.webdad3solutionsllc.nonprophet
+  - `v3.14.0` (`versionCode 18`) is **LIVE** (approved in 24 min Dec 30); **`v3.15.2` (`versionCode 19`)** submitted & **In review** (Challenge Modes, PNG Audit/Roast Cards, Idle Strategy Balance, labeled `⏸ Pause` pill, and slower pause-aware readable toasts).
+  - Merchant account + Ally bank verified, **15% service fee enrolled**, **License testing** enabled, HTTPS Website & Privacy URLs live, and all **9 One-Time Products (IAPs)** active via direct `@capgo/native-purchases@7.19.3`.
+- **itch.io (LIVE & Playable In-Browser!):**
+  - https://jeffvaccaro.itch.io/non-prophet (`v3.15.2` HTML5 embed with live Supabase leaderboard, cover image, 3 screenshots, and Google Play Android download link).
+- **Web Preview (GitHub Pages, auto-deploys on `main`):**
+  - https://jeffvaccaro.github.io/non-prophet/ (live at `v3.15.2`).
 - **Apple App Store (iOS):**
-  - Cloud Xcode workflow (`.github/workflows/ios-testflight.yml`) verified green on `macos-15`, opaque `1024×1024` RGB icon ready, 6 Apple 6.9" (`1290×2796`) screenshots ready in `store-assets/apple-app-store/`.
-  - Waiting on Apple Developer Organization LLC verification call/email.
-- **Shipped on `main` / Web Preview (`v3.12.1`, Dec 25, 2026):**
-  - Sound previews gated behind `DEV` / `?dev=1`; `PRESS`, `Greet`, `REBUKE`, Miracle Bonus Wheel, back-to-back Soul Boom breather, single-line Souls Saved/Lost header, and 4 painted stage-wing cast sprites all shipped.
-  - **7-Step Rewarded Guided Tour** (`src/game/tutorial.svelte.ts`, `src/components/TourBar.svelte`) covering Fervor → Venue → `🚨 Heat` + Outreach → Press Your Luck Sermons → Staff + `🎤 Charisma` + Mail → `Spend` (`❤️ Ministry` vs `💎 Pastoral`) → `Pastor` (Endings, Leaderboards & `🔱 Devil Mode`), plus one-time Devil Mode heist banner, one-time stage pointers, tappable `✨ Faith` / `🚨 Heat` / `🎤 Charisma` / `Souls Lost` explainers, scannable upgrade effect chips, and `?` Field Guide (`QuickGuide.svelte`).
-  - **Visual Ending Trophy Shelf** (`src/components/TrophyShelf.svelte`, `src/game/trophies.ts`) promoted near the top of **Pastor → Profile** with 3-column tiered medallions (`Celestial`, `Secret`, `Showbiz`, `Notorious`, `Downfall`, `Other Side`), completion progress bar, category filters, silhouette teasers + riddle clues, and unlocked verdict plaques with `Share`.
+  - **Apple Developer Organization ACTIVE Dec 31, 2026!** Team ID **`846B4GS29G`** (`webdad3 Solutions L.L.C.`, D-U-N-S `138750269`, Bundle ID `com.webdad3solutionsllc.nonprophet`, App Store Connect App ID **`6854858581`**, public Company Name `webdad3 Solutions LLC`, work email `jeff@webdad3solutions.com` -> `webdadsolutionsllc@gmail.com`).
+  - **Signed iOS Build `3.15.2 (16)`** built on `macos-26` + **Xcode 26 (iOS 26 SDK)** via `.github/workflows/ios-testflight.yml` (all 7 signing & ASC API GitHub Secrets configured, private keys backed up locally in `C:\Users\jeffv\.nonprophet-apple-certs\`).
+  - **App Store Connect Submission Ready (`Items Ready to Submit: 10`):** iOS Version **`3.15.2 (16)`** + all **9 Non-Consumable IAPs** (`np_bundle_all` through `np_theme_velvet`), 6 iPhone 6.9" screenshots, Age Rating `9+`, App Privacy Published, EU DSA Active, U.S. Form W-9 Active, Bank Account Processing, 174 countries/regions (China mainland excluded). Next: enroll in Apple Small Business Program (15% fee).
 
 ### Planned Post-Launch Multi-Version Roadmap
 1. **Update 1 — `v3.12.3` (First Post-Approval Store Update + Apple Day-1 Launch — READY!):**
@@ -386,13 +387,17 @@ console (`np.s` state, `np.stats` derived). `np.content` has ITEMS/SERMONS/DILEM
    - 2.5-second **Venue Grand-Opening Reveal** (`ui.triggerGrandOpening` + `Sanctuary.svelte`): non-blocking ceremonial crimson ribbon snip, Art Deco Grand Opening marquee plaque, sweeping golden spotlights, and 72-piece Canvas confetti celebration on every `upgradeBuilding()`.
    - **Stage Visuals Reflecting Your Soul** (`Sanctuary.svelte`): Ministry (`ministry >= 2..3`) hangs twin Art Deco Community Outreach Banners, stacks wooden Care Crates on the stage edge, and adds warm golden sanctuary radiance when `ledger >= 75`; Pastoral (`pastoral >= 1..4`) adds gold-plated lectern trim, brass-and-crimson velvet VIP stanchion ropes, and periodic upper-window paparazzi camera flashes on Canvas (both appear together for *Patient Zero* contrast!).
    - **Devil Mode Visual Escalation** (`DevilMode.svelte`): 4-stage escalation at **25% / 50% / 75% Claimed** (`🔥 25% CORRUPTING`, `⚡ 50% FRACTURING`, `🌋 75% INFERNO`) with threshold lightning flash + stage tremor, pulsing crimson furnace floor underglow, progressive glowing molten stage fissures (`2 -> 4 -> 6` cracks), denser/faster rising embers, and periodic automatic crimson rafters lightning arcs at 75%+.
-4. **Update 4 — `v3.15.0` (Replayability & Social Sharing — BUILT Dec 30, 2026 on `main`):**
+4. **Update 4 (`v3.15.0` to `v3.15.2`): Replayability, Share Cards & Calm Idle Pacing (BUILT & SUBMITTED Dec 30, 2026):**
    - Optional **New Game+ Challenge Modes** (`src/game/challenges.ts`, `state.svelte.ts`, `Pastor.svelte`, `Modal.svelte`, `Header.svelte`, `ItemList.svelte`):
      - *⏱️ 20-Year Sprint*: Final Audit at Year 20 (early Retire at Year 12), 1.8x crowd growth, 1.5x faster sermon cadence.
      - *🕊️ Vow of Poverty*: Pastoral luxuries & Pastor Cut locked at 0%, 1.5x Ministry Ledger & Lives Changed, +35% Heat cool-down.
      - *🎰 High Roller*: 2x Cash Income & 2x Heat Gain from scandals, grifts, and luxuries.
    - **Shareable PNG Image Cards** (`src/game/shareCard.ts` + `shareImageCard()`): offline-ready 1080x1350 Art Deco Canvas PNG renderer for both **Form 1040-G Celestial Audit Cards** (`🖼️ Share Card` on Final Reckoning) and **Devil Heist Roast Receipt Cards** (`🖼️ Roast Card` on Devil Mode endings), sharing via native OS share sheet or instant PNG download.
-5. **Update 5 — `v3.16.0` (Optional Opt-In Rewarded Ads: "A Word From Our Sponsors", Post-Review Evaluation):**
+   - **Idle Strategy Balance & Reading Pace (`v3.15.1` to `v3.15.2`):** Buffed passive church tithes (`+67%`) & Staff auto-preach while moderating manual tap cash so upgrades drive the main economy; added labeled **`⏸ Pause` / `▶ Paused`** pill + gold Paused strip in `Header.svelte`, Mail Quiet Mode, 30s post-modal breather, slower dynamic 8 to 11.5s pause-aware queued toasts with inline `⏸` button (`Toasts.svelte`).
+5. **Update 5 (`v3.16.0`): Upgrade Combos & The Rodney Homage (PLANNED):**
+   - **Homage to Rodney (The Beer-Conversation Origin Easter Egg):** A special mid-game cameo Dilemma / Mail beat (around Year 8 or Tier 2) where your old bar-buddy **Rodney** texts you a photo of your church billboard (*"Wait, you actually did it?! Where's my 10%?"*) with 3 deadpan choices (name the parking lot after Rodney, make him Head of "Hospitality," or buy him a round and swear him to secrecy) plus a fun Form 1040-G `EXHIBIT A` nod.
+   - **5 Discovery Upgrade Synergies ("Church Combos"):** Rewarding combo bonuses when specific pairs of upgrades are owned together (e.g., *Lobby Coffee Bar + Recovery Group* -> 2x Lives Changed; *Parking Lot + Youth Pastor* -> +35% Crowd Draw; *Private Jet + TV Broadcast* -> *"The Gemstone Package"* +25% Plate & +Heat; *Soup Kitchen + Food Pantry* -> extra Heat cool-down & Ledger; *Stage Lighting + Praise Band* -> faster Sermon charge), surfaced with a subtle active-combo badge so players feel rewarded for clever builds.
+6. **Update 6 (`v3.17.0`): Optional Opt-In Rewarded Ads ("A Word From Our Sponsors", Post-Review Evaluation):**
    - Strictly **100% voluntary rewarded video ads only** (zero banners, zero forced popups), gated behind real download & review volume after launch.
    - Fits the satire naturally (*"A quick word from our local sponsors..."*): optional 2x offline cash button on Welcome Back, or optional 15-min Sponsor Break for a free 15s Soul Boom / -15 Heat. Supporters who own the All-Access Bundle claim bonuses ad-free.
    - Compliance checklist when enabled: flip *"Contains ads: Yes"* in Play Console & App Store Connect, add `app-ads.txt` to `webdad3solutions.com`, update Data Safety + iOS ATT consent + `privacy.html` + Year 10 Collection Plate copy.

@@ -225,27 +225,33 @@ class CosmeticsStore {
   }
 
   /** Grant an individual Blessing SKU or the All-Access Bundle (used by Stripe return, Native IAP, and Preview). */
-  grantBySku(sku: string, pastorName: string, paid = false): string | null {
+  grantBySku(sku: string, pastorName: string, paid = false, silentRestore = false): string | null {
     if (sku === 'np_bundle_all') {
       const allIds = COSMETICS.map((c) => c.id);
       const added = allIds.some((id) => !this.s.owned.includes(id));
+      const wasSupporter = this.s.supporter;
+      if (silentRestore && !added && wasSupporter) return null;
       this.s.owned = Array.from(new Set([...this.s.owned, ...allIds]));
       this.s.supporter = true;
       this.s.plateShown = true;
       if (this.s.halo === 'classic') this.s.halo = 'neon';
-      this.s.thankYouNote = paid
-        ? `Official All-Access Mega-Steward Receipt for ${pastorName || 'Beloved Pastor'}: Every Halo, Pitchfork, Sanctuary Theme, 1×/2× Speed, and QoL perk unlocked forever. Zero Grace, cash, or souls were sold, only earthly perks and genuine gratitude.`
-        : `Preview All-Access Mega-Steward Receipt for ${pastorName || 'Beloved Pastor'}: Every Halo, Pitchfork, Sanctuary Theme, 1×/2× Speed, and QoL perk unlocked for testing!`;
-      if (added) {
+      if (!this.s.thankYouNote || !silentRestore || (paid && this.s.thankYouNote.startsWith('Preview'))) {
+        this.s.thankYouNote = paid
+          ? `Official All-Access Mega-Steward Receipt for ${pastorName || 'Beloved Pastor'}: Every Halo, Pitchfork, Sanctuary Theme, 1×/2× Speed, and QoL perk unlocked forever. Zero Grace, cash, or souls were sold, only earthly perks and genuine gratitude.`
+          : `Preview All-Access Mega-Steward Receipt for ${pastorName || 'Beloved Pastor'}: Every Halo, Pitchfork, Sanctuary Theme, 1×/2× Speed, and QoL perk unlocked for testing!`;
+      }
+      if (added && !silentRestore) {
         sound.buy();
         sound.blessing();
       }
       this.save();
-      return 'All-Access Mega-Steward Bundle';
+      return added || !silentRestore ? 'All-Access Mega-Steward Bundle' : null;
     }
     const item = COSMETICS.find((c) => c.sku === sku || c.id === sku);
     if (!item) return null;
-    this.unlockAndEquip(item, pastorName, true);
+    const alreadyOwned = this.s.owned.includes(item.id);
+    if (silentRestore && alreadyOwned) return null;
+    this.unlockAndEquip(item, pastorName, true, silentRestore);
     return item.name;
   }
 
@@ -256,23 +262,33 @@ class CosmeticsStore {
     return this.has(item.id);
   }
 
-  /** Unlock & immediately equip (bypassCheckout=true when called from billing fulfillment). */
-  unlockAndEquip(item: CosmeticItem, pastorName: string, bypassCheckout = false) {
+  /** Unlock & equip (bypassCheckout=true when called from billing fulfillment; preserveEquipped keeps active look on restore). */
+  unlockAndEquip(item: CosmeticItem, pastorName: string, bypassCheckout = false, preserveEquipped = false) {
     if (!bypassCheckout && item.checkoutUrl) {
       window.open(item.checkoutUrl, '_blank', 'noopener,noreferrer');
       return;
     }
     if (!this.s.owned.includes(item.id)) {
       this.s.owned = [...this.s.owned, item.id];
-      sound.buy();
-      sound.blessing();
+      if (!preserveEquipped) {
+        sound.buy();
+        sound.blessing();
+      }
     }
-    if (item.slot === 'halo') this.s.halo = item.value as HaloSkin;
-    else if (item.slot === 'fork') this.s.fork = item.value as ForkSkin;
-    else if (item.slot === 'theme') this.s.theme = item.value as ThemeSkin;
-    else if (item.slot === 'keepsake') {
+    if (!FREE_IDS.includes(item.id)) {
+      this.s.plateShown = true;
+    }
+    if (item.slot === 'halo' && (!preserveEquipped || this.s.halo === 'classic')) {
+      this.s.halo = item.value as HaloSkin;
+    } else if (item.slot === 'fork' && (!preserveEquipped || this.s.fork === 'classic')) {
+      this.s.fork = item.value as ForkSkin;
+    } else if (item.slot === 'theme' && (!preserveEquipped || this.s.theme === 'classic')) {
+      this.s.theme = item.value as ThemeSkin;
+    } else if (item.slot === 'keepsake') {
       this.s.supporter = true;
-      this.s.thankYouNote = `Dear ${pastorName || 'Beloved Pastor'}, thank you for planting a purely symbolic seed. The Stewardship Committee hereby acknowledges that you received zero Grace, zero cash, zero souls, and one genuinely heartfelt thank-you note. May your parking lot never need restriping.`;
+      if (!this.s.thankYouNote || !preserveEquipped) {
+        this.s.thankYouNote = `Dear ${pastorName || 'Beloved Pastor'}, thank you for planting a purely symbolic seed. The Stewardship Committee hereby acknowledges that you received zero Grace, zero cash, zero souls, and one genuinely heartfelt thank-you note. May your parking lot never need restriping.`;
+      }
     }
     this.save();
   }

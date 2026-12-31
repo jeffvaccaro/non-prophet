@@ -1198,8 +1198,8 @@ class Game {
       s.rival.faith = clamp(s.rival.faith + (74 - s.rival.faith) * 0.005 * dt, 15, 95);
     }
 
-    // Satirical Year-10 "Collection Plate" one-time preview prompt (only when store billing or web preview is active).
-    if (st.year >= 10 && !cosmetics.s.plateShown && !s.modal && (!isNativePlatform() || isNativeStoreConfigured())) {
+    // Satirical Year-10 "Collection Plate" one-time preview prompt (only when store billing or web preview is active and player hasn't bought a Blessing yet).
+    if (st.year >= 10 && !cosmetics.s.plateShown && !cosmetics.hasPaidBlessing && !s.modal && (!isNativePlatform() || isNativeStoreConfigured())) {
       s.modal = { kind: 'plate_pitch' };
       return;
     }
@@ -1420,7 +1420,7 @@ class Game {
           clicks: s.boomTaps,
           durationSecs: dur,
           soulsGained: s.boomSouls,
-          blessed: cosmetics.has('halo-crown'),
+          blessed: cosmetics.s.supporter || cosmetics.has('halo-crown'),
         });
         this.post(
           `🏆 New Soul Boom Record! ${s.boomTaps} clicks (${(s.boomTaps / dur).toFixed(1)}/s) · +${Math.round(s.boomSouls).toLocaleString()} souls · posted to the ⚡ Boom Clicks Board!`,
@@ -1436,7 +1436,7 @@ class Game {
           clicks: s.boomTaps,
           durationSecs: dur,
           soulsGained: s.boomSouls,
-          blessed: cosmetics.has('halo-crown'),
+          blessed: cosmetics.s.supporter || cosmetics.has('halo-crown'),
         });
       }
     }

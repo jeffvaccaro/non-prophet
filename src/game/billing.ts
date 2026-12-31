@@ -145,7 +145,7 @@ export async function restorePurchases(pastorName: string): Promise<{ ok: boolea
     if (!res.ok) return { ok: false, msg: res.error || 'Could not contact the store to restore purchases.' };
     let restored = 0;
     for (const sku of res.skus) {
-      if (cosmetics.grantBySku(sku, pastorName, true)) restored++;
+      if (cosmetics.grantBySku(sku, pastorName, true, true)) restored++;
     }
     return {
       ok: true,

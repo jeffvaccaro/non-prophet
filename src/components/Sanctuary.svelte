@@ -912,18 +912,29 @@
       aria-label="Preach from the pulpit"
       onkeydown={key(tapPastor)}
     >
-      <!-- Floating Halo (soft glowing ring when high integrity or custom halo unlocked) -->
+      <!-- Floating Halo (soft glowing ring or sunburst crown when high integrity or custom halo unlocked) -->
       {#if hasHalo}
-        <ellipse
-          cx="0"
-          cy="-39.5"
-          rx="9"
-          ry="2.4"
-          fill="none"
-          stroke={cosmetics.s.halo === 'neon' ? '#63f5ff' : cosmetics.s.halo === 'prism' ? '#ff9de2' : GOLD_BRIGHT}
-          stroke-width="1.5"
-          class="leader-halo"
-        />
+        {#if cosmetics.s.halo === 'crown'}
+          <path
+            d="M-8,-38.5 L-6,-44 L-2.5,-40.5 L0,-45.5 L2.5,-40.5 L6,-44 L8,-38.5 Z"
+            fill="rgba(255,216,107,0.28)"
+            stroke="#ffd86b"
+            stroke-width="1.35"
+            stroke-linejoin="round"
+            class="leader-halo"
+          />
+        {:else}
+          <ellipse
+            cx="0"
+            cy="-39.5"
+            rx="9"
+            ry="2.4"
+            fill="none"
+            stroke={cosmetics.s.halo === 'neon' ? '#63f5ff' : cosmetics.s.halo === 'prism' ? '#ff9de2' : GOLD_BRIGHT}
+            stroke-width="1.5"
+            class="leader-halo"
+          />
+        {/if}
       {/if}
 
       <!-- Illustrated Art Deco Leader sprite swapping live between Idle (mic) & Preaching (arms wide)! -->
@@ -1198,7 +1209,7 @@
           aria-label="Catch flying bonus"
           onkeydown={key(() => tapPlate())}
         >
-          <circle cx="0" cy="0" r="26" fill="transparent" />
+          <circle cx="0" cy="0" r={cosmetics.has('halo-neon') ? 36 : 26} fill="transparent" />
           <circle cx="0" cy="0" r={flyer.elite ? 19 : 16.5} fill={auraColor} opacity={fReward === 'cash' ? 0.22 : 0.34} class="flyer-aura" />
 
           <g transform="scale({flyer.dir ?? (flyer.x1 >= flyer.x0 ? 1 : -1)} 1)">
